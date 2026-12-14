@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    printf '%s\n' 'Uso: visualvim [carpeta | archivo] [-- argumentos de Neovim]'
+}
+
+if [[ ${1-} == --help || ${1-} == -h ]]; then
+    usage
+    exit 0
+fi
+
+if ! command -v nvim >/dev/null; then
+    printf '%s\n' 'VisualVim requiere Neovim 0.12 o posterior.' >&2
+    exit 127
+fi
+
+launch_script=$(realpath -e -- "${BASH_SOURCE[0]}")
+profile_root=${launch_script%/bin/visualvim}
+target=.
+if (( $# > 0 )) && [[ $1 != -- ]]; then
+    target=$1
+    shift
+fi
+if (( $# > 0 )); then
+    if [[ $1 != -- ]]; then
+        usage >&2
+        exit 2
+    fi
+    shift
+fi
+
+if ! target=$(realpath -e -- "$target" 2>/dev/null); then
+    printf '%s\n' 'La ruta de trabajo no existe o no es accesible.' >&2
+    exit 2
+fi
+
+export NVIM_APPNAME=visualvim
+if [[ -d $target ]]; then
+    cd -- "$target"
+elif [[ -f $target && -r $target ]]; then
+    cd -- "${target%/*}/"
+    set -- "$@" -- "$target"
+else
+    printf '%s\n' 'Indica una carpeta o un archivo legible.' >&2
+    exit 2
+fi
+
+exec nvim -u "$profile_root/init.lua" "$@"
