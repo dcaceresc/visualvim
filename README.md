@@ -27,11 +27,73 @@ En Windows:
 
 Al abrir VisualVim, si falta [EasyDotnet](https://www.nuget.org/packages/EasyDotnet), el editor ofrece instalarlo para tu usuario con el SDK de .NET. Selecciona `Instalar` para confirmar. Puedes seguir editando mientras se instala y una notificación te avisará del resultado. Selecciona `Ahora no` para posponerlo hasta el próximo inicio. Si `dotnet` no está disponible, VisualVim muestra un aviso para instalar el SDK.
 
+## Depurar .NET
+
+Abre tu proyecto y un archivo `.cs` o `.fs`. Marca un punto de interrupción con `Espacio db`, pulsa `F5` y elige el proyecto que inicia la aplicación. EasyDotnet arranca la aplicación con su depurador netcoredbg integrado.
+
+| Atajo | Acción |
+| --- | --- |
+| `F5` | Iniciar o continuar la depuración |
+| `Shift+F5` o `Espacio dx` | Detener la depuración |
+| `F10` | Avanzar una línea |
+| `F11` / `Shift+F11` | Entrar en una llamada / salir de ella |
+| `Espacio dv` / `Espacio ds` | Inspeccionar variables locales / ver la pila de llamadas |
+| `Espacio dr` | Abrir o cerrar la consola de depuración |
+| `Espacio dp` | Depurar con un perfil de `launchSettings.json` |
+| `Espacio da` | Adjuntar el depurador a un proceso .NET que ya está en ejecución |
+
+## Ejecutar, compilar y probar
+
+Pulsa `Espacio r` para ver los atajos de ejecución. Con los comandos de EasyDotnet puedes elegir el proyecto en un selector.
+
+| Atajo | Comando | Acción |
+| --- | --- | --- |
+| `Espacio rr` | `:DotnetRun` | Ejecutar un proyecto .NET |
+| `Espacio rb` | `:DotnetBuild` | Compilar una solución o un proyecto .NET |
+| `Espacio rt` | `:DotnetTest` | Ejecutar las pruebas de una solución o un proyecto .NET |
+| `Espacio ro` | | Abrir una terminal en la carpeta del proyecto para ejecutar otros comandos |
+
+Los comandos usan los archivos guardados. Ejecuta `:Dotnet` para ver más acciones, como `:Dotnet run profile`, `:Dotnet build solution` o `:Dotnet test solution`. `:Dotnet terminal toggle` muestra u oculta el panel de salida de EasyDotnet.
+
+## Navegación por código
+
+Coloca el cursor sobre una función, tipo o variable en modo normal.
+
+| Atajo | Acción |
+| --- | --- |
+| `gd` o `Espacio cd` | Saltar a la definición. Si hay varias, elegir en el selector |
+| `grr` o `Espacio cr` | Ver los usos del símbolo en un selector con vista previa. Pulsa `Enter` para abrir un resultado |
+| `Ctrl o` | Volver a la ubicación anterior después de un salto |
+
+Para C#, VisualVim activa Roslyn automáticamente al abrir un archivo `.cs` dentro de una solución (`.sln` o `.slnx`) o un proyecto (`.csproj`). Si te falta el servidor, instálalo con el SDK de .NET 10 o posterior y vuelve a abrir VisualVim.
+
+~~~bash
+dotnet tool install --global roslyn-language-server --prerelease
+~~~
+
+Para otros lenguajes, los atajos funcionan con un servidor LSP que admita estas operaciones. Si tienes una configuración de servidor en `lsp/<nombre>.lua` dentro de la carpeta que indica `:echo stdpath('config')`, actívala con `:lsp enable <nombre>`. Puedes consultar el estado de los servidores con `:checkhealth vim.lsp`.
+
+## Abrir un proyecto
+
+Pulsa `Espacio fp` como en LazyVim, `Espacio p`, o haz clic en **Proyecto** en la barra de estado. Desde la pantalla de inicio también puedes pulsar `p`. El selector muestra proyectos recientes y detecta proyectos en `~/dev`, `~/projects` y `~/source`. Escribe parte del nombre o de la ruta para filtrar y pulsa `Enter` para abrir el proyecto.
+
+Para abrir otra carpeta, pulsa `Ctrl o` dentro del selector. Usa `Tab` para completar la ruta. También puedes abrirla directamente con `:OpenProject ~/source/mi-proyecto`.
+
+La carpeta pasa a ser el proyecto activo de la pestaña. El explorador se abre en esa carpeta y las búsquedas de archivos y texto se limitan a ella. Los archivos que ya tenías abiertos siguen disponibles.
+
 ## Explorador de archivos
 
-`Espacio e` abre o cierra el árbol de archivos a la derecha, desde el directorio actual. En la pantalla de inicio también puedes pulsar `e`. Dentro del árbol, `Enter` abre un archivo o despliega una carpeta, `h` contrae la carpeta y `Retroceso` sube un nivel.
+`Espacio e` abre o cierra el árbol de archivos a la derecha, desde el proyecto activo o el directorio actual. En la pantalla de inicio también puedes pulsar `e`. Dentro del árbol, `Enter` abre un archivo o despliega una carpeta, `h` contrae la carpeta y `Retroceso` sube un nivel.
+
+El explorador usa iconos por tipo de archivo y carpeta. Selecciona una [Nerd Font](https://www.nerdfonts.com/font-downloads) en el perfil de tu terminal para ver los iconos.
 
 Pulsa `Espacio` en modo normal y espera un instante para ver los atajos disponibles. El menú usa el diseño Helix de WhichKey. Pulsa la letra de la acción o `Esc` para cerrar el menú.
+
+## Búsqueda
+
+Haz clic en **Archivos** o **Texto** en la barra de estado inferior. También puedes usar `Espacio ff` para filtrar por nombre de archivo y `Espacio fw` para buscar palabras o frases dentro de los archivos. El selector muestra una vista previa. Pulsa `Enter` para abrir el archivo o saltar a la coincidencia.
+
+Las búsquedas usan la carpeta del proyecto activo. Si aún no has abierto un proyecto, abarcan el repositorio Git del archivo activo o el directorio actual si trabajas fuera de un repositorio. Para buscar texto, instala [ripgrep](https://github.com/BurntSushi/ripgrep#installation) y asegúrate de que `rg` esté en el `PATH`. La búsqueda de archivos también puede usar `fd`.
 
 ## Git y LazyGit
 

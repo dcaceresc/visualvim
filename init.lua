@@ -54,17 +54,369 @@ end
 vim.opt.rtp:prepend(lazy_path)
 
 local function toggle_explorer()
-  Snacks.explorer({ cwd = vim.fn.getcwd() })
+  Snacks.explorer({ cwd = vim.t.visualvim_project or vim.fn.getcwd() })
 end
 
 local function edit_file()
   vim.api.nvim_feedkeys(":edit ", "n", false)
 end
 
+local function prompt_project()
+  vim.api.nvim_feedkeys(":OpenProject ", "n", false)
+end
+
+local opened_projects = {}
+
+local function set_project(name)
+  local path = vim.fs.normalize(vim.fn.fnamemodify(name, ":p"), { expand_env = false })
+  if vim.fn.isdirectory(path) == 0 then
+    vim.notify("No se encontró la carpeta del proyecto: " .. path, vim.log.levels.WARN)
+    return
+  end
+
+  local ok, err = pcall(vim.cmd.tcd, { args = { path }, magic = { file = false } })
+  if not ok then
+    vim.notify("No se pudo abrir el proyecto.\n" .. err, vim.log.levels.ERROR)
+    return
+  end
+
+  vim.t.visualvim_project = path
+  opened_projects[path] = true
+  return path
+end
+
+local function open_project(name)
+  local path = set_project(name)
+  if not path then
+    return
+  end
+
+  local explorer = Snacks.picker.get({ source = "explorer" })[1]
+  if explorer then
+    if explorer:cwd() ~= path then
+      explorer:set_cwd(path)
+      explorer:find()
+    end
+    explorer:focus("list")
+  else
+    toggle_explorer()
+  end
+end
+
+local function project_items(opts)
+  local items, seen = {}, {}
+  local function add(path)
+    if path and not seen[path] and vim.fn.isdirectory(path) == 1 then
+      seen[path] = true
+      items[#items + 1] = { file = path, text = path, dir = true }
+    end
+  end
+
+  local function scan(path, depth)
+    for _, marker in ipairs(opts.patterns) do
+      if vim.uv.fs_stat(vim.fs.joinpath(path, marker)) then
+        add(path)
+        return
+      end
+    end
+    if depth > 0 then
+      for name, kind in vim.fs.dir(path) do
+        if kind == "directory" and name:sub(1, 1) ~= "." then
+          scan(vim.fs.joinpath(path, name), depth - 1)
+        end
+      end
+    end
+  end
+
+  for _, path in ipairs(opts.projects) do
+    add(path)
+  end
+  for _, file in ipairs(vim.v.oldfiles) do
+    if vim.uv.fs_stat(file) then
+      add(vim.fs.root(file, ".git"))
+    end
+  end
+  for _, path in ipairs(opts.dev) do
+    scan(path, opts.max_depth - 1)
+  end
+  return items
+end
+
+local function pick_project()
+  local dev = vim.tbl_filter(function(path)
+    return vim.fn.isdirectory(path) == 1
+  end, vim.tbl_map(vim.fs.normalize, { "~/dev", "~/projects", "~/source" }))
+  local projects = vim.tbl_keys(opened_projects)
+  local current = vim.fs.root(0, ".git") or vim.fs.root(vim.fn.getcwd(), ".git")
+  if current and not opened_projects[current] then
+    projects[#projects + 1] = current
+  end
+
+  local open_path_key = { "open_project_path", mode = { "n", "i" } }
+  local opts = {
+    title = "Proyectos",
+    dev = dev,
+    projects = projects,
+    max_depth = 3,
+    win = {
+      input = {
+        keys = {
+          ["<c-o>"] = open_path_key,
+          ["<c-t>"] = {
+            function(picker)
+              picker:close()
+              vim.schedule(function()
+                vim.cmd.tabnew()
+                pick_project()
+              end)
+            end,
+            mode = { "n", "i" },
+          },
+        },
+      },
+      list = { keys = { ["<c-o>"] = open_path_key } },
+    },
+    actions = {
+      tcd = function(_, item)
+        if item then
+          set_project(item.file)
+        end
+      end,
+      open_project_path = function(picker)
+        picker:close()
+        vim.schedule(prompt_project)
+      end,
+    },
+    confirm = function(picker, item)
+      if item then
+        picker:close()
+        vim.schedule(function() open_project(item.file) end)
+      end
+    end,
+  }
+  if #dev == 0 or (vim.fn.executable("fd") == 0 and vim.fn.executable("fdfind") == 0) then
+    opts.finder = project_items
+  end
+  Snacks.picker.projects(opts)
+end
+
+vim.api.nvim_create_user_command("OpenProject", function(opts)
+  if opts.fargs[1] then
+    open_project(opts.fargs[1])
+  else
+    pick_project()
+  end
+end, { nargs = "?", complete = "dir", desc = "Abrir proyecto" })
+
 local function git_root()
+  local project = vim.t.visualvim_project
+  if project then
+    return vim.fs.root(project, ".git") or project
+  end
+
   local cwd = vim.fn.getcwd()
   return vim.fs.root(0, ".git") or vim.fs.root(cwd, ".git") or cwd
 end
+
+local function is_solution(path)
+  return path:lower():match("%.slnx?$") ~= nil
+end
+
+local function is_dotnet_project(path)
+  local extension = path:lower():match("%.(%a+)$")
+  return extension == "csproj" or extension == "fsproj" or extension == "vbproj"
+end
+
+local function dotnet_root()
+  return vim.t.visualvim_project
+    or vim.fs.root(0, is_solution)
+    or vim.fs.root(0, is_dotnet_project)
+    or git_root()
+end
+
+local function find_files()
+  Snacks.picker.files({ cwd = vim.t.visualvim_project or git_root(), title = "Buscar archivos" })
+end
+
+local function find_text()
+  if vim.fn.executable("rg") == 0 then
+    vim.notify("Instala ripgrep (rg) para buscar texto en el proyecto.", vim.log.levels.WARN)
+    return
+  end
+
+  Snacks.picker.grep({
+    cwd = vim.t.visualvim_project or git_root(),
+    title = "Buscar texto",
+    regex = false,
+  })
+end
+
+local function status_action(label, action)
+  return {
+    function() return label end,
+    on_click = function(_, _, button)
+      if button == "l" then
+        vim.schedule(action)
+      end
+    end,
+  }
+end
+
+local function dotnet_tool(command)
+  local executable = vim.fn.exepath(command)
+  if executable ~= "" then
+    return executable
+  end
+
+  local cli_home = vim.env.DOTNET_CLI_HOME
+  if not cli_home or cli_home == "" then
+    cli_home = vim.uv.os_homedir()
+  end
+  if cli_home then
+    executable = vim.fn.exepath(vim.fs.joinpath(cli_home, ".dotnet", "tools", command))
+    if executable ~= "" then
+      return executable
+    end
+  end
+end
+
+local function setup_easy_dotnet(_, opts)
+  local function setup()
+    local executable = dotnet_tool("dotnet-easydotnet")
+    if not executable then
+      return false
+    end
+
+    if vim.fn.executable("dotnet-easydotnet") == 0 then
+      local separator = vim.fn.has("win32") == 1 and ";" or ":"
+      vim.env.PATH = vim.fs.dirname(executable) .. separator .. (vim.env.PATH or "")
+    end
+    require("easy-dotnet").setup(opts)
+    return true
+  end
+
+  if not setup() then
+    vim.api.nvim_create_user_command("Dotnet", function(command)
+      if setup() then
+        vim.cmd.Dotnet({ args = command.fargs })
+      else
+        vim.notify("Instala EasyDotnet con dotnet tool install --global EasyDotnet.", vim.log.levels.WARN)
+      end
+    end, { nargs = "?" })
+  end
+end
+
+local easy_dotnet_root
+local switching_easy_dotnet = false
+local function easy_dotnet_command(args)
+  if switching_easy_dotnet then
+    vim.notify("EasyDotnet está cambiando de proyecto.", vim.log.levels.INFO)
+    return
+  end
+
+  local path = vim.fs.normalize(dotnet_root())
+  local changing_project = easy_dotnet_root and easy_dotnet_root ~= path
+  local dap = package.loaded.dap
+  if changing_project and dap and dap.session() then
+    vim.notify("Detén la depuración antes de ejecutar otro proyecto.", vim.log.levels.WARN)
+    return
+  end
+
+  if vim.fs.normalize(vim.fn.getcwd()) ~= path then
+    vim.cmd.tcd({ args = { path }, magic = { file = false } })
+  end
+
+  local function run()
+    easy_dotnet_root = path
+    vim.cmd.Dotnet({ args = { args } })
+  end
+
+  local rpc = package.loaded["easy-dotnet.rpc.rpc"]
+  if changing_project and rpc and rpc.global_rpc_client:get_state() ~= "Stopped" then
+    local tab = vim.api.nvim_get_current_tabpage()
+    switching_easy_dotnet = true
+    rpc.global_rpc_client:stop(function()
+      switching_easy_dotnet = false
+      if vim.api.nvim_get_current_tabpage() == tab and vim.fs.normalize(vim.fn.getcwd()) == path then
+        run()
+      end
+    end)
+  else
+    run()
+  end
+end
+
+for command, action in pairs({ DotnetRun = "run", DotnetBuild = "build", DotnetTest = "test", DotnetDebug = "debug" }) do
+  vim.api.nvim_create_user_command(command, function()
+    easy_dotnet_command(action)
+  end, { desc = "EasyDotnet " .. action })
+end
+
+local roslyn = dotnet_tool("roslyn-language-server")
+if roslyn then
+  vim.lsp.config("roslyn_ls", {
+    cmd = { roslyn, "--stdio", "--autoLoadProjects" },
+    filetypes = { "cs" },
+    root_dir = function(bufnr, on_dir)
+      local solution = vim.fs.root(bufnr, is_solution)
+      local project = solution or vim.fs.root(bufnr, function(name)
+        return name:match("%.csproj$") ~= nil
+      end)
+      if project then
+        on_dir(project)
+      end
+    end,
+    handlers = {
+      ["workspace/projectInitializationComplete"] = function()
+        return vim.NIL
+      end,
+    },
+  })
+  vim.lsp.enable("roslyn_ls")
+end
+
+local function code_navigation(method, pick)
+  return function()
+    local bufnr = vim.api.nvim_get_current_buf()
+    if #vim.lsp.get_clients({ bufnr = bufnr, method = method }) > 0 then
+      pick()
+      return
+    end
+
+    local message = "No hay un servidor de lenguaje activo con esta función para el archivo."
+    if vim.bo[bufnr].filetype == "cs" and not roslyn then
+      message = "Instala Roslyn con: dotnet tool install --global roslyn-language-server --prerelease"
+    end
+    vim.notify(message, vim.log.levels.WARN, { title = "VisualVim" })
+  end
+end
+
+local definition = "textDocument/definition"
+local references = "textDocument/references"
+local goto_definition = code_navigation(definition, function()
+  Snacks.picker.lsp_definitions({ title = "Definiciones", include_current = true })
+end)
+local show_references = code_navigation(references, function()
+  Snacks.picker.lsp_references({
+    title = "Referencias",
+    include_current = true,
+    include_declaration = false,
+    auto_confirm = false,
+  })
+end)
+
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = vim.api.nvim_create_augroup("VisualVimCodeNavigation", { clear = true }),
+  callback = function(event)
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    if client:supports_method(definition, event.buf) then
+      vim.keymap.set("n", "gd", goto_definition, { buffer = event.buf, desc = "Ir a la definición" })
+    end
+    if client:supports_method(references, event.buf) then
+      vim.keymap.set("n", "grr", show_references, { buffer = event.buf, desc = "Ver referencias" })
+    end
+  end,
+})
 
 if vim.fn.executable("lazygit") == 1 then
   vim.keymap.set("n", "<leader>gg", function()
@@ -87,9 +439,30 @@ require("lazy").setup({
     {
       "folke/snacks.nvim",
       lazy = false,
+      dependencies = {
+        { "nvim-mini/mini.icons", branch = "stable", opts = {} },
+      },
       keys = {
         { "<leader>e", toggle_explorer, desc = "Explorar archivos" },
-        { "<leader>fg", function() Snacks.picker.git_files() end, desc = "Buscar archivos de Git" },
+        { "<leader>p", pick_project, desc = "Proyectos" },
+        { "<leader>cd", goto_definition, desc = "Ir a la definición" },
+        { "<leader>cr", show_references, desc = "Ver referencias" },
+        { "<leader>ff", find_files, desc = "Buscar archivos" },
+        {
+          "<leader>fg",
+          function() Snacks.picker.git_files({ cwd = vim.t.visualvim_project }) end,
+          desc = "Buscar archivos de Git",
+        },
+        { "<leader>fp", pick_project, desc = "Proyectos" },
+        { "<leader>fw", find_text, desc = "Buscar texto" },
+        { "<leader>rr", "<cmd>DotnetRun<cr>", desc = "Ejecutar proyecto .NET" },
+        { "<leader>rb", "<cmd>DotnetBuild<cr>", desc = "Compilar solución o proyecto .NET" },
+        { "<leader>rt", "<cmd>DotnetTest<cr>", desc = "Ejecutar pruebas .NET" },
+        {
+          "<leader>ro",
+          function() Snacks.terminal({ cwd = vim.t.visualvim_project or git_root() }) end,
+          desc = "Abrir terminal del proyecto",
+        },
         { "<leader>gs", function() Snacks.picker.git_status() end, desc = "Estado de Git" },
         { "<leader>gS", function() Snacks.picker.git_stash() end, desc = "Stashes de Git" },
         { "<leader>gd", function() Snacks.picker.git_diff() end, desc = "Diff de Git por bloque" },
@@ -138,6 +511,7 @@ require("lazy").setup({
 ]],
             keys = {
               { icon = " ", key = "n", desc = "Nuevo archivo", action = ":enew" },
+              { icon = " ", key = "p", desc = "Proyectos", action = pick_project },
               { icon = " ", key = "e", desc = "Explorar archivos", action = toggle_explorer },
               {
                 icon = " ",
@@ -150,6 +524,70 @@ require("lazy").setup({
           },
           sections = { { section = "header" }, { section = "keys", gap = 1, padding = 1 } },
         },
+      },
+    },
+    {
+      "GustavEikaas/easy-dotnet.nvim",
+      cmd = "Dotnet",
+      dependencies = { "nvim-lua/plenary.nvim", "mfussenegger/nvim-dap", "folke/snacks.nvim" },
+      opts = {
+        picker = "snacks",
+        lsp = { enabled = false },
+        projx_lsp = { enabled = false },
+        enable_filetypes = false,
+        csproj_mappings = false,
+        fsproj_mappings = false,
+        auto_bootstrap_namespace = { enabled = false },
+        test_runner = { auto_start_testrunner = false },
+        debugger = {
+          engine = "netcoredbg",
+          console = "integratedTerminal",
+          auto_register_dap = true,
+          mem_cpu_usage = false,
+        },
+      },
+      config = setup_easy_dotnet,
+    },
+    {
+      "mfussenegger/nvim-dap",
+      keys = {
+        {
+          "<F5>",
+          function()
+            local dap = require("dap")
+            if dap.session() then
+              dap.continue()
+            else
+              easy_dotnet_command("debug")
+            end
+          end,
+          desc = "Iniciar o continuar la depuración",
+        },
+        { "<S-F5>", function() require("dap").terminate() end, desc = "Detener la depuración" },
+        { "<F10>", function() require("dap").step_over() end, desc = "Avanzar una línea" },
+        { "<F11>", function() require("dap").step_into() end, desc = "Entrar en la llamada" },
+        { "<S-F11>", function() require("dap").step_out() end, desc = "Salir de la llamada" },
+        { "<leader>db", function() require("dap").toggle_breakpoint() end, desc = "Punto de interrupción" },
+        { "<leader>dx", function() require("dap").terminate() end, desc = "Detener la depuración" },
+        { "<leader>dp", function() easy_dotnet_command("debug profile") end, desc = "Depurar con perfil" },
+        { "<leader>da", function() easy_dotnet_command("debug attach") end, desc = "Adjuntar al proceso .NET" },
+        {
+          "<leader>dv",
+          function()
+            local widgets = require("dap.ui.widgets")
+            widgets.centered_float(widgets.scopes)
+          end,
+          desc = "Ver variables locales",
+        },
+        {
+          "<leader>ds",
+          function()
+            local widgets = require("dap.ui.widgets")
+            widgets.centered_float(widgets.frames)
+          end,
+          desc = "Ver pila de llamadas",
+        },
+        { "<leader>dr", function() require("dap").repl.toggle() end, desc = "Consola de depuración" },
       },
     },
     {
@@ -286,9 +724,12 @@ require("lazy").setup({
         preset = "helix",
         triggers = { { "<leader>", mode = "n" } },
         spec = {
+          { "<leader>c", group = "Código" },
+          { "<leader>d", group = "Depurar" },
           { "<leader>f", group = "Buscar" },
           { "<leader>g", group = "Git", mode = { "n", "x" } },
           { "<leader>gh", group = "Bloques de cambios", mode = { "n", "x" } },
+          { "<leader>r", group = "Ejecutar" },
           { "<leader>u", group = "Interfaz" },
         },
       },
@@ -299,7 +740,12 @@ require("lazy").setup({
       opts = {
         options = { theme = "tokyonight", globalstatus = true },
         sections = {
-          lualine_b = { "branch" },
+          lualine_b = {
+            status_action("Proyecto", pick_project),
+            "branch",
+            status_action("Archivos", find_files),
+            status_action("Texto", find_text),
+          },
           lualine_x = {
             {
               "diff",
@@ -325,14 +771,7 @@ require("lazy").setup({
 })
 
 local function has_easy_dotnet()
-  local command = "dotnet-easydotnet"
-  local cli_home = vim.env.DOTNET_CLI_HOME
-  if not cli_home or cli_home == "" then
-    cli_home = vim.uv.os_homedir()
-  end
-  local extension = vim.fn.has("win32") == 1 and ".exe" or ""
-  return vim.fn.executable(command) == 1
-    or (cli_home and vim.fn.executable(vim.fs.joinpath(cli_home, ".dotnet", "tools", command .. extension)) == 1)
+  return dotnet_tool("dotnet-easydotnet") ~= nil
 end
 
 local function install_easy_dotnet()
