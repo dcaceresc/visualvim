@@ -1,10 +1,10 @@
-use crate::{Message, workspace::*};
+use crate::{Message, ui, workspace::*};
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, MouseButton, MouseEventKind as Mouse};
 use ratatui::{
     Frame,
     layout::Rect,
-    style::{Color, Style, Stylize},
-    widgets::{Block, Clear, List, ListItem, ListState},
+    text::Span,
+    widgets::{Clear, List, ListItem, ListState},
 };
 use std::{path::PathBuf, sync::mpsc::SyncSender, thread};
 
@@ -216,11 +216,7 @@ impl Selector {
             Event::Mouse(m) => Some(m),
             _ => None,
         };
-        if key == Some(Key::F(2))
-            || mouse.is_some_and(|m| {
-                m.row == height.saturating_sub(1) && m.kind == Mouse::Down(MouseButton::Left)
-            })
-        {
+        if key == Some(Key::F(2)) {
             self.open = !self.open;
             self.confirm = None;
             return true;
@@ -286,42 +282,45 @@ impl Selector {
         }
         true
     }
-    pub fn render(&mut self, frame: &mut Frame, mode: &str, cursor: Option<(u16, u16)>) {
+    pub fn destination(&self) -> String {
+        if self.busy {
+            return "Consultando .NET…".into();
+        }
+        if let Some(i) = self.selected.app {
+            let p = &self.catalog.projects[i];
+            let profile = p
+                .profiles
+                .get(self.selected.profile)
+                .map_or("Sin perfil", String::as_str);
+            format!("{} / {} / {}", p.title(), profile, self.selected.config())
+        } else {
+            "Proyectos".into()
+        }
+    }
+    pub fn framework(&self) -> Option<&str> {
+        let projects = &self.catalog.projects;
+        let index = self
+            .selected
+            .app
+            .or_else(|| (projects.len() == 1).then_some(0))?;
+        projects.get(index)?.framework.as_deref()
+    }
+    pub fn solution_label(&self) -> String {
+        let mut label = self
+            .solution
+            .map(|i| name(&self.ws.solutions[i]))
+            .unwrap_or_default()
+            .to_owned();
+        if !self.catalog.notice.is_empty() {
+            label.insert_str(0, "⚠ ");
+        }
+        label
+    }
+    pub fn render(&mut self, frame: &mut Frame, cursor: Option<(u16, u16)>) {
         let area = frame.area();
         if area.height == 0 {
             return;
         }
-        let mode = mode.to_uppercase();
-        let mut label = if self.busy {
-            "F2  Consultando .NET…".to_owned()
-        } else if let Some(i) = self.selected.app {
-            let p = &self.catalog.projects[i];
-            format!(
-                "F2  {}  {}  {}",
-                p.title(),
-                p.profiles
-                    .get(self.selected.profile)
-                    .map_or("Sin perfil", String::as_str),
-                self.selected.config()
-            )
-        } else {
-            "F2  Proyectos".into()
-        };
-        if let Some(i) = self.solution {
-            label.push_str(&format!("  ·  {}", name(&self.ws.solutions[i])));
-        }
-        if !self.catalog.notice.is_empty() {
-            label.push_str("  ⚠");
-        }
-        let text = if area.width >= 70 {
-            format!(" VisualVim  {mode}   F6 Tareas   {label}")
-        } else {
-            format!(" F6  {label}  {mode}")
-        };
-        frame.render_widget(
-            text.black().on_cyan(),
-            Rect::new(0, area.height - 1, area.width, 1),
-        );
         if !self.open {
             if let Some(pos) = cursor
                 && pos.0 < area.width
@@ -348,9 +347,7 @@ impl Selector {
         } else {
             " Proyecto de inicio "
         };
-        let block = Block::bordered()
-            .title(title)
-            .border_style(Style::default().fg(Color::Cyan));
+        let block = ui::popup(title).title_bottom(" Alt+H Ayuda ");
         let inner = block.inner(popup);
         frame.render_widget(block, popup);
         self.bounds = Rect {
@@ -369,8 +366,13 @@ impl Selector {
             );
             return;
         }
+        let selection = self
+            .list
+            .selected()
+            .and_then(|i| rows.get(i).map(|(a, _)| *a));
         let list = List::new(rows.into_iter().map(|(_, label)| ListItem::new(label)))
-            .highlight_style(Style::default().black().on_cyan());
+            .highlight_symbol("> ")
+            .highlight_style(ui::theme().selected);
         frame.render_stateful_widget(list, self.bounds, &mut self.list);
         let message =
             if self.catalog.projects.is_empty() && !self.busy && self.ws.solutions.is_empty() {
@@ -380,11 +382,23 @@ impl Selector {
             };
         if inner.height >= 2 {
             frame.render_widget(
-                message.yellow(),
+                Span::styled(message, ui::theme().warning),
                 Rect::new(inner.x, inner.bottom() - 2, inner.width, 1),
             );
             frame.render_widget(
-                "Esc cerrar · Enter elegir · ↑↓ navegar · e evaluar proyecto".dark_gray(),
+                Span::styled(
+                    match selection {
+                        Some(Action::Project(_)) => {
+                            "Enter elegir proyecto · e evaluar · ↓ perfiles · Esc cerrar"
+                        }
+                        Some(Action::Profile(_)) => {
+                            "Enter activar perfil · ↑↓ navegar · Esc volver"
+                        }
+                        Some(Action::Config) => "Enter alternar Debug y Release · Esc volver",
+                        _ => "Enter elegir · ↑↓ navegar · Esc volver",
+                    },
+                    ui::theme().secondary,
+                ),
                 Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
             );
         }

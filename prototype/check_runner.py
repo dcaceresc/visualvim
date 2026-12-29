@@ -21,6 +21,15 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def exited(pid):
+    # POSIX signal zero only checks whether the process still exists.
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
 def request(port):
     client = http.client.HTTPConnection("127.0.0.1", port, timeout=.4)
     try:
@@ -82,7 +91,7 @@ def test(folder):
     with editor(folder, root) as fd:
         ui = Terminal(fd)
         ui.expect(b"Debug")
-        ui.send(b"\x1b[<0;37;1M\x1b[<0;37;1m")
+        ui.send(F6 + b"r")
         ui.expect(b"CS1525")
         ui.expect(b"Fall")
         assert request(port) is None
@@ -106,13 +115,13 @@ def test(folder):
         ui.expect(b"KEYBOARD_OK")
         # Exercise the toolbar with the project loaded, including child cleanup.
         previous_pid = (root / "test.pid").read_text()
-        ui.send(b"\x1b[<0;72;1M\x1b[<0;72;1m")
+        ui.send(b"\x1b[<0;57;1M\x1b[<0;57;1m")
         ui.wait(lambda: request(port) is None)
         ui.wait(lambda: request(port) == b"ok-value")
         pid = (root / "test.pid").read_text()
         assert previous_pid != pid
-        ui.send(b"\x1b[<0;61;1M\x1b[<0;61;1m")
-        ui.wait(lambda: not Path("/proc", pid).exists() and request(port) is None)
+        ui.send(b"\x1b[<0;46;1M\x1b[<0;46;1m")
+        ui.wait(lambda: exited(pid) and request(port) is None)
         time.sleep(.4)
         print("OK: reiniciar y detener", flush=True)
         code = root / "Program.cs"

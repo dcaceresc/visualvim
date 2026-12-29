@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from check_runner import Terminal, free_port, fixture, request, F6
+from check_runner import Terminal, exited, free_port, fixture, request, F6
 from check_selector import editor
 
 F5, F9, F10 = b"\x1b[15~", b"\x1b[20~", b"\x1b[21~"
@@ -48,18 +48,18 @@ app.Run();
         ui.send(b"3G")
         time.sleep(.2)
         ui.send(F9)
-        ui.expect("●".encode())
+        ui.expect("○".encode())
         if attach:
             test_attach(ui, root, port, pool)
             return
         for i in range(2):
             if i == 1:
-                # Toggle F9 off, then place it again using the gutter and click Debug.
+                # Toggle F9 off, then place it again using the gutter and start debugging.
                 ui.send(F9)
                 time.sleep(.3)
-                ui.send(b"\x1b[<0;1;5M\x1b[<0;1;5m")
-                ui.expect("●".encode())
-                ui.send(b"\x1b[<0;51;1M\x1b[<0;51;1m")
+                ui.send(b"\x1b[<0;26;6M\x1b[<0;26;6m")
+                ui.expect("○".encode())
+                ui.send(F5)
             else:
                 ui.send(F5)
             ui.wait(lambda: request(port) == b"hello world-value", 15)
@@ -76,7 +76,7 @@ app.Run();
             ui.wait(pending.done)
             assert pending.result() == b"42"
             ui.send(F6 + b"x")
-            ui.wait(lambda: not Path("/proc", pid).exists() and request(port) is None, 8)
+            ui.wait(lambda: exited(pid) and request(port) is None, 8)
             time.sleep(.5)
             print(f"OK: sesión {i+1}, F9, F5, F10, continuar, detener", flush=True)
 

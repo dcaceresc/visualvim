@@ -64,7 +64,7 @@ def test(folder):
         "project": str(api / "Backend.csproj"), "configuration": "Release", "profile": "http"}
     with editor(folder, solution, sdk=False) as fd:
         read_until(fd, b"Release")
-        os.write(fd, b"\x1b[<0;4;26M\x1b[<0;4;26m")
+        os.write(fd, b"\x1b[<0;3;1M\x1b[<0;3;1m")
         read_until(fd, b"lectura local")
         resize(fd, 38, 12)
         time.sleep(.4)

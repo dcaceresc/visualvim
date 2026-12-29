@@ -52,6 +52,20 @@ if not vim.uv.fs_stat(lazy_path) then
   end
 end
 vim.opt.rtp:prepend(lazy_path)
+vim.opt.rtp:prepend(root)
+vim.cmd.colorscheme("visualstudio")
+local function status_colors(group)
+  local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+  return { fg = string.format("#%06x", hl.fg), bg = string.format("#%06x", hl.bg) }
+end
+local status_theme = {}
+local brand_color = status_colors("TabLineFill").fg
+for mode, group in pairs({
+  normal = "VisualVimFocus", insert = "VisualVimPressed", visual = "Visual",
+  replace = "VisualVimDebug", command = "VisualVimFocus", inactive = "StatusLineNC",
+}) do
+  status_theme[mode] = { a = status_colors(group), b = status_colors("StatusLineNC"), c = status_colors("StatusLine") }
+end
 
 local function toggle_explorer()
   Snacks.explorer({ cwd = vim.t.visualvim_project or vim.fn.getcwd() })
@@ -430,13 +444,6 @@ end
 require("lazy").setup({
   spec = {
     {
-      "folke/tokyonight.nvim",
-      priority = 1000,
-      config = function()
-        vim.cmd.colorscheme("tokyonight")
-      end,
-    },
-    {
       "folke/snacks.nvim",
       lazy = false,
       dependencies = {
@@ -675,7 +682,7 @@ require("lazy").setup({
           end,
           custom_areas = {
             left = function()
-              return { { text = " VisualVim ", fg = "#7aa2f7" } }
+              return { { text = " VisualVim ", fg = brand_color } }
             end,
           },
         },
@@ -738,7 +745,7 @@ require("lazy").setup({
       "nvim-lualine/lualine.nvim",
       event = "VeryLazy",
       opts = {
-        options = { theme = "tokyonight", globalstatus = true },
+        options = { theme = status_theme, globalstatus = true },
         sections = {
           lualine_b = {
             status_action("Proyecto", pick_project),
@@ -765,7 +772,8 @@ require("lazy").setup({
     },
   },
   lockfile = lockfile,
-  install = { colorscheme = { "tokyonight", "habamax" } },
+  performance = { rtp = { paths = { root } } },
+  install = { colorscheme = { "visualstudio" } },
   checker = { enabled = false },
   change_detection = { enabled = false },
 })

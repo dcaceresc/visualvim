@@ -9,11 +9,21 @@ ratatui = { version = "0.30", default-features = false, features = ["crossterm"]
 crossterm = "0.29"
 rmpv = "1"
 unicode-width = "0.2"
+unicode-segmentation = "1"
 shell-words = "1.1"
-signal-hook = "0.3"
-nix = { version = "0.29", features = ["signal", "process"] }
 roxmltree = "0.21"
 serde_json_lenient = "0.2"
-
-[dev-dependencies]
+semver = "1"
+dunce = "1"
 tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+signal-hook = "0.3"
+nix = { version = "0.29", features = ["signal", "process"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_Security", "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }

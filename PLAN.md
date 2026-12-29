@@ -2,7 +2,9 @@
 
 **Objetivo** — Desde un panel de Herdr, abrir una solución .NET con frontend Angular, revisar cambios, ejecutar la aplicación, depurar un endpoint y comprobar la corrección sin abrir Visual Studio.
 
-**Próxima entrega** — Etapa 2. Angular y navegación entre componentes y plantillas.
+**Próxima entrega funcional** — Etapa 2. Angular y navegación entre componentes y plantillas.
+
+**Interfaz** — La [propuesta integrada](propuesta.md) revisa la arquitectura y define los criterios de aceptación. El [plan de UI](PLAN-UI.md) reúne el historial y el seguimiento desde UI-30. La numeración de interfaz es independiente de las etapas funcionales.
 
 ## Alcance y responsabilidades
 
@@ -71,6 +73,56 @@ La [guía del prototipo](prototype/README.md) explica cómo repetir las pruebas.
 - [x] Recargar archivos limpios y comparar cambios externos con las ediciones locales.
 
 **Validación local** — Se desplegó WebAPI en BuscaTuHobby sin ejecutar la solución. En una API temporal se comprobó que el clic en el margen detiene la petición en el depurador. Se verificaron los botones de ejecución y la conservación del contenido local en un conflicto de edición.
+
+## Compatibilidad nativa con Windows y Linux
+
+El objetivo es ejecutar el mismo prototipo Rust en Windows x64 sin WSL y
+en Linux x64. Mantener los lanzadores actuales del perfil Neovim durante
+la transición. Validar cada paso en los dos sistemas.
+
+1. **Compilar el editor (implementado).** En `prototype/Cargo.toml`, limitar `nix` y las
+   dependencias de señales Unix a su plataforma. Extraer de `main.rs`,
+   `runner.rs` y `dap.rs` las operaciones de inicio, cancelación y cierre.
+   Seleccionar la implementación con `cfg(unix)` y `cfg(windows)`. Conservar
+   los grupos de procesos y las señales actuales en Linux. En Windows,
+   gestionar el cierre de consola y usar Job Objects para los procesos
+   iniciados por VisualVim. Verificar que se restaure la terminal al salir.
+2. **Abrir y guardar proyectos (implementado).** En `workspace.rs`, usar `LOCALAPPDATA`
+   en Windows y conservar XDG en Linux. Probar rutas con letra de unidad,
+   espacios, acentos y ambos separadores. Verificar apertura de soluciones,
+   búsqueda con ripgrep, guardado y recuperación de la selección al reiniciar.
+   El diagnóstico `--doctor` muestra las rutas resueltas por `tools.rs`.
+   Para NetCoreDbg se respeta primero `VISUALVIM_NETCOREDBG`, luego PATH
+   y después EasyDotnet según el sistema y la arquitectura.
+3. **Ejecutar y depurar .NET (validado en Windows).** Probar compilación, ejecución, Hot Reload,
+   breakpoint, avance y reinicio. Intentar primero el cierre ordenado y
+   forzar el cierre del árbol propio solo tras agotar el plazo. Al desconectar
+   una sesión adjunta, comprobar que el proceso externo sigue vivo.
+4. **Automatizar la validación (implementado, pendiente de ejecución en GitHub).**
+   [VisualVim](.github/workflows/prototype.yml) comprueba formato, Clippy,
+   pruebas unitarias y compilación Release en Windows y Linux. Las pruebas
+   compartidas utilizan la pseudoterminal de Neovim para comprobar selección,
+   búsqueda, edición, cancelación de MSBuild, depuración y Hot Reload.
+   Verifican la salida de los procesos y que se pueda volver a abrir el puerto.
+   Linux mantiene además las pruebas de terminal en Python. Las métricas de
+   CPU y memoria siguen utilizando `/proc`.
+
+**Validación local.** En Windows x64 se verificaron la compilación
+Release, las búsquedas con ripgrep, la apertura y el cierre del editor y la
+persistencia de la selección entre dos sesiones con una solución temporal.
+La prueba `node prototype/check_dotnet.mjs` ejecutó una API .NET 10 con
+perfil de lanzamiento, comprobó F8 tras un error de compilación y verificó
+la cancelación y el guardado. Con NetCoreDbg de EasyDotnet se comprobó el
+breakpoint en una petición HTTP, la variable local, el avance y la respuesta
+tanto con F5 como por PID. La API externa siguió activa tras desconectar.
+Hot Reload conservó el PID y al cerrar el editor se pudo reutilizar el puerto.
+Para Linux x64 se verificó el código con Cargo y Clippy desde Windows.
+Queda pendiente ejecutar las pruebas en Linux.
+
+**Criterio de entrega.** Desde una instalación limpia en cada sistema,
+seguir `prototype/README.md` para abrir una solución, editar, guardar,
+ejecutar y depurar la misma API temporal. Documentar los requisitos y
+los comandos de ambos sistemas junto con el resultado de las pruebas.
 
 ## Etapa 2 · Angular y trabajo diario
 

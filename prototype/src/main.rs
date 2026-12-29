@@ -1,13 +1,26 @@
+mod bars;
 mod dap;
 mod grid;
+mod guide;
 mod input;
+mod layout;
 mod navigation;
+mod platform;
+mod pointer;
+mod recovery;
 mod runner;
 mod search;
 mod selector;
+mod settings;
+mod shell;
+mod symbols;
 mod tasks;
+mod theme;
+mod tools;
 mod tree;
+mod ui;
 use tasks::{Effect, Tasks};
+use ui::Focus;
 mod workspace;
 use workspace::{Catalog, Kind, Workspace};
 
@@ -29,15 +42,23 @@ use std::{
 
 enum Message {
     Rpc(Value),
+    Shell(u64, Value),
     Input(io::Result<Event>),
     End(String),
     Loaded(Catalog),
     Results(search::Results),
+    Preview(search::Preview),
+    Git(u64, Vec<String>),
     Evaluated(usize, Option<Kind>),
 }
 
-fn start(ws: &Workspace) -> io::Result<Child> {
-    let mut cmd = Command::new("nvim");
+fn start(ws: &Workspace, prefs: &serde_json_lenient::Value) -> io::Result<Child> {
+    let mut cmd = Command::new(tools::resolve("nvim")?);
+    if let Ok(server) = tools::resolve("roslyn-language-server") {
+        cmd.env("VISUALVIM_ROSLYN", server);
+    } else {
+        cmd.env_remove("VISUALVIM_ROSLYN");
+    }
     cmd.args([
         "--embed",
         "-i",
@@ -47,6 +68,8 @@ fn start(ws: &Workspace) -> io::Result<Child> {
     ])
     .env("NVIM_APPNAME", "visualvim-poc")
     .env("VISUALVIM_UI", "1")
+    .env("VISUALVIM_OPTIONS", prefs.to_string())
+    .env("VISUALVIM_COLORS", theme::editor_config())
     .stdin(Stdio::piped())
     .stdout(Stdio::piped());
     cmd.current_dir(&ws.root);
@@ -56,27 +79,49 @@ fn start(ws: &Workspace) -> io::Result<Child> {
     cmd.spawn()
 }
 
+fn active_focus(
+    selector: &selector::Selector,
+    nav: &navigation::Navigation,
+    tasks: &Tasks,
+) -> Focus {
+    if selector.is_open() {
+        Focus::Projects
+    } else if tasks.modal() {
+        Focus::Tasks
+    } else {
+        nav.focus().unwrap_or_else(|| tasks.panel_focus())
+    }
+}
+
 fn run(
     ws: Workspace,
+    mut prefs: serde_json_lenient::Value,
     child: &mut Child,
     terminal: &mut ratatui::DefaultTerminal,
 ) -> io::Result<()> {
     let mut writer = child.stdin.take().unwrap();
     let mut reader = BufReader::new(child.stdout.take().unwrap());
     let (tx, rx) = mpsc::sync_channel(128);
+    let mut guide = guide::Guide::new(ws.root.clone(), ws.file.is_none(), tx.clone());
+    guide.refresh_git();
     let mut nav = navigation::Navigation::new(ws.root.clone(), tx.clone());
+    let shell_root = ws.root.clone();
+    let shell_tx = tx.clone();
+    let mut recovery = recovery::Recovery::new(&ws.root, prefs["recovery"] == true);
+    let mut options = settings::Dialog::default();
+    let mut symbols = symbols::Symbols::default();
+    let session_path = workspace::session_path(&ws.root);
+    let session = workspace::read_session(
+        session_path.as_deref().filter(|_| prefs["session"] == true),
+        &ws.root,
+    );
     let mut selector = selector::Selector::new(ws, tx.clone());
-    // Closing a terminal can send SIGHUP before the input reader sees EOF.
-    // Return through the event loop so Runner::drop can stop the active group.
-    let closing = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    for signal in [signal_hook::consts::SIGHUP, signal_hook::consts::SIGTERM] {
-        signal_hook::flag::register(signal, closing.clone())?;
-    }
+    let closing = platform::watch_close()?;
     let keyboard = tx.clone();
     let mut previous = crossterm::terminal::size()?;
     thread::spawn(move || {
         loop {
-            if closing.load(std::sync::atomic::Ordering::Relaxed) {
+            if closing() {
                 let _ = keyboard.send(Message::Input(Err(io::Error::new(
                     io::ErrorKind::Interrupted,
                     "Cierre de terminal",
@@ -131,9 +176,19 @@ fn run(
     };
     let size = terminal.size()?;
     let mut dimensions = (size.width, size.height);
-    let mut editor_size = nav.layout(dimensions, 0);
-    let mut tasks = Tasks::default();
-    let options = Value::Map(vec![
+    let mut tasks = Tasks::new();
+    if prefs["panels"] == true {
+        nav.tree.visible = session["tree"] != false;
+        tasks.restore_visibility(session["bottom"] != false);
+    }
+    let mut panels = layout::Panels::load();
+    let mut editor_size = nav.layout(dimensions, panels.view(dimensions, &nav.tree, &tasks));
+    let mut bars = bars::Bars::default();
+    let mut document = None;
+    let mut menu = bars::Menu::default();
+    let mut pointer = pointer::Pointer::default();
+    let mut picker = theme::Picker::default();
+    let attach_options = Value::Map(vec![
         ("rgb".into(), true.into()),
         ("ext_linegrid".into(), true.into()),
     ]);
@@ -143,7 +198,7 @@ fn run(
         vec![
             editor_size.width.max(1).into(),
             editor_size.height.max(1).into(),
-            options,
+            attach_options,
         ],
     )?;
     let mut grid = grid::Grid::default();
@@ -160,11 +215,18 @@ fn run(
         let dirty = tasks.runner.poll();
         if let Some(message) = message {
             match message {
+                Message::Shell(id, msg) => {
+                    if !tasks.shell.update(id, msg) && !dirty {
+                        continue;
+                    }
+                }
+                Message::Git(id, rows) => guide.result(id, rows),
                 Message::Loaded(catalog) => {
                     selector.loaded(catalog);
                     let (name, projects) = selector.tree_data();
                     nav.tree.catalog(name, projects);
                 }
+                Message::Preview(p) => nav.preview(p),
                 Message::Results(results) => {
                     if let Some(Effect::Lua(id, code, args)) = nav.results(results) {
                         send(
@@ -175,32 +237,185 @@ fn run(
                     }
                 }
                 Message::Evaluated(i, kind) => selector.evaluated(i, kind),
+                Message::Input(Ok(event))
+                    if recovery.open() && !matches!(event, Event::Resize(..)) =>
+                {
+                    if let Some(raw) = recovery.handle(event) {
+                        send(
+                            Some(recovery::RESTORE),
+                            "nvim_exec_lua",
+                            vec![
+                                "return VisualVimRecover(...)".into(),
+                                Value::Array(vec![raw.into()]),
+                            ],
+                        )?;
+                    }
+                }
                 Message::Input(event) => {
                     let mut event = event?;
+                    let was_captured = guide.welcome || nav.focus().is_some() || tasks.captures();
+                    let before = (pointer.visual(), panels.highlight());
+                    let resizing = !symbols.open()
+                        && !options.open()
+                        && panels.handle(&event, &mut nav.warning);
+                    let outcome = if resizing {
+                        pointer::Outcome::Consume
+                    } else {
+                        pointer.handle(&event, tasks.runner.session())
+                    };
+                    let was_open = menu.open();
+                    let outcome = if !picker.is_open()
+                        && !options.open()
+                        && !symbols.open()
+                        && guide.page().is_none()
+                        && !active_focus(&selector, &nav, &tasks).modal()
+                    {
+                        menu.handle(&event, outcome, &tasks)
+                    } else {
+                        outcome
+                    };
+                    let repaint = resizing
+                        || dirty
+                        || before != (pointer.visual(), panels.highlight())
+                        || was_open
+                        || menu.open();
+                    let hit = match outcome {
+                        pointer::Outcome::Activate(bars::Hit::Home(key)) => {
+                            event = guide::Guide::shortcut(key);
+                            None
+                        }
+                        pointer::Outcome::Activate(bars::Hit::Search(key)) => {
+                            event =
+                                Event::Key(event::KeyEvent::new(key, event::KeyModifiers::NONE));
+                            None
+                        }
+                        pointer::Outcome::Activate(hit) => Some(hit),
+                        _ => None,
+                    };
                     if let Event::Resize(w, h) = event {
                         dimensions = (w, h);
-                    } else {
-                        let effect = if selector.is_open() {
+                    } else if outcome == pointer::Outcome::Consume {
+                        if !repaint {
+                            continue;
+                        }
+                    } else if symbols.open() || matches!(hit, Some(bars::Hit::Symbols(_))) {
+                        if let Some(args) = symbols.handle(&event, hit, &mut nav.warning) {
+                            nav.tree.focus = false;
+                            tasks.release_focus();
+                            send(
+                                Some(navigation::FILE),
+                                "nvim_exec_lua",
+                                vec!["VisualVimJump(...)".into(), Value::Array(args)],
+                            )?;
+                        }
+                    } else if options.open() || matches!(hit, Some(bars::Hit::Options(_))) {
+                        if options.handle(&event, hit, &mut prefs, &mut nav.warning) {
+                            let args =
+                                vec![prefs.to_string().into(), theme::editor_config().into()];
+                            send(
+                                Some(navigation::FILE),
+                                "nvim_exec_lua",
+                                vec!["VisualVimOptions(...)".into(), Value::Array(args)],
+                            )?;
+                        }
+                    } else if let Some(changed) = picker.handle(
+                        &event,
+                        hit,
+                        guide
+                            .page()
+                            .unwrap_or_else(|| active_focus(&selector, &nav, &tasks)),
+                        &mut nav.warning,
+                    ) {
+                        if changed {
+                            send(
+                                None,
+                                "nvim_exec_lua",
+                                vec![
+                                    "VisualVimTheme(...)".into(),
+                                    Value::Array(vec![theme::editor_config().into()]),
+                                ],
+                            )?;
+                        }
+                    } else if let Some(bars::Hit::Layout(action)) = hit {
+                        panels.apply(action, &mut nav.tree, &mut tasks, &mut nav.warning);
+                    } else if let Some(bars::Hit::Group(action)) = hit {
+                        nav.warning = None;
+                        nav.tree.focus = false;
+                        tasks.release_focus();
+                        if matches!(action, "vertical" | "horizontal") {
+                            guide.welcome = false;
+                        }
+                        send(
+                            Some(navigation::FILE),
+                            "nvim_exec_lua",
+                            vec![
+                                "return VisualVimFile('group', ...)".into(),
+                                Value::Array(vec![action.into()]),
+                            ],
+                        )?;
+                    } else if hit == Some(bars::Hit::Save) {
+                        send(
+                            Some(navigation::FILE),
+                            "nvim_exec_lua",
+                            vec!["vim.cmd.update()".into(), Value::Array(vec![])],
+                        )?;
+                    } else if !guide.handle(&event, active_focus(&selector, &nav, &tasks)) {
+                        if let Some(bars::Hit::Key(n)) = hit {
+                            event = Event::Key(event::KeyEvent::new(
+                                event::KeyCode::F(n),
+                                event::KeyModifiers::NONE,
+                            ));
+                        }
+                        let shell_allowed = !active_focus(&selector, &nav, &tasks).modal();
+                        let toggle_shell = hit == Some(bars::Hit::Shell)
+                            || matches!(&event,Event::Key(k)
+                            if k.code == event::KeyCode::Char('j') && k.modifiers == event::KeyModifiers::ALT
+                            && k.kind != event::KeyEventKind::Release);
+                        let effect = if shell_allowed && toggle_shell {
+                            nav.tree.focus = false;
+                            tasks.toggle_shell();
+                            Effect::Draw
+                        } else if hit == Some(bars::Hit::Help) {
+                            guide.help(active_focus(&selector, &nav, &tasks));
+                            Effect::Draw
+                        } else if let Some(bars::Hit::Task(index)) = hit {
+                            nav.tree.focus = false;
+                            tasks.invoke(index, &selector)
+                        } else if let Some(bars::Hit::Document(button)) = hit {
+                            nav.button(button, &mut tasks)
+                        } else if let Some(bars::Hit::Result(revision, index)) = hit {
+                            nav.open_result(revision, index)
+                        } else if selector.is_open() {
                             Effect::Editor
+                        } else if shell_allowed && tasks.shell_input(&event) {
+                            if tasks.shell.focused {
+                                nav.tree.focus = false;
+                            }
+                            Effect::Draw
                         } else if !tasks.modal()
-                            && let Some(effect) = nav.handle(&event, &mut tasks, &selector)
+                            && let Some(effect) = nav.handle(&event, &mut tasks)
                         {
                             effect
                         } else {
-                            tasks.handle(&event, &selector, dimensions)
+                            tasks.handle(&event, &selector)
                         };
                         match effect {
                             Effect::Editor if !selector.handle(&event, dimensions.1) => {
-                                if let Event::Mouse(ref mut m) = event {
-                                    if !nav.editor.contains((m.column, m.row).into()) {
-                                        continue;
+                                let forward = if let Event::Mouse(ref mut m) = event {
+                                    let inside = editor_size.contains((m.column, m.row).into());
+                                    if inside {
+                                        m.column -= editor_size.x;
+                                        m.row -= editor_size.y;
                                     }
-                                    m.row -= nav.editor.y;
-                                }
-                                if let Some((method, params)) = input::translate(event) {
+                                    inside
+                                } else {
+                                    true
+                                };
+                                if forward && let Some((method, params)) = input::translate(event) {
+                                    guide.welcome = false;
                                     send(None, method, params)?;
                                 }
-                                if !dirty {
+                                if !repaint && !was_captured {
                                     continue;
                                 }
                             }
@@ -229,28 +444,109 @@ fn run(
                         );
                     }
                 }
-                Message::Rpc(msg) if msg[1].as_str() == Some("vv_tabs") => nav.tabs(&msg[2][0]),
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_symbols") => {
+                    symbols.update(&msg[2][0]);
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_status") => {
+                    symbols.line = msg[2][0][0].as_u64().unwrap_or(1);
+                    document = bars::Document::parse(&msg[2][0]);
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_completion") => {
+                    nav.completing = msg[2][0].as_bool().unwrap_or(false);
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_backup_error") => {
+                    nav.warning = Some("No se pudo generar la copia de recuperación".into());
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_backup") => {
+                    let data = &msg[2][0];
+                    if let Some(id) = data[0].as_u64() {
+                        if let Err(err) = recovery.update(id, data[1].as_str()) {
+                            send(
+                                None,
+                                "nvim_exec_lua",
+                                vec![
+                                    "VisualVimRetryBackup(...)".into(),
+                                    Value::Array(vec![id.into()]),
+                                ],
+                            )?;
+                            nav.warning = Some(format!("Error de copia de recuperación: {err}"));
+                        } else {
+                            continue;
+                        }
+                    }
+                }
+                Message::Rpc(msg)
+                    if msg[0].as_u64() == Some(1) && msg[1].as_u64() == Some(recovery::RESTORE) =>
+                {
+                    recovery.restored(msg[3].as_u64());
+                    if msg[3].is_u64() {
+                        guide.welcome = false;
+                    }
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_ready") => {
+                    if session["tabs"].as_array().is_some_and(|t| !t.is_empty()) {
+                        send(
+                            None,
+                            "nvim_exec_lua",
+                            vec![
+                                "VisualVimRestore(...)".into(),
+                                Value::Array(vec![session.to_string().into()]),
+                            ],
+                        )?;
+                    } else {
+                        recovery.ready = true;
+                    }
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_session") => {
+                    if prefs["session"] == true
+                        && let Some(path) = &session_path
+                        && let Some(raw) = msg[2][0].as_str()
+                        && let Ok(views) =
+                            serde_json_lenient::from_str::<serde_json_lenient::Value>(raw)
+                    {
+                        workspace::save(
+                            path,
+                            &serde_json_lenient::json!({
+                                "version": 1, "root": shell_root, "tabs": nav.session_tabs(&shell_root),
+                                "views": views, "tree": prefs["panels"] != true || nav.tree.visible, "bottom": prefs["panels"] != true || tasks.visible()
+                            }),
+                        )?;
+                    }
+                    continue;
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_restored") => {
+                    nav.restore_order(&session["tabs"]);
+                    recovery.ready = true;
+                }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_tabs") => {
+                    nav.tabs(&msg[2][0]);
+                    guide.welcome &= nav.untitled();
+                }
                 Message::Rpc(msg) if msg[1].as_str() == Some("vv_points") => {
                     tasks.update_points(&msg[2][0])
                 }
+                Message::Rpc(msg) if msg[1].as_str() == Some("vv_git") => guide.refresh_git(),
                 Message::Rpc(msg) if msg[1].as_str() == Some("vv_refresh") => {
-                    if !nav.tree.changed() {
+                    if nav.tree.changed() {
+                        nav.tree.refresh();
+                    } else if !dirty {
                         continue;
                     }
-                    nav.tree.refresh();
                 }
                 Message::Rpc(msg) if msg[0].as_u64() == Some(1) => tasks.reply(&msg),
                 Message::Rpc(msg) => {
                     if msg[1].as_str() == Some("nvim_error_event") {
                         return Err(io::Error::other(msg[2].to_string()));
                     }
-                    if msg[1].as_str() != Some("redraw") || !grid.update(&msg[2]) {
+                    // poll() consumes the worker update, even when a partial Neovim
+                    // redraw arrives at the same time as the last DAP event.
+                    if (msg[1].as_str() != Some("redraw") || !grid.update(&msg[2])) && !dirty {
                         continue;
                     }
                 }
                 Message::End(reason) => {
                     return if child.wait()?.success() {
-                        Ok(())
+                        recovery.clean()
                     } else {
                         Err(io::Error::other(format!(
                             "Neovim terminó con error: {reason}"
@@ -260,6 +556,26 @@ fn run(
             }
         } else if !dirty {
             continue;
+        }
+        let verified = tasks.runner.output.lock().unwrap().debug.verified.take();
+        if let Some(points) = verified {
+            let entries = points
+                .into_iter()
+                .map(|(path, lines)| {
+                    (
+                        Value::from(path),
+                        Value::Array(lines.into_iter().map(Value::from).collect()),
+                    )
+                })
+                .collect();
+            send(
+                None,
+                "nvim_exec_lua",
+                vec![
+                    "VisualVimVerified(...)".into(),
+                    Value::Array(vec![Value::Map(entries)]),
+                ],
+            )?;
         }
         if let Some(args) = tasks.cursor() {
             send(
@@ -271,33 +587,118 @@ fn run(
                 ],
             )?;
         }
-        let wanted = nav.layout(dimensions, tasks.height(dimensions.1));
-        if wanted != editor_size {
+        let previous_size = (editor_size.width, editor_size.height);
+        terminal.draw(|frame| {
+            // Resize events can trail the backend during a drag. Use one actual
+            // frame size for the grid, borders, panels and mouse targets.
+            let area = frame.area();
+            dimensions = (area.width, area.height);
+            let sizes = panels.view(dimensions, &nav.tree, &tasks);
+            editor_size = nav.layout(dimensions, sizes);
+            if nav.tree.area.is_empty() {
+                nav.tree.focus = false;
+            }
+            if sizes.bottom == 0 {
+                tasks.release_focus();
+            }
+            let focus = if menu.open() {
+                Focus::Menu
+            } else if symbols.open() {
+                Focus::Symbols
+            } else if options.open() {
+                Focus::Options
+            } else if picker.is_open() {
+                Focus::Theme
+            } else {
+                guide
+                    .page()
+                    .unwrap_or_else(|| active_focus(&selector, &nav, &tasks))
+            };
+            editor_size = symbols.bar(
+                frame,
+                editor_size,
+                prefs["navigation"] == true
+                    && !guide.welcome
+                    && !nav.tree.area.intersects(nav.editor),
+            );
+            let rect = editor_size.intersection(area);
+            frame.render_widget(&grid, rect);
+            let session = bars.render(
+                frame,
+                &tasks,
+                &selector,
+                focus,
+                bars::Status {
+                    mode: &grid.mode,
+                    document: document.as_ref(),
+                    branch: guide.branch.as_deref(),
+                    query: nav.query_text(),
+                    header: editor_size.y > 0,
+                    panel_visible: sizes.bottom > 0,
+                },
+            );
+            if let Some(msg) = &nav.warning {
+                bars.warning(frame, msg, focus);
+            }
+            // A floating tree covers part of the editor on narrow terminals.
+            // Its rows must never share a mouse target with a welcome link.
+            let mut home = rect;
+            if rect.intersects(nav.tree.area) {
+                home.width = home.width.min(nav.tree.area.x.saturating_sub(home.x));
+            }
+            guide.home(frame, home, focus);
+            nav.render(frame, focus, guide.welcome);
+            tasks.render(frame, focus, session, sizes);
+            panels.buttons(frame, nav.editor, nav.tree.area, tasks.shell.area);
+            panels.render(frame, nav.tree.area, tasks.shell.area, sizes, focus.modal());
+            if guide.page().is_none() {
+                nav.render_search(frame);
+                selector.render(
+                    frame,
+                    (!guide.welcome
+                        && !recovery.open()
+                        && !grid.busy
+                        && focus == Focus::Editor
+                        && grid.cursor.1 < rect.height
+                        && grid.cursor.0 < rect.width)
+                        .then_some((
+                            grid.cursor.0.saturating_add(rect.x),
+                            grid.cursor.1.saturating_add(rect.y),
+                        )),
+                );
+            }
+            guide.render(frame);
+            picker.render(frame);
+            options.render(frame);
+            symbols.popup(frame, rect);
+            bars.dropdown(frame, &menu, &tasks, &panels);
+            pointer.render(
+                frame.buffer_mut(),
+                session,
+                focus,
+                bars.controls()
+                    .chain(panels.controls())
+                    .chain(nav.document_controls())
+                    .chain(nav.search_controls())
+                    .chain(guide.controls())
+                    .chain(picker.controls())
+                    .chain(options.controls())
+                    .chain(symbols.controls()),
+            );
+            recovery.render(frame);
+            ui::theme().finish(frame.buffer_mut());
+        })?;
+        if (editor_size.width, editor_size.height) != previous_size {
             send(
                 None,
                 "nvim_ui_try_resize",
-                vec![wanted.width.max(1).into(), wanted.height.max(1).into()],
+                vec![
+                    editor_size.width.max(1).into(),
+                    editor_size.height.max(1).into(),
+                ],
             )?;
-            editor_size = wanted;
         }
-        terminal.draw(|frame| {
-            let area = frame.area();
-            let rect = editor_size.intersection(area);
-            frame.render_widget(&grid, rect);
-            nav.render(frame);
-            tasks.render(frame, &grid.mode);
-            nav.render_search(frame);
-            selector.render(
-                frame,
-                &grid.mode,
-                (!grid.busy
-                    && !tasks.captures()
-                    && !nav.captures()
-                    && grid.cursor.1 < rect.height
-                    && grid.cursor.0 < rect.width)
-                    .then_some((grid.cursor.0, grid.cursor.1.saturating_add(rect.y))),
-            );
-        })?;
+        tasks.shell.sync(&shell_root, &shell_tx);
     }
     Ok(())
 }
@@ -307,16 +708,32 @@ fn main() -> io::Result<()> {
     let path = args.next().unwrap_or_else(|| ".".into());
     if args.next().is_some() {
         return Err(io::Error::other(
-            "Uso: visualvim [carpeta, solución, proyecto o archivo]",
+            "Uso: visualvim [--doctor | carpeta, solución, proyecto o archivo]",
         ));
     }
+    if path == "--doctor" {
+        return tools::doctor();
+    }
     let ws = Workspace::discover(std::path::Path::new(&path))?;
-    let mut child = start(&ws)?;
+    theme::Picker::restore();
+    let prefs = settings::load();
+    let mut child = start(&ws, &prefs)?;
     let mut terminal = ratatui::init();
-    let result = execute!(io::stdout(), EnableMouseCapture, EnableBracketedPaste)
-        .and_then(|_| run(ws, &mut child, &mut terminal));
-    let _ = execute!(io::stdout(), DisableMouseCapture, DisableBracketedPaste);
+    let result = execute!(
+        io::stdout(),
+        EnableMouseCapture,
+        event::EnableFocusChange,
+        EnableBracketedPaste
+    )
+    .and_then(|_| run(ws, prefs, &mut child, &mut terminal));
+    let _ = execute!(
+        io::stdout(),
+        DisableMouseCapture,
+        event::DisableFocusChange,
+        DisableBracketedPaste
+    );
     ratatui::restore();
+    platform::terminal_restored();
     if child.try_wait()?.is_none() {
         let _ = child.kill();
         child.wait()?;

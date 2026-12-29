@@ -1,0 +1,217 @@
+// Cross-platform regression checks against the real executable in ConPTY or a Unix PTY.
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openEditor } from './test_terminal.mjs';
+
+const esc = '\x1b';
+const sizes = [[52, 12], [80, 24], [100, 30], [140, 40]];
+const themes = [
+  ['Visual Studio TUI', '39;88;121'],
+  ['Claro', '0;89;157'],
+  ['Alto contraste', '102;237;255'],
+  ['VisualVim oscuro', '143;212;241'],
+  ['Visual Studio oscuro', '61;61;61'],
+];
+
+async function check(width, height, mono) {
+  const folder = mkdtempSync(join(tmpdir(), 'VisualVim-UI-'));
+  const root = join(folder, 'Prueba');
+  let ui;
+  try {
+    mkdirSync(root);
+    writeFileSync(join(root, 'código.txt'), 'visible_UI11\n');
+    ui = openEditor(folder, root, { width, height, noColor: mono ? '1' : '' });
+    const { send, expect, row, wait, raw } = ui;
+    const lines = () => Array.from({ length: height }, (_, y) => row(y));
+    const focus = (name) => wait('foco ' + name, () => row(height - 1).trimEnd().endsWith('> ' + name), 4000);
+    await expect('Abrir archivo', 6000);
+    await focus('Editor');
+    await wait('posición de Neovim', () => row(height - 1).includes('Ln 1, Col 1'), 4000);
+    if (width >= 100) {
+      assert(row(height - 1).includes('Conectado'));
+      assert(row(height - 1).includes('VisualVim TUI > Editor'));
+    }
+    const click = (x, y) => {
+      const point = esc + '[<0;' + (x + 1) + ';' + (y + 1);
+      send(point + 'M' + point + 'm');
+    };
+    assert(row(0).includes('Ctrl+P'));
+    const compact = width < 100;
+    click(row(0).indexOf(compact ? 'Menú' : 'Archivo'), 0);
+    await focus('Menú');
+    if (compact) {
+      await expect('Archivo', 3000);
+      click(row(2).indexOf('Archivo'), 2);
+    }
+    await expect('Documentos abiertos', 3000);
+    const rightEdge = row(2).indexOf('Ctrl+P') + 6;
+    assert(rightEdge > 6);
+    assert.equal(row(4).indexOf('Alt+O') + 5, rightEdge);
+    send(esc + '[F');
+    await expect('> Proyecto y perfil', 3000);
+    send(esc + '[H');
+    await expect('> Abrir archivo', 3000);
+    send(esc + '[C');
+    await expect('Editar ·', 3000);
+    send(esc);
+    await focus('Editor');
+    send(esc + 'm');
+    await focus('Menú');
+    send('\r');
+    await focus('Búsqueda');
+    send('digo');
+    await wait('consulta visible en la barra', () => row(0).includes('digo▏'), 3000);
+    assert(row(2).includes('> F3 Archivos'));
+    click(row(2).indexOf('F7 Texto'), 2);
+    await wait('modo texto', () => row(2).includes('> F7 Texto') && row(2).includes('digo▏'), 3000);
+    await expect('Sin resultados', 4000);
+    send(esc + 'OR');
+    await wait('modo archivos', () => row(2).includes('> F3 Archivos') && row(3).includes('código.txt'), 4000);
+    send('\x15');
+    await wait('limpiar consulta', () => row(2).includes('> ▏'), 3000);
+    click(row(2).lastIndexOf('×'), 2);
+    await focus('Editor');
+    click(row(0).indexOf('Ctrl+P'), 0);
+    await focus('Búsqueda');
+    send(esc);
+    await focus('Editor');
+    const dock = width >= 100 ? Math.max(24, Math.floor(width * 0.23)) : 0;
+    const bottom = height - 1 - Math.floor(height / 4);
+    const inset = Number(dock > 0 && height >= 24);
+    const tabs = row(1 + inset);
+    assert.equal(tabs.indexOf('> Inicio'), dock + inset);
+    assert.equal(tabs.includes('Explorador'), dock > 0);
+    assert(row(bottom + inset).includes('Salida'));
+    assert.equal(row(bottom + inset).indexOf('Terminal'), dock ? Math.floor(width / 2) + 3 : -1);
+    if (dock) {
+      assert(tabs.slice(0, dock).includes('Explorador'));
+      if (inset) {
+        for (const [top, end, split] of [[1, bottom - 1, dock], [bottom, height - 2, Math.floor(width / 2)]]) {
+          const gap = width >= 120 ? ' ' : '';
+          assert.equal(row(top).slice(0, split), '╭' + '─'.repeat(split - 2 - gap.length) + '╮' + gap);
+          assert.equal(row(top)[split], '╭');
+          assert.equal(row(end).slice(split), '╰' + '─'.repeat(width - split - 2) + '╯');
+        }
+        if (!mono) assert(raw().includes('38;2;164;138;232'));
+      }
+      send(esc + 'OS');
+      await focus('Salida');
+      send(esc);
+      await focus('Editor');
+    }
+    send(esc + 'OP');
+    await focus('Árbol');
+    await expect('> Explorador', 4000);
+    if (width === 80) {
+      // A floating tree used to leave the covered part of the F3 link clickable.
+      const y = lines().findIndex((line) => line.includes('Abrir archivo'));
+      assert(y >= 0);
+      const cell = esc + '[<0;56;' + (y + 1);
+      send(cell + 'M' + cell + 'm' + esc + 'h');
+      await expect('Ayuda · Árbol', 4000);
+      send(esc);
+      await focus('Árbol');
+    }
+    send(esc);
+    await focus('Editor');
+    for (const [i, [name, rgb]] of themes.entries()) {
+      send(esc + 't');
+      await expect('Tema de color', 4000);
+      if (i) send('j');
+      await expect((i ? '>   ' : '> • ') + name, 4000);
+      await focus('Tema');
+      if (mono) {
+        assert(lines().some((line) => line.includes('NO_COLOR activo')));
+        assert(!/(?:38|48);2;/.test(raw()));
+      } else {
+        await wait('selección RGB ' + name, () => new RegExp('48;2;' + rgb + '[;m]').test(raw()), 4000);
+      }
+      send('\r');
+      await focus('Editor');
+      send(esc + '[17~');
+      await expect('Tareas .NET', 4000);
+      await focus('Tareas');
+      send('/' + 'x'.repeat(60) + 'fin');
+      await expect('fin▏', 4000);
+      await expect('Sin coincidencias', 4000);
+      assert(!lines().some((line) => line.includes('Enter ejecutar')));
+      send(esc);
+      await expect('Tareas .NET', 4000);
+      send(esc);
+      await focus('Editor');
+      send(esc + 'OR');
+      await focus('Búsqueda');
+      send(esc + '[200~' + 'x'.repeat(150) + 'final' + esc + '[201~');
+      await expect('final▏', 5000);
+      await expect('Sin resultados', 5000);
+      assert(!lines().some((line) => line.includes('Enter abrir')));
+      send(esc);
+      await focus('Editor');
+      send(esc + '[18~visible_UI11');
+      await expect('código.txt:1', 5000);
+      if (width >= 88) await expect('Vista previa', 5000);
+      else assert(!lines().some((line) => line.includes('Vista previa')));
+      if (i === themes.length - 1) {
+        click(row(3).indexOf('código.txt:1'), 3);
+        await expect('> código.txt', 5000);
+      } else {
+        send(esc);
+      }
+      await focus('Editor');
+    }
+    await ui.quit();
+    console.log(process.platform, width + 'x' + height, mono ? 'NO_COLOR' : 'RGB', 'OK');
+  } finally {
+    await ui?.dispose();
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+async function resizeSession(mono) {
+  const folder = mkdtempSync(join(tmpdir(), 'VisualVim-resize-'));
+  const file = join(folder, 'Program.cs');
+  writeFileSync(file, 'class Demo {}\n');
+  const ui = openEditor(folder, file, { width: 164, height: 38, noColor: mono ? '1' : '' });
+  const { wait, row, send, resize } = ui;
+  try {
+    await ui.expect('class Demo', 6000);
+    send('A // persist\x1b');
+    await wait('buffer modificado', () => row(3).includes('Clase  Demo') &&
+      row(4).includes('// persist') && row(37).includes('NORMAL'), 4000);
+    for (const [w, h] of [[100, 23], [100, 24], [99, 24], [52, 12], [120, 36], [164, 38]]) {
+      resize(w, h);
+      const dock = w >= 100;
+      const framed = dock && h >= 24;
+      const tab = framed ? 2 : 1;
+      const bottom = h - 1 - Math.floor(h / 4);
+      await wait('redimensionar ' + w + 'x' + h, () =>
+        row(h - 1).trimEnd().endsWith('> Editor') &&
+        row(tab).includes('Program.cs') && row(tab + 1).includes('Clase  Demo') &&
+        row(tab + 2).includes('// persist') &&
+        row(bottom + Number(framed)).includes('Salida'), 6000);
+      assert.equal(row(tab).includes('Explorador'), dock);
+      assert.equal(row(1).startsWith('╭'), framed);
+      assert.equal(row(bottom + Number(framed)).includes('Terminal'), dock);
+      if (framed) assert(row(1).includes(w >= 120 ? '╮ ╭' : '╮╭'));
+    }
+    const button = row(0).indexOf('Ctrl+P') + 1;
+    assert(button > 0);
+    const point = esc + '[<0;' + button + ';1';
+    send(point + 'M' + point + 'm');
+    await ui.expect('> Búsqueda', 4000);
+    send(esc);
+    await ui.expect('> Editor', 4000);
+    await ui.quit();
+    console.log(process.platform, 'resize 164x38 → 52x12 → 164x38', mono ? 'NO_COLOR' : 'RGB', 'OK');
+  } finally {
+    await ui.dispose();
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+await Promise.all([resizeSession(false), resizeSession(true)]);
+for (const [width, height] of sizes) {
+  await Promise.all([check(width, height, false), check(width, height, true)]);
+}

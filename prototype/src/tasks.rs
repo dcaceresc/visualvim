@@ -1,27 +1,56 @@
+mod inspection;
+use inspection::Inspection;
+mod problems;
 use crate::{
     dap::{Control, Cursor, Points},
-    runner::{Action, Location, Runner, Task},
+    runner::{Action, Location, Runner, Session, Task},
     selector::Selector,
+    ui::{self, Focus},
 };
 use crossterm::event::{
     Event, KeyCode as Key, KeyEventKind, KeyModifiers as Mods, MouseButton, MouseEventKind as Mouse,
 };
+use problems::Problems;
 use ratatui::{
     Frame,
     layout::Rect,
-    style::Stylize,
+    text::{Line, Span},
     widgets::{Block, Clear, Paragraph},
 };
 use rmpv::Value;
 
-const ITEMS: [&str; 14] = [
+fn build_summary(out: &crate::runner::Output) -> Line<'static> {
+    let theme = ui::theme();
+    let warnings = out.problems.len().saturating_sub(out.errors);
+    let errors = if out.errors == 1 { "error" } else { "errores" };
+    let notices = if warnings == 1 { "aviso" } else { "avisos" };
+    let lines = if out.lines.len() == 1 {
+        "línea"
+    } else {
+        "líneas"
+    };
+    Line::from(vec![
+        Span::styled(
+            format!(" × {} {errors} ", out.errors),
+            if out.errors == 0 {
+                theme.run
+            } else {
+                theme.error
+            },
+        ),
+        Span::styled(format!(" ! {warnings} {notices} "), theme.warning),
+        Span::styled(format!(" · {} {lines}", out.lines.len()), theme.secondary),
+    ])
+}
+
+const ITEMS: [&str; 15] = [
     "b  Compilar",
     "r  Ejecutar",
     "w  Hot Reload",
     "i  Reiniciar",
     "x  Detener",
-    "o  Mostrar u ocultar salida",
-    "e  Error siguiente",
+    "o  Mostrar u ocultar panel",
+    "e  Problema siguiente    F8",
     "d  Depurar o continuar   F5",
     "p  Breakpoint            F9",
     "n  Avanzar               F10",
@@ -29,6 +58,7 @@ const ITEMS: [&str; 14] = [
     "u  Salir de llamada      Shift+F11",
     "a  Adjuntar a PID",
     "v  Ver salida o variables",
+    "m  Problemas",
 ];
 const CHECK: &str = "return {#vim.fn.getbufinfo({bufmodified=1}),VisualVimBreakpoints(false)}";
 const SAVE: &str =
@@ -37,6 +67,7 @@ const OPEN: &str = r#"
 local file, line, col = ...
 local buf = vim.fn.bufadd(file)
 vim.fn.bufload(buf)
+vim.bo[buf].buflisted = true
 vim.api.nvim_win_set_buf(0,buf)
 local text = vim.api.nvim_buf_get_lines(buf,line-1,line,false)[1] or ''
 local byte = vim.str_byteindex(text, 'utf-16', col-1, false)
@@ -58,37 +89,66 @@ pub enum Effect {
 #[derive(Default)]
 pub struct Tasks {
     pub runner: Runner,
+    pub shell: crate::shell::Shell,
     visible: bool,
     focus: bool,
     menu: Option<usize>,
     pending: Option<Task>,
     confirm: bool,
+    problems: Problems,
     selected: Option<usize>,
     offset: usize,
     panel: Rect,
     popup: Rect,
-    status_start: u16,
     pid: Option<String>,
     old_panel: Option<bool>,
     show_logs: bool,
-    scroll: usize,
-    first: usize,
+    inspection: Inspection,
+    filter: Option<String>,
+    menu_rows: Vec<Option<usize>>,
+    menu_actions: Vec<usize>,
 }
 
 impl Tasks {
-    pub fn height(&self, h: u16) -> u16 {
-        if self.visible && h >= 5 {
-            (h / 3).clamp(3, 14)
-        } else {
-            0
+    pub fn new() -> Self {
+        Self {
+            visible: true,
+            ..Self::default()
         }
     }
+
+    pub fn visible(&self) -> bool {
+        self.visible
+    }
+    pub fn restore_visibility(&mut self, visible: bool) {
+        self.visible = visible;
+    }
+    pub fn show_panel(&mut self) {
+        self.visible = true;
+    }
+    pub fn panel_active(&self) -> bool {
+        self.focus || self.shell.focused
+    }
     pub fn captures(&self) -> bool {
-        self.focus || self.pid.is_some() || self.menu.is_some() || self.pending.is_some()
+        self.panel_active() || self.modal()
+    }
+    pub fn panel_focus(&self) -> Focus {
+        if self.shell.focused {
+            Focus::Terminal
+        } else if !self.focus {
+            Focus::Editor
+        } else if !self.show_logs && self.runner.output.lock().unwrap().debug.paused {
+            self.inspection.focus()
+        } else if self.problems.visible(&self.runner.output.lock().unwrap()) {
+            Focus::Problems
+        } else {
+            Focus::Output
+        }
     }
     fn note(&mut self, s: &str) {
         self.visible = true;
         self.selected = None;
+        self.problems.open = Some(false);
         self.runner.output.lock().unwrap().note(s.into());
     }
     pub fn modal(&self) -> bool {
@@ -96,10 +156,45 @@ impl Tasks {
     }
     pub fn release_focus(&mut self) {
         self.focus = false;
+        self.shell.focused = false;
+    }
+    pub fn toggle_shell(&mut self) {
+        self.visible = true;
+        self.focus = false;
+        self.shell.focused = !self.shell.focused;
+    }
+    pub fn shell_input(&mut self, event: &Event) -> bool {
+        let consumed = self.shell.input(event);
+        if self.shell.focused {
+            self.focus = false;
+        }
+        consumed
+    }
+    pub fn enabled(&self, session: Session, index: usize) -> bool {
+        let idle = session.action.is_none();
+        match index {
+            0..=2 | 12 => idle,
+            3 => {
+                !session.stopping
+                    && !session.attached()
+                    && self
+                        .runner
+                        .last
+                        .as_ref()
+                        .is_some_and(|t| !matches!(t.action, Action::Attach(_)))
+            }
+            4 => !idle && !session.stopping,
+            7 => idle || (session.paused && !session.stopping),
+            9..=11 => session.paused && !session.stopping,
+            _ => true,
+        }
     }
     pub fn invoke(&mut self, index: usize, selector: &Selector) -> Effect {
+        if !self.enabled(self.runner.session(), index) {
+            return Effect::Draw;
+        }
         self.menu = None;
-        self.focus = false;
+        self.release_focus();
         let task = match index {
             0 => selector.task(Action::Build),
             1 => selector.task(Action::Run),
@@ -114,7 +209,8 @@ impl Tasks {
                 return Effect::Draw;
             }
             5 => {
-                self.visible = !self.visible;
+                self.visible = self.panel.is_empty() && self.shell.area.is_empty();
+                self.focus = self.visible;
                 return Effect::Draw;
             }
             7 if !self.runner.debugging() => selector.task(Action::Debug),
@@ -135,12 +231,20 @@ impl Tasks {
                 }
                 return Effect::Draw;
             }
+            14 => {
+                self.problems.open = Some(true);
+                self.show_logs = true;
+                self.visible = true;
+                self.focus = true;
+                return Effect::Draw;
+            }
             13 => {
+                self.problems.open = Some(false);
                 self.show_logs = !self.show_logs;
                 self.visible = true;
                 return Effect::Draw;
             }
-            _ => return self.next_error(),
+            _ => return self.next_problem(),
         };
         if index != 3 && self.runner.active() {
             self.note("Ya hay una tarea activa. Detén o reinicia desde F6.");
@@ -171,11 +275,13 @@ impl Tasks {
         let action = self.runner.output.lock().unwrap().debug.cursor.take()?;
         Some(match action {
             Cursor::At(file, line) => {
-                self.scroll = 0;
+                self.shell.focused = false;
+                self.inspection = Inspection::default();
                 self.show_logs = false;
                 self.visible = true;
                 vec!["at".into(), file.into(), line.into()]
             }
+            Cursor::Inspect(path, line) => vec!["inspect".into(), path.into(), line.into()],
             Cursor::Clear => vec!["clear".into()],
             Cursor::Restore => {
                 if let Some(visible) = self.old_panel.take() {
@@ -214,6 +320,9 @@ impl Tasks {
                 }
                 self.visible = true;
                 self.selected = None;
+                self.problems = Problems::default();
+                self.show_logs = false;
+                self.offset = 0;
                 self.runner.start(task);
             } else {
                 self.confirm = true;
@@ -233,24 +342,18 @@ impl Tasks {
             ],
         )
     }
-    fn next_error(&mut self) -> Effect {
+    fn next_problem(&mut self) -> Effect {
         self.visible = true;
-        let next = {
-            let out = self.runner.output.lock().unwrap();
-            let start = self.selected.map_or(0, |i| i + 1);
-            (start..out.lines.len())
-                .chain(0..start.min(out.lines.len()))
-                .find_map(|i| out.lines[i].error.clone().map(|e| (i, e)))
-        };
-        if let Some((i, loc)) = next {
-            self.selected = Some(i);
+        self.show_logs = true;
+        let next = self.problems.next(&self.runner.output.lock().unwrap());
+        if let Some(loc) = next {
             self.jump(loc)
         } else {
-            self.note("No hay errores navegables");
+            self.focus = true;
             Effect::Draw
         }
     }
-    pub fn handle(&mut self, event: &Event, selector: &Selector, size: (u16, u16)) -> Effect {
+    pub fn handle(&mut self, event: &Event, selector: &Selector) -> Effect {
         let (key, mods) = match event {
             Event::Key(k) if k.kind != KeyEventKind::Release => (Some(k.code), k.modifiers),
             _ => (None, Mods::NONE),
@@ -307,23 +410,40 @@ impl Tasks {
         if let Some(mut index) = self.menu {
             if let Some(m) = click {
                 if self.popup.contains((m.column, m.row).into()) {
-                    return self.invoke(self.first + (m.row - self.popup.y) as usize, selector);
+                    if let Some(&Some(action)) = self.menu_rows.get((m.row - self.popup.y) as usize)
+                    {
+                        return self.invoke(action, selector);
+                    }
+                    return Effect::Draw;
                 }
                 self.menu = None;
             }
             match key {
+                Some(Key::Esc) if self.filter.is_some() => self.filter = None,
                 Some(Key::Esc | Key::F(6)) => self.menu = None,
-                Some(Key::Down | Key::Up) => {
-                    index = (index
-                        + if key == Some(Key::Down) {
-                            1
-                        } else {
-                            ITEMS.len() - 1
-                        })
-                        % ITEMS.len();
-                    self.menu = Some(index);
+                Some(Key::Char('/')) if self.filter.is_none() => self.filter = Some(String::new()),
+                Some(Key::Char(c)) if self.filter.is_some() => {
+                    self.filter.as_mut().unwrap().push(c)
                 }
-                Some(Key::Enter) => return self.invoke(index, selector),
+                Some(Key::Backspace) if self.filter.is_some() => {
+                    self.filter.as_mut().unwrap().pop();
+                }
+                Some(Key::Down | Key::Up) => {
+                    let count = self.menu_actions.len();
+                    if count > 0 {
+                        let current = self
+                            .menu_actions
+                            .iter()
+                            .position(|&i| i == index)
+                            .unwrap_or(0);
+                        index =
+                            (current + if key == Some(Key::Down) { 1 } else { count - 1 }) % count;
+                        self.menu = Some(self.menu_actions[index]);
+                    }
+                }
+                Some(Key::Enter) if self.menu_actions.contains(&index) => {
+                    return self.invoke(index, selector);
+                }
                 Some(Key::Char(c)) => {
                     if let Some(i) = ITEMS.iter().position(|item| item.starts_with(c)) {
                         return self.invoke(i, selector);
@@ -333,19 +453,14 @@ impl Tasks {
             }
             return Effect::Draw;
         }
-        if click.is_some_and(|m| {
-            m.row == size.1.saturating_sub(1)
-                && if size.0 < 70 {
-                    m.column < 5
-                } else {
-                    (self.status_start..self.status_start + 9).contains(&m.column)
-                }
-        }) || key == Some(Key::F(6))
-        {
-            self.menu = Some(0);
+        if key == Some(Key::F(6)) {
+            let session = self.runner.session();
+            self.filter = None;
+            self.menu = (0..ITEMS.len()).find(|&i| self.enabled(session, i));
             return Effect::Draw;
         }
         match key {
+            Some(Key::F(2)) => return Effect::Editor,
             Some(Key::F(5)) if mods.contains(Mods::SHIFT) => return self.invoke(4, selector),
             Some(Key::F(5)) if mods.contains(Mods::CONTROL) => return self.invoke(1, selector),
             Some(Key::Char('B' | 'b')) if mods.contains(Mods::CONTROL | Mods::SHIFT) => {
@@ -357,7 +472,7 @@ impl Tasks {
             Some(Key::F(11)) => {
                 return self.invoke(if mods.contains(Mods::SHIFT) { 11 } else { 10 }, selector);
             }
-            Some(Key::F(8)) => return self.next_error(),
+            Some(Key::F(8)) => return self.next_problem(),
             Some(Key::F(4)) => {
                 self.visible = true;
                 self.focus = !self.focus;
@@ -366,24 +481,73 @@ impl Tasks {
             _ => {}
         }
         let inside = mouse.is_some_and(|m| self.panel.contains((m.column, m.row).into()));
+        let inspection_tabs = {
+            let out = self.runner.output.lock().unwrap();
+            out.debug.paused && (!self.show_logs || !self.problems.visible(&out))
+        };
+        let inspecting = inspection_tabs && !self.show_logs;
+        if let Some(m) = click
+            && inspection_tabs
+            && self.visible
+            && !self.panel.is_empty()
+            && let Some(logs) = self.inspection.header_click(m)
+        {
+            self.show_logs = logs;
+            self.problems.open = Some(false);
+            self.focus = true;
+            return Effect::Draw;
+        }
+        if let Some(m) = click
+            && !inspection_tabs
+            && self.visible
+            && !self.panel.is_empty()
+            && self.problems.header_click(m)
+        {
+            self.focus = true;
+            return Effect::Draw;
+        }
+        if self.focus && key == Some(Key::Tab) {
+            let out = self.runner.output.lock().unwrap();
+            if out.debug.paused {
+                self.show_logs = self.inspection.tab(self.show_logs);
+                self.problems.open = Some(false);
+            } else {
+                self.problems.open = Some(!self.problems.visible(&out));
+            }
+            return Effect::Draw;
+        }
         if click.is_some() && !inside {
             self.focus = false;
         }
         if !self.focus && !inside {
             return Effect::Editor;
         }
-        if !self.show_logs && self.runner.output.lock().unwrap().debug.paused {
-            match (key, mouse.map(|m| m.kind)) {
-                (Some(Key::Down), _) | (_, Some(Mouse::ScrollDown)) => {
-                    self.scroll = self.scroll.saturating_add(1)
-                }
-                (Some(Key::Up), _) | (_, Some(Mouse::ScrollUp)) => {
-                    self.scroll = self.scroll.saturating_sub(1)
-                }
-                (Some(Key::Esc), _) => self.focus = false,
-                _ => {}
+        if inspecting {
+            if click.is_some() && inside {
+                self.focus = true;
+            }
+            if key == Some(Key::Esc) {
+                self.focus = false;
+            }
+            let frame =
+                self.inspection
+                    .input(&self.runner.output.lock().unwrap().debug, key, mouse);
+            if let Some(id) = frame {
+                self.runner.control(Control::Frame(id));
             }
             return Effect::Draw;
+        }
+        if self.problems.visible(&self.runner.output.lock().unwrap()) {
+            if key == Some(Key::Esc) {
+                self.focus = false;
+            }
+            if inside && click.is_some() {
+                self.focus = true;
+            }
+            let jump = self
+                .problems
+                .input(&self.runner.output.lock().unwrap(), key, mouse);
+            return jump.map_or(Effect::Draw, |loc| self.jump(loc));
         }
         let len = self.runner.output.lock().unwrap().lines.len();
         let last = len.saturating_sub(1);
@@ -421,7 +585,7 @@ impl Tasks {
                 .unwrap()
                 .lines
                 .get(self.selected.unwrap_or(last))
-                .and_then(|l| l.error.clone());
+                .and_then(|l| l.diagnostic.as_ref()?.location.clone());
             if let Some(loc) = error {
                 return self.jump(loc);
             }
@@ -429,50 +593,97 @@ impl Tasks {
         Effect::Draw
     }
 
-    pub fn render(&mut self, frame: &mut Frame, mode: &str) {
+    pub fn render(
+        &mut self,
+        frame: &mut Frame,
+        focus: Focus,
+        session: Session,
+        sizes: crate::layout::Sizes,
+    ) {
         let area = frame.area();
-        self.status_start = 15 + mode.len() as u16;
-        let h = self.height(area.height);
+        let h = sizes.bottom;
         self.panel = Rect::default();
+        self.shell.area = Rect::default();
         if h > 0 {
             let out = self.runner.output.lock().unwrap();
             let y = area.height - 1 - h;
-            let title = format!(
-                " Salida · {}   F4 {}   F8 error",
-                out.phase,
-                if self.focus { "editor" } else { "salida" }
-            );
-            frame.render_widget(
-                title.black().on_light_blue(),
-                Rect::new(0, y, area.width, 1),
-            );
-            self.panel = Rect::new(0, y + 1, area.width, h - 1);
-            let count = (h - 1) as usize;
-            if out.debug.paused && !self.show_logs {
-                let width = area.width / 2;
-                self.scroll = self.scroll.min(
-                    out.debug
-                        .stack
-                        .len()
-                        .max(out.debug.locals.len())
-                        .saturating_sub(count.saturating_sub(1)),
-                );
-                for (x, title, items) in [
-                    (0, "Variables", &out.debug.locals),
-                    (width, "Pila de llamadas", &out.debug.stack),
-                ] {
-                    frame.render_widget(title.cyan(), Rect::new(x, y + 1, width, 1));
-                    for (i, line) in items
-                        .iter()
-                        .skip(self.scroll)
-                        .take(count.saturating_sub(1))
-                        .enumerate()
-                    {
-                        frame
-                            .render_widget(line.as_str(), Rect::new(x, y + 2 + i as u16, width, 1));
+            let focused = matches!(focus, Focus::Problems | Focus::Output);
+            let inspecting = out.debug.paused && !self.show_logs;
+            let mut output = Rect::new(0, y, area.width, h);
+            if area.width >= crate::tree::DOCK_WIDTH && !out.debug.paused {
+                let x = if sizes.shell_left {
+                    area.width - sizes.output
+                } else {
+                    sizes.output
+                };
+                let mut left = Rect::new(0, y, x, h);
+                let mut right = Rect::new(x, y, area.width - x, h);
+                if ui::framed(area.width, area.height) {
+                    left = ui::left_pane(left, area.width);
+                    right = ui::inset(right);
+                } else {
+                    right.x += 1;
+                    right.width -= 1;
+                    for row in y..y + h {
+                        frame.render_widget(
+                            Paragraph::new("│").style(ui::theme().secondary),
+                            Rect::new(x, row, 1, 1),
+                        );
                     }
                 }
+                let terminal;
+                (output, terminal) = if sizes.shell_left {
+                    (right, left)
+                } else {
+                    (left, right)
+                };
+                if ui::framed(area.width, area.height) {
+                    ui::outline(frame, output, focused);
+                    ui::outline(frame, terminal, focus == Focus::Terminal);
+                }
+                self.shell.render(frame, terminal, focus == Focus::Terminal);
+            } else if self.shell.focused && !self.modal() {
+                self.shell.render(frame, output, focus == Focus::Terminal);
+                return;
+            }
+            let Rect {
+                x,
+                y,
+                width,
+                height,
+            } = output;
+            self.panel = Rect::new(x, y + 1, width, height - 1);
+            if !out.debug.paused && !self.problems.visible(&out) && self.panel.height >= 4 {
+                self.panel.height -= 1;
+                let footer = Rect::new(x, self.panel.bottom(), width, 1);
+                let theme = ui::theme();
+                frame.render_widget(Block::default().style(theme.bar), footer);
+                frame.render_widget(build_summary(&out), footer);
+            }
+            let count = self.panel.height as usize;
+            if inspecting || (out.debug.paused && !self.problems.visible(&out)) {
+                self.inspection.render(
+                    frame,
+                    Rect::new(0, y, area.width, h),
+                    &out.debug,
+                    focus,
+                    self.show_logs,
+                );
             } else {
+                self.problems
+                    .header(frame, Rect::new(x, y, width, 1), &out, focus);
+                frame.render_widget(Block::default().style(ui::theme().panel), self.panel);
+            }
+            if !inspecting && self.problems.visible(&out) {
+                self.problems.render(frame, self.panel, &out, focused);
+            } else if !inspecting {
+                if out.lines.is_empty() {
+                    frame.render_widget(
+                        Paragraph::new("  F6 Tareas · Ctrl+Mayús+B Compilar")
+                            .style(ui::theme().secondary),
+                        self.panel,
+                    );
+                }
                 let last = out.lines.len().saturating_sub(1);
                 let selected = self.selected.unwrap_or(last).min(last);
                 self.offset = if self.selected.is_none() {
@@ -485,25 +696,74 @@ impl Tasks {
                 };
                 for (i, entry) in out.lines.iter().enumerate().skip(self.offset).take(count) {
                     let line = entry.text.as_str();
-                    let label = if i == selected && (self.focus || self.selected.is_some()) {
-                        line.black().on_yellow()
-                    } else if entry.stderr || entry.error.is_some() {
-                        line.light_red()
+                    let style = if entry.diagnostic.as_ref().is_some_and(|d| d.warning) {
+                        ui::theme().warning
+                    } else if entry.stderr || entry.diagnostic.is_some() {
+                        ui::theme().error
+                    } else if line.starts_with("$ dotnet ") {
+                        ui::theme().accent
+                    } else if line.starts_with("Finalizado · 0") {
+                        ui::theme().run
+                    } else if line.starts_with("Falló ·") || line.starts_with("Error de proceso ·")
+                    {
+                        ui::theme().error
                     } else {
-                        line.white()
+                        ui::theme().panel
                     };
-                    frame.render_widget(
-                        label,
-                        Rect::new(0, y + 1 + (i - self.offset) as u16, area.width, 1),
+                    ui::list_row(
+                        frame,
+                        Rect::new(x, y + 1 + (i - self.offset) as u16, width, 1),
+                        line,
+                        style,
+                        i == selected && (focused || self.selected.is_some()),
+                        focused,
                     );
                 }
             }
         }
-        if self.menu.is_some() || self.confirm || self.pid.is_some() {
-            let height = area.height.min(if self.menu.is_none() {
+        if focus == Focus::Tasks && (self.menu.is_some() || self.confirm || self.pid.is_some()) {
+            let mut items = ITEMS;
+            items[7] = if session.paused {
+                "d  Continuar             F5"
+            } else {
+                "d  Depurar               F5"
+            };
+            items[4] = if session.attached() {
+                "x  Desconectar"
+            } else if session.building {
+                "x  Cancelar"
+            } else {
+                "x  Detener"
+            };
+            let groups: &[(&str, &[usize])] = &[
+                ("Compilación y ejecución", &[0, 1, 2, 3, 4]),
+                ("Depuración", &[7, 8, 9, 10, 11, 12]),
+                ("Paneles y diagnóstico", &[14, 6, 5, 13]),
+            ];
+            let mut rows = Vec::new();
+            let term = self.filter.as_deref().unwrap_or_default().to_lowercase();
+            self.menu_actions.clear();
+            for &(group, actions) in groups {
+                let mut first = true;
+                for &i in actions {
+                    if !self.enabled(session, i) || !items[i].to_lowercase().contains(&term) {
+                        continue;
+                    }
+                    if first {
+                        rows.push((None, group));
+                        first = false;
+                    }
+                    rows.push((Some(i), items[i]));
+                    self.menu_actions.push(i);
+                }
+            }
+            if rows.is_empty() {
+                rows.push((None, "Sin coincidencias"));
+            }
+            let height = area.height.saturating_sub(1).min(if self.menu.is_none() {
                 5
             } else {
-                ITEMS.len() as u16 + 2
+                rows.len() as u16 + 2
             });
             let width = area.width.min(50);
             let rect = Rect::new(
@@ -512,7 +772,30 @@ impl Tasks {
                 width,
                 height,
             );
-            let block = Block::bordered().title(" Tareas .NET ");
+            let title = if self.menu.is_some()
+                && let Some(term) = &self.filter
+            {
+                let prefix = if width >= 30 {
+                    " Buscar tarea · "
+                } else {
+                    " / "
+                };
+                ui::input_line(prefix, term, width.saturating_sub(3)) + " "
+            } else {
+                " Tareas .NET ".into()
+            };
+            let mut block = ui::popup(&title);
+            if self.menu.is_some() {
+                block = block.title_bottom(if self.menu_actions.is_empty() {
+                    " Esc volver "
+                } else if self.filter.is_some() {
+                    " Enter ejecutar · Esc volver "
+                } else if width >= 42 {
+                    " / Buscar · Enter ejecutar · Esc volver "
+                } else {
+                    " / Buscar · Enter · Esc "
+                });
+            }
             self.popup = block.inner(rect);
             frame.render_widget(Clear, rect);
             frame.render_widget(block, rect);
@@ -526,24 +809,112 @@ impl Tasks {
                     "¿Guardar cambios antes de continuar?\ns guardar y continuar · Esc cancelar";
                 frame.render_widget(Paragraph::new(text).wrap(Default::default()), self.popup);
             } else {
-                self.first = (self.menu.unwrap_or(0) + 1).saturating_sub(self.popup.height.into());
-                for (i, label) in ITEMS
+                if !self.menu_actions.contains(&self.menu.unwrap())
+                    && let Some(&i) = self.menu_actions.first()
+                {
+                    self.menu = Some(i);
+                }
+                let selected = rows
                     .iter()
-                    .skip(self.first)
+                    .position(|(action, _)| *action == self.menu)
+                    .unwrap_or(0);
+                let first = (selected + 1).saturating_sub(self.popup.height.into());
+                self.menu_rows.clear();
+                for (i, &(action, text)) in rows
+                    .iter()
+                    .skip(first)
                     .take(self.popup.height.into())
                     .enumerate()
                 {
-                    let line = if Some(i + self.first) == self.menu {
-                        label.black().on_cyan()
+                    self.menu_rows.push(action);
+                    let style = if action.is_none() {
+                        if self.menu_actions.is_empty() {
+                            ui::theme().secondary
+                        } else {
+                            ui::theme().section
+                        }
                     } else {
-                        label.white()
+                        ui::theme().panel
                     };
-                    frame.render_widget(
-                        line,
+                    ui::row(
+                        frame,
                         Rect::new(self.popup.x, self.popup.y + i as u16, self.popup.width, 1),
+                        text,
+                        style,
+                        action == self.menu,
                     );
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crossterm::event::KeyEvent;
+    use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    fn terminal_and_output_use_independent_areas() {
+        let mut tasks = Tasks::new();
+        let mut wide = Terminal::new(TestBackend::new(140, 40)).unwrap();
+        let panels = crate::layout::Panels::default();
+        wide.draw(|f| {
+            tasks.render(
+                f,
+                Focus::Editor,
+                Session::default(),
+                panels.sizes((140, 40), true),
+            )
+        })
+        .unwrap();
+        assert_eq!(tasks.shell.area, Rect::new(71, 30, 68, 8));
+        assert_eq!(tasks.panel.right() + 3, tasks.shell.area.x);
+        assert_eq!(tasks.panel.bottom(), tasks.shell.area.bottom() - 1);
+        assert_eq!(wide.backend().buffer()[(2, 37)].symbol(), "×");
+        tasks.toggle_shell();
+        let mut narrow = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        narrow
+            .draw(|f| {
+                tasks.render(
+                    f,
+                    Focus::Terminal,
+                    Session::default(),
+                    panels.sizes((80, 24), true),
+                )
+            })
+            .unwrap();
+        assert_eq!(tasks.shell.area, Rect::new(0, 17, 80, 6));
+        assert!(tasks.panel.is_empty());
+        tasks.release_focus();
+        narrow
+            .draw(|f| {
+                tasks.render(
+                    f,
+                    Focus::Editor,
+                    Session::default(),
+                    panels.sizes((80, 24), true),
+                )
+            })
+            .unwrap();
+        assert!(tasks.shell.area.is_empty());
+        assert_eq!(tasks.panel.width, 80);
+    }
+
+    #[test]
+    fn terminal_owns_paste_and_text_only_while_focused() {
+        let mut tasks = Tasks::new();
+        let paste = Event::Paste("echo prueba".to_owned());
+        assert!(!tasks.shell_input(&paste));
+        tasks.toggle_shell();
+        assert_eq!(tasks.panel_focus(), Focus::Terminal);
+        assert!(tasks.shell_input(&paste));
+        let key = |code| Event::Key(KeyEvent::new(code, Mods::NONE));
+        assert!(tasks.shell_input(&key(Key::Esc)));
+        assert_eq!(tasks.panel_focus(), Focus::Editor);
+        tasks.toggle_shell();
+        assert!(!tasks.shell_input(&key(Key::F(4))));
+        assert!(!tasks.captures());
     }
 }

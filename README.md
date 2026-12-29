@@ -1,6 +1,12 @@
 # VisualVim
 
-Perfil mínimo de Neovim con el tema TokyoNight, una pantalla de inicio, un explorador de archivos e integración con Git.
+Perfil de Neovim con el tema **Visual Studio oscuro** de forma predeterminada, una pantalla de inicio, un explorador de archivos e integración con Git.
+
+El perfil usa la [paleta de Visual Studio](colors/visualstudio.json) y permite volver al tema con `:colorscheme visualstudio`. El [prototipo Rust](prototype/README.md) inicia con **Visual Studio TUI**, una variante inspirada en [UI.jpeg](UI.jpeg). Pulsa **Alt+T** para cambiar la preferencia guardada o elegir el tema clásico.
+
+[Ver el tema en el prototipo](docs/visualstudio.png)
+
+[Propuesta y decisiones de arquitectura](propuesta.md) · [Plan de interfaz](PLAN-UI.md) · [Plan funcional](PLAN.md)
 
 ## Inicio
 
