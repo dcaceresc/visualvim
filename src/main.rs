@@ -1,3 +1,6 @@
+use crate::i18n::tr;
+#[macro_use]
+mod i18n;
 mod app;
 mod config;
 mod core;
@@ -20,20 +23,29 @@ fn main() -> io::Result<()> {
     let mut args = std::env::args_os().skip(1);
     let path = args.next().unwrap_or_else(|| ".".into());
     if args.next().is_some() {
-        return Err(io::Error::other(
+        i18n::set_language(&config::preferences::load()["language"]);
+        return Err(io::Error::other(tr(
             "Uso: visualvim [--doctor | --version | carpeta, solución, proyecto o archivo]",
-        ));
+        )));
     }
     if path == "--version" {
         println!("visualvim {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     if path == "--doctor" {
+        i18n::set_language(&config::preferences::load()["language"]);
         return tools::doctor();
     }
     let ws = Workspace::discover(std::path::Path::new(&path))?;
     if let Err(error) = config::migrate() {
-        eprintln!("No se pudo completar la migración de preferencias · {error}");
+        i18n::set_language(&config::preferences::load()["language"]);
+        eprintln!(
+            "{}",
+            tr_format!(
+                "No se pudo completar la migración de preferencias · {error}",
+                "Could not migrate preferences · {error}"
+            )
+        );
     }
     ui::theme::Picker::restore();
     let input = event::keyboard()?;

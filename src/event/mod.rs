@@ -1,4 +1,5 @@
 //! Messages carry results back to the currently active workspace.
+use crate::i18n::tr;
 pub mod input;
 pub mod pointer;
 use crate::{
@@ -42,7 +43,7 @@ pub fn next(rx: &mpsc::Receiver<Message>, running: bool) -> io::Result<Message> 
     } else if let Ok(msg) = rx.recv() {
         return Ok(msg);
     }
-    Err(io::Error::other("Canal de eventos cerrado"))
+    Err(io::Error::other(tr("Canal de eventos cerrado")))
 }
 
 pub fn keyboard() -> io::Result<Keyboard> {
@@ -57,7 +58,7 @@ pub fn keyboard() -> io::Result<Keyboard> {
             let event = if closing() {
                 Err(io::Error::new(
                     io::ErrorKind::Interrupted,
-                    "Cierre de terminal",
+                    tr("Cierre de terminal"),
                 ))
             } else {
                 // Some PTYs change size without delivering a usable resize event.

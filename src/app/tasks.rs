@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     core::dap::{Control, Cursor, Points},
     core::dotnet::runner::{Action, Location, Runner, Session, Task},
@@ -161,7 +162,7 @@ impl Tasks {
                 .runner
                 .last
                 .clone()
-                .ok_or("No hay una tarea para reiniciar"),
+                .ok_or(tr("No hay una tarea para reiniciar")),
             4 => {
                 self.runner.stop();
                 return Effect::Draw;
@@ -208,7 +209,7 @@ impl Tasks {
             _ => return self.next_problem(),
         };
         if index != 3 && self.runner.active() {
-            self.note("Ya hay una tarea activa. Detén o reinicia desde F6.");
+            self.note(tr("Ya hay una tarea activa. Detén o reinicia desde F6."));
             return Effect::Draw;
         }
         match task {
@@ -254,13 +255,17 @@ impl Tasks {
             if msg[2].is_nil() {
                 self.update_points(&msg[3]);
             } else {
-                self.note("No se pudo colocar la marca");
+                self.note(tr("No se pudo colocar la marca"));
             }
             return;
         }
         if msg[1].as_u64() == Some(NAVIGATE) {
             if !msg[2].is_nil() {
-                self.note(&format!("No se pudo abrir la ubicación · {}", msg[2]));
+                self.note(&tr_format!(
+                    "No se pudo abrir la ubicación · {}",
+                    "Could not open location · {}",
+                    msg[2]
+                ));
             }
             return;
         }
@@ -337,7 +342,7 @@ impl Tasks {
                             Err(e) => self.note(e),
                         }
                     } else {
-                        self.note("PID no válido");
+                        self.note(tr("PID no válido"));
                     }
                 }
                 _ => {}

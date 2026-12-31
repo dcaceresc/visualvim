@@ -1,4 +1,5 @@
 use super::shell::Shell;
+use crate::i18n::tr;
 use crate::ui;
 use ratatui::{
     Frame,
@@ -11,7 +12,7 @@ pub(super) fn render(shell: &mut Shell, f: &mut Frame, area: Rect, focused: bool
         return;
     }
     f.render_widget(Block::default().style(ui::theme().panel), area);
-    let hint = if focused { "Esc volver" } else { "Alt+J" };
+    let hint = if focused { tr("Esc volver") } else { "Alt+J" };
     let title = match shell.title() {
         Some(name) if !name.is_empty() => format!("Terminal · {name}"),
         _ => "Terminal".into(),
@@ -40,7 +41,7 @@ pub(super) fn render(shell: &mut Shell, f: &mut Frame, area: Rect, focused: bool
     match shell.screen() {
         Err(status) => {
             let label = if status.is_empty() {
-                "Clic o Alt+J para iniciar"
+                tr("Clic o Alt+J para iniciar")
             } else {
                 status
             };

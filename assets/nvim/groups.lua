@@ -60,19 +60,19 @@ function M.command(action)
   local wins = windows()
   local current = focused(wins)
   if not current or current ~= api.nvim_get_current_win() or vim.wo.diff then
-    error("Vuelve al editor antes de cambiar los grupos")
+    error(vim.g.visualvim_english and "Return to the editor before changing groups" or "Vuelve al editor antes de cambiar los grupos")
   end
   if action == "vertical" or action == "horizontal" then
     local vertical = action == "vertical"
     if (vertical and api.nvim_win_get_width(current) < 41)
         or (not vertical and api.nvim_win_get_height(current) < 9) then
-      error("Amplía el editor para dividir este grupo")
+      error(vim.g.visualvim_english and "Enlarge the editor to split this group" or "Amplía el editor para dividir este grupo")
     end
     if vertical then vim.cmd("rightbelow vsplit") else vim.cmd("rightbelow split") end
   elseif action == "equal" then
     vim.cmd("wincmd =")
   elseif #wins < 2 then
-    error("Solo hay un grupo de editor")
+    error(vim.g.visualvim_english and "Only one editor group is open" or "Solo hay un grupo de editor")
   elseif action == "hide" then
     vim.cmd("hide")
   else
@@ -102,7 +102,7 @@ function M.detach(buf)
   if not M.shared(buf) then return false end
   local win = api.nvim_get_current_win()
   local group = groups[win]
-  if not group or not group[buf] then error("El documento pertenece a otro grupo") end
+  if not group or not group[buf] then error(vim.g.visualvim_english and "The document belongs to another group" or "El documento pertenece a otro grupo") end
   if api.nvim_win_get_buf(win) == buf then
     local replacement
     for _, id in ipairs(api.nvim_list_bufs()) do

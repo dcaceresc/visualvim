@@ -1,6 +1,7 @@
 use super::{Tree, modified, name, ui};
 pub use crate::core::dotnet::references::View;
 use crate::core::dotnet::references::{Entry, entries};
+use crate::i18n::tr;
 use ratatui::{Frame, layout::Rect, text::Span, widgets::Paragraph};
 #[cfg(test)]
 use std::fs;
@@ -12,7 +13,7 @@ use std::{
 impl View {
     fn title(self) -> &'static str {
         match self {
-            Self::Dependencies => "Dependencias",
+            Self::Dependencies => tr("Dependencias"),
             Self::NuGet => "NuGet",
         }
     }
@@ -32,7 +33,7 @@ impl References {
     fn load(project: PathBuf, view: View) -> Self {
         let stamp = modified(&project);
         let (rows, empty) = match entries(&project, view) {
-            Ok(rows) => (rows, "Sin declaraciones"),
+            Ok(rows) => (rows, tr("Sin declaraciones")),
             Err(msg) => (vec![], msg),
         };
         Self {
@@ -173,7 +174,7 @@ impl Tree {
             return None;
         }
         let (label, w) = if area.width >= 22 {
-            ("[Dependencias]", 14)
+            (tr("[Dependencias]"), 14)
         } else {
             ("[D]", 3)
         };

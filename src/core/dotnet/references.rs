@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use roxmltree::Document;
 use std::{fs, path::Path};
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -13,8 +14,8 @@ pub struct Entry {
 
 // Read only declarations in the project file. Never evaluate MSBuild imports.
 pub fn entries(path: &Path, view: View) -> Result<Vec<Entry>, &'static str> {
-    let text = fs::read_to_string(path).map_err(|_| "Proyecto ilegible")?;
-    let doc = Document::parse(&text).map_err(|_| "XML no válido")?;
+    let text = fs::read_to_string(path).map_err(|_| tr("Proyecto ilegible"))?;
+    let doc = Document::parse(&text).map_err(|_| tr("XML no válido"))?;
     let mut rows = Vec::new();
     for node in doc.descendants().filter(|n| n.is_element()) {
         let kind = node.tag_name().name();

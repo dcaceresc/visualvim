@@ -1,5 +1,6 @@
 //! A portable bundle ships its runtime beside the executable. Cargo installs
 //! only the binary, so keep an identical copy for standalone launches.
+use crate::i18n::tr;
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
@@ -27,7 +28,7 @@ pub fn bundled() -> io::Result<Option<PathBuf>> {
     let exe = dunce::canonicalize(env::current_exe()?)?;
     let dir = exe
         .parent()
-        .ok_or_else(|| io::Error::other("Ejecutable sin directorio"))?;
+        .ok_or_else(|| io::Error::other(tr("Ejecutable sin directorio")))?;
     locate(dir)
 }
 
@@ -42,8 +43,9 @@ fn locate(dir: &Path) -> io::Result<Option<PathBuf>> {
         if !fs::read(&file).is_ok_and(|data| data == expected) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!(
+                tr_format!(
                     "Recurso ausente o incompatible: {}. Vuelve a extraer el paquete completo.",
+                    "Missing or incompatible resource: {}. Extract the entire package again.",
                     file.display()
                 ),
             ));

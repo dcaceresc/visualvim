@@ -1,5 +1,6 @@
 //! Read-only GitHub browser. Only an explicit user action starts gh.
 pub use crate::core::github::View;
+use crate::i18n::tr;
 use crate::{
     core::github::{self, Item, clean},
     event::Message,
@@ -47,7 +48,7 @@ impl Browser {
         self.selected = 0;
         self.scroll = None;
         self.loading = true;
-        self.message = "Consultando GitHub…".into();
+        self.message = tr("Consultando GitHub…").into();
         github::query(root.to_owned(), view, self.search.clone(), id, tx.clone());
     }
 
@@ -59,7 +60,7 @@ impl Browser {
         match result {
             Ok(items) => {
                 self.items = items;
-                self.message = "Sin resultados".into();
+                self.message = tr("Sin resultados").into();
             }
             Err(e) => self.message = e,
         }
@@ -141,14 +142,18 @@ impl Browser {
             } else {
                 "Issues"
             },
-            if state == "open" { "Abiertos" } else { "Todos" }
+            if state == "open" {
+                tr("Abiertos")
+            } else {
+                tr("Todos")
+            }
         );
         let footer = if self.scroll.is_some() {
-            " ↑↓ leer · Esc volver "
+            tr(" ↑↓ leer · Esc volver ")
         } else if self.editing.is_some() {
-            " Enter buscar · Esc cancelar "
+            tr(" Enter buscar · Esc cancelar ")
         } else {
-            " Enter ver · / buscar · r recargar · Esc salir "
+            tr(" Enter ver · / buscar · r recargar · Esc salir ")
         };
         let block = ui::popup(&title).title_bottom(footer);
         let mut inner = block.inner(rect);
@@ -168,9 +173,14 @@ impl Browser {
             return;
         }
         let label = if let Some(q) = &self.editing {
-            ui::input_line(" Buscar  ", q, inner.width)
+            ui::input_line(tr(" Buscar  "), q, inner.width)
         } else {
-            format!(" Resultados: {}  {}", self.items.len(), self.search)
+            tr_format!(
+                " Resultados: {}  {}",
+                " Results: {}  {}",
+                self.items.len(),
+                self.search
+            )
         };
         f.render_widget(
             Paragraph::new(label).style(ui::theme().section),

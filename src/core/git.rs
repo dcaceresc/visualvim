@@ -1,5 +1,6 @@
 //! Read-only repository status. Mutations belong to Lazygit.
 use crate::event::{Message, Sender};
+use crate::i18n::tr;
 use std::{
     io::{self, BufRead, BufReader},
     path::{Path, PathBuf},
@@ -41,7 +42,7 @@ fn status(root: &Path) -> io::Result<String> {
     {
         return Ok(format!("{name}{}", if dirty { "*" } else { "" }));
     }
-    Err(io::Error::other("Sin rama Git"))
+    Err(io::Error::other(tr("Sin rama Git")))
 }
 
 pub fn refresh(root: PathBuf, id: u64, tx: Sender) {
@@ -55,11 +56,11 @@ pub fn refresh(root: PathBuf, id: u64, tx: Sender) {
 
 fn lazygit_issue(repository: bool) -> Option<&'static str> {
     if crate::core::platform::tools::resolve("git").is_err() {
-        Some("Lazygit · Falta Git en PATH")
+        Some(tr("Lazygit · Falta Git en PATH"))
     } else if !repository {
-        Some("Lazygit · Sin repositorio Git disponible")
+        Some(tr("Lazygit · Sin repositorio Git disponible"))
     } else if crate::core::platform::tools::resolve("lazygit").is_err() {
-        Some("Lazygit · Falta lazygit en PATH")
+        Some(tr("Lazygit · Falta lazygit en PATH"))
     } else {
         None
     }

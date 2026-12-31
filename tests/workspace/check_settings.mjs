@@ -31,6 +31,11 @@ async function check(width,height,noColor) {
     await ui.wait(path,()=>existsSync(join(dir,path)),4000);
     assert.equal(readFileSync(join(dir,path),'utf8').trim(),expected);
   };
+  const checkLanguage = async (file, description) => {
+    const path = join(dir,file);
+    ui.send(":call writefile([maparg('<CR>', 'i', 0, 1).desc], '"+file+"')\r");
+    await ui.wait(description,()=>existsSync(path) && readFileSync(path,'utf8').trim()===description,4000);
+  };
   try {
     ui=start();
     await ui.expect('original_text',5000);
@@ -95,6 +100,39 @@ async function check(width,height,noColor) {
     ui.send(esc+'[15~\r');
     await ui.expect(' NORMAL ',4000);
     await verify('defaults','[1, 1, 1, v:true]');
+    assert.equal(read().language,'es');
+    ui.send(toggle+'language');
+    await ui.expect('Idioma / Language',4000);
+    ui.send(right);
+    await ui.expect('English',4000);
+    ui.send(esc);
+    await ui.expect(' NORMAL ',4000);
+    assert.equal(read().language,'es');
+    ui.send(toggle+'idioma'+right+'\r');
+    await ui.expect(width>=100?'File':'Menu',4000);
+    assert.equal(read().language,'en');
+    await checkLanguage('english','Accept selection or insert newline');
+    if(width>=100) {
+      click('File');
+      await ui.expect('Save As…',4000);
+      ui.send(esc);
+      await ui.expect(' NORMAL ',4000);
+      ui.send('\x10'+esc+'[Z'+'save all');
+      await ui.expect('File · Save All',4000);
+      ui.send(esc);
+      await ui.expect(' NORMAL ',4000);
+    }
+    await ui.quit();
+    ui=start();
+    await ui.expect('original_text',5000);
+    ui.send(toggle);
+    await ui.expect('Search options',4000);
+    ui.send('language');
+    await ui.expect('Language / Idioma',4000);
+    ui.send(esc+'[15~\r');
+    await ui.expect(width>=100?'Archivo':'Menú',4000);
+    assert.equal(read().language,'es');
+    await checkLanguage('spanish','Aceptar selección o insertar salto de línea');
     assert.equal(readFileSync(join(state,'theme'),'utf8'),'studio-tui');
     assert.equal(readFileSync(src,'utf8'),'original_text\n');
     await ui.quit();

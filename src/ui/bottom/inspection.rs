@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     core::dap::{StackFrame, View},
     core::workspace::name,
@@ -194,8 +195,8 @@ impl Inspection {
         let mut x = 0;
         let headings = [
             format!("Variables ({})", view.locals.len()),
-            format!("Pila ({})", view.stack.len()),
-            "Salida".to_owned(),
+            tr_format!("Pila ({})", "Stack ({})", view.stack.len()),
+            tr("Salida").to_owned(),
         ];
         for (i, title) in headings.iter().enumerate() {
             if wide && i == 1 {
@@ -210,9 +211,9 @@ impl Inspection {
             x += width;
         }
         let hint = if active == 1 {
-            " Tab cambiar · Enter marco "
+            tr(" Tab cambiar · Enter marco ")
         } else {
-            " Tab cambiar "
+            tr(" Tab cambiar ")
         };
         if hint.width() <= usize::from(area.width - x) {
             f.render_widget(
@@ -249,9 +250,9 @@ impl Inspection {
                 f.render_widget(
                     Span::styled(
                         if side == 0 {
-                            "  Sin variables"
+                            tr("  Sin variables")
                         } else {
-                            "  Sin marcos"
+                            tr("  Sin marcos")
                         },
                         ui::theme().secondary,
                     ),

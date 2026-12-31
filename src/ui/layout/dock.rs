@@ -1,4 +1,5 @@
 use super::{Panels, Sizes};
+use crate::i18n::tr;
 use crate::{app::tasks::Tasks, ui, ui::bars::Hit, ui::explorer::Tree};
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 use serde_json_lenient::Value;
@@ -34,15 +35,15 @@ impl Dock {
 impl Panels {
     pub fn label(&self, action: Action) -> &'static str {
         match action {
-            Action::TreeSide if self.dock.tree_right => "Explorador a la izquierda",
-            Action::TreeSide => "Explorador a la derecha",
-            Action::PinTree if self.dock.auto_tree => "Fijar explorador",
-            Action::PinTree => "Ocultar explorador al salir",
-            Action::PinBottom if self.dock.auto_bottom => "Fijar panel inferior",
-            Action::PinBottom => "Ocultar panel al salir",
-            Action::Zoom if self.dock.zoom => "Restaurar editor",
-            Action::Zoom => "Maximizar editor",
-            Action::Reset => "Restablecer distribución",
+            Action::TreeSide if self.dock.tree_right => tr("Explorador a la izquierda"),
+            Action::TreeSide => tr("Explorador a la derecha"),
+            Action::PinTree if self.dock.auto_tree => tr("Fijar explorador"),
+            Action::PinTree => tr("Ocultar explorador al salir"),
+            Action::PinBottom if self.dock.auto_bottom => tr("Fijar panel inferior"),
+            Action::PinBottom => tr("Ocultar panel al salir"),
+            Action::Zoom if self.dock.zoom => tr("Restaurar editor"),
+            Action::Zoom => tr("Maximizar editor"),
+            Action::Reset => tr("Restablecer distribución"),
         }
     }
 

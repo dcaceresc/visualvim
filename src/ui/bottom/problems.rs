@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     core::dotnet::runner::{Diagnostic, Location, Output},
     core::workspace::name,
@@ -36,7 +37,7 @@ fn summary(d: &Diagnostic, width: usize) -> String {
     let (file, position) = if let Some(loc) = &d.location {
         (name(&loc.file), format!("{}:{}", loc.line, loc.column))
     } else {
-        ("", "sin ubicación".to_owned())
+        ("", tr("sin ubicación").to_owned())
     };
     let file = ui::middle(file, (width / 3).min(30));
     let prefix = format!("{mark} {}  {file}  {position}  ", d.code);
@@ -176,19 +177,19 @@ impl Problems {
         let mut x = r.x;
         let count = out.problems.len();
         let title = if count == 0 {
-            "Problemas".to_owned()
+            tr("Problemas").to_owned()
         } else {
-            format!("Problemas ({count})")
+            tr_format!("Problemas ({count})", "Problems ({count})")
         };
         let filter = match self.filter {
-            Filter::All => "Todos",
-            Filter::Errors => "Errores",
-            Filter::Warnings => "Avisos",
+            Filter::All => tr("Todos"),
+            Filter::Errors => tr("Errores"),
+            Filter::Warnings => tr("Avisos"),
         };
         let output = if !problems && r.width >= 60 {
-            "Salida de compilación"
+            tr("Salida de compilación")
         } else {
-            "Salida"
+            tr("Salida")
         };
         for (i, label) in [title, output.to_owned(), format!("f {filter}")]
             .into_iter()
@@ -220,14 +221,14 @@ impl Problems {
             String::new()
         };
         let state = if out.debug.paused {
-            "En pausa"
+            tr("En pausa")
         } else {
             out.phase.as_str()
         };
         let state = state.split(" · ").next().unwrap_or_default();
         let space = usize::from(r.right() - x);
         let mut status = format!(" {info}{state}");
-        for hint in ["   Tab cambiar  F8 siguiente", "   Tab  F8", ""] {
+        for hint in [tr("   Tab cambiar  F8 siguiente"), tr("   Tab  F8"), ""] {
             if status.width() + hint.width() <= space {
                 status.push_str(hint);
                 break;
@@ -241,11 +242,11 @@ impl Problems {
         if rows.is_empty() {
             self.rows = Rect::default();
             let msg = if !out.problems.is_empty() {
-                " Sin coincidencias · f cambiar filtro"
-            } else if out.phase.starts_with("Fall") || out.phase.starts_with("Error") {
-                " Falló sin diagnósticos reconocidos · Tab ver salida"
+                tr(" Sin coincidencias · f cambiar filtro")
+            } else if out.phase.starts_with(tr("Fall")) || out.phase.starts_with("Error") {
+                tr(" Falló sin diagnósticos reconocidos · Tab ver salida")
             } else {
-                " Sin diagnósticos reconocidos · Tab ver salida"
+                tr(" Sin diagnósticos reconocidos · Tab ver salida")
             };
             f.render_widget(Paragraph::new(msg).style(ui::theme().secondary), panel);
             return;

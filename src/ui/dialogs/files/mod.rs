@@ -4,6 +4,7 @@ use crate::core::{
     platform::native,
     workspace::files::{Filter, ResultMessage, browse},
 };
+use crate::i18n::tr;
 #[cfg(test)]
 use std::fs;
 
@@ -60,12 +61,12 @@ impl Action {
     }
     fn title(self) -> &'static str {
         match self {
-            Self::New => "Nuevo proyecto o solución",
-            Self::Project => "Abrir proyecto o solución",
-            Self::Folder => "Abrir carpeta",
-            Self::Open => "Abrir archivo",
-            Self::SaveAs => "Guardar como",
-            _ => "Archivo",
+            Self::New => tr("Nuevo proyecto o solución"),
+            Self::Project => tr("Abrir proyecto o solución"),
+            Self::Folder => tr("Abrir carpeta"),
+            Self::Open => tr("Abrir archivo"),
+            Self::SaveAs => tr("Guardar como"),
+            _ => tr("Archivo"),
         }
     }
 }
@@ -113,13 +114,15 @@ impl Dialog {
         if action == Action::SaveAs {
             dir = current.and_then(Path::parent).unwrap_or(root);
             if native::request_save(dir, current, tx) {
-                self.waiting = Some("Guardar como · Elige el destino en el gestor de archivos");
+                self.waiting = Some(tr(
+                    "Guardar como · Elige el destino en el gestor de archivos",
+                ));
             }
         }
         self.browser = Some(Browser::new(action, dir));
     }
     pub fn create(&mut self, path: PathBuf, template: usize, tx: &SyncSender<Message>) {
-        self.waiting = Some("Creando proyecto o solución…");
+        self.waiting = Some(tr("Creando proyecto o solución…"));
         create_project(path, template, tx.clone());
     }
     pub fn finish(&mut self, result: ResultMessage, warning: &mut Option<String>) {
@@ -170,7 +173,7 @@ impl Dialog {
                 area.height.min(3),
             );
             f.render_widget(Clear, r);
-            f.render_widget(Paragraph::new(label).block(ui::popup(" Archivo ")), r);
+            f.render_widget(Paragraph::new(label).block(ui::popup(tr(" Archivo "))), r);
         } else if let Some(browser) = &mut self.browser {
             browser.render(f);
         }
@@ -230,16 +233,16 @@ impl Browser {
         let path = if let Some(i) = self.index {
             self.entries[i].clone()
         } else if self.text.is_empty() && self.action != Action::Folder {
-            return Err(io::Error::other(
+            return Err(io::Error::other(tr(
                 "Escribe un nombre o selecciona una entrada",
-            ));
+            )));
         } else {
             self.dir.join(&self.text)
         };
         if self.action == Action::New && self.index.is_none() && path.exists() {
-            return Err(io::Error::other(
+            return Err(io::Error::other(tr(
                 "Ese nombre ya existe. Elige otro o usa ↓ para explorar",
-            ));
+            )));
         }
         if path.is_dir() && (self.action != Action::Folder || self.index.is_some()) {
             self.browse(&path)?;
@@ -261,7 +264,7 @@ impl Browser {
                 Request::Editor("save_as", path)
             }
             Action::New if !path.exists() => Request::Create(path, self.template),
-            _ => return Err(io::Error::other("Revisa la ruta y el tipo de archivo")),
+            _ => return Err(io::Error::other(tr("Revisa la ruta y el tipo de archivo"))),
         };
         Ok(Some(request))
     }
@@ -331,15 +334,15 @@ impl Browser {
             format!(
                 " {} · {} [Tab] ",
                 self.action.title(),
-                TEMPLATES[self.template].0
+                tr(TEMPLATES[self.template].0)
             )
         } else {
             format!(" {} ", self.action.title())
         };
         let footer = if self.action == Action::Folder {
-            " Enter aquí · ↓ explorar · Esc cancelar "
+            tr(" Enter aquí · ↓ explorar · Esc cancelar ")
         } else {
-            " ↑↓ explorar · Enter aceptar · Esc cancelar "
+            tr(" ↑↓ explorar · Enter aceptar · Esc cancelar ")
         };
         let block = ui::popup(&title).title_bottom(footer);
         let r = block.inner(rect);
@@ -355,9 +358,9 @@ impl Browser {
             line(0),
         );
         let prompt = match self.action {
-            Action::New | Action::SaveAs => " Nombre: ",
-            Action::Folder => " Carpeta: ",
-            _ => " Archivo: ",
+            Action::New | Action::SaveAs => tr(" Nombre: "),
+            Action::Folder => tr(" Carpeta: "),
+            _ => tr(" Archivo: "),
         };
         f.render_widget(
             Paragraph::new(ui::input_line(prompt, &self.text, r.width)).style(ui::theme().section),
@@ -391,7 +394,11 @@ impl Browser {
             );
         }
         let message = if let Some(path) = &self.replace {
-            format!("¿Reemplazar {}? Enter sí · Esc no", workspace::name(path))
+            tr_format!(
+                "¿Reemplazar {}? Enter sí · Esc no",
+                "Replace {}? Enter yes · Esc no",
+                workspace::name(path)
+            )
         } else {
             self.error.clone()
         };

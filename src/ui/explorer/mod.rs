@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 mod references;
 use crate::core::workspace::files::{children, modified};
 use crate::{core::workspace::name, ui};
@@ -324,11 +325,11 @@ impl Tree {
             return;
         }
         let title = if self.solution_view() {
-            "Solución · Tab"
+            tr("Solución · Tab")
         } else if self.solution.is_some() && !self.projects.is_empty() {
-            "Archivos · Tab"
+            tr("Archivos · Tab")
         } else {
-            "Explorador"
+            tr("Explorador")
         };
         ui::header(
             f,

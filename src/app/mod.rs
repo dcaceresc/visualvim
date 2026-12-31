@@ -1,4 +1,5 @@
 //! One application state and message queue per workspace.
+use crate::i18n::tr;
 mod input;
 mod render;
 mod rpc;
@@ -70,7 +71,7 @@ pub fn run(
         let mut app = App::new(ws, tx, (size.width, size.height))?;
         keyboard
             .send(app.tx.clone())
-            .map_err(|_| io::Error::other("Entrada de terminal cerrada"))?;
+            .map_err(|_| io::Error::other(tr("Entrada de terminal cerrada")))?;
         loop {
             let message = event::next(&rx, app.tasks.runner.active())?;
             let dirty = app.tasks.runner.poll();
@@ -95,6 +96,7 @@ pub fn run(
 impl App {
     fn new(ws: Workspace, tx: event::Sender, dimensions: (u16, u16)) -> io::Result<Self> {
         let prefs = config::preferences::load();
+        crate::i18n::set_language(&prefs["language"]);
         let mut editor = Nvim::start(tx.clone(), theme::editor_config(), &ws, &prefs)?;
         let mut guide = guide::Guide::new(ws.root.clone(), ws.file.is_none(), tx.clone());
         guide.refresh_git();
@@ -114,7 +116,7 @@ impl App {
         let panels = layout::Panels::load();
         let editor_size = nav.layout(dimensions, panels.view(dimensions, &nav.tree, &tasks));
         let mut menu = bars::Menu::default();
-        menu.lazygit_issue = Some("Lazygit · Consultando Git…");
+        menu.lazygit_issue = Some(tr("Lazygit · Consultando Git…"));
 
         editor.attach(editor_size.width, editor_size.height)?;
         Ok(Self {

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use serde_json_lenient::{Value, json};
 use std::io;
 pub const SECONDS: [u64; 5] = [1, 3, 5, 10, 30];
@@ -109,6 +110,13 @@ pub const ITEMS: &[Setting] = &[
         "Recuerda si el explorador estaba visible.",
         true,
     ),
+    option(
+        1,
+        "language",
+        "Idioma / Language",
+        "El idioma cambia al aceptar.",
+        false,
+    ),
 ];
 
 pub fn normalized(data: &Value) -> Value {
@@ -117,6 +125,7 @@ pub fn normalized(data: &Value) -> Value {
         let key = item.key;
         result[key] = match key {
             "theme" => continue,
+            "language" => if data[key] == "en" { "en" } else { "es" }.into(),
             "interval" => data[key]
                 .as_u64()
                 .filter(|s| SECONDS.contains(s))
@@ -135,7 +144,7 @@ pub fn load() -> Value {
 
 pub fn save(data: &Value) -> io::Result<()> {
     let root =
-        super::state_root().ok_or_else(|| io::Error::other("sin carpeta de preferencias"))?;
+        super::state_root().ok_or_else(|| io::Error::other(tr("sin carpeta de preferencias")))?;
     super::save(&root.join("settings.json"), data)
 }
 
@@ -146,6 +155,9 @@ mod tests {
     fn malformed_preferences_revert_individually() {
         let data = normalized(&json!({"interval":0,"session":"yes","wrap":false,"extra":3}));
         assert_eq!(data["interval"], 1);
+        assert_eq!(data["language"], "es");
+        assert_eq!(normalized(&json!({"language":"en"}))["language"], "en");
+        assert_eq!(normalized(&json!({"language":"xx"}))["language"], "es");
         assert_eq!(data["session"], true);
         assert_eq!(data["wrap"], false);
         assert!(data.get("extra").is_none());

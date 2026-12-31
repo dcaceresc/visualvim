@@ -1,4 +1,5 @@
 use crate::event::Message;
+use crate::i18n::tr;
 use serde_json_lenient::Value;
 use std::{
     io::{self, BufRead, BufReader, Read},
@@ -25,14 +26,14 @@ pub struct PreviewRequest {
 fn excerpt(path: &Path, line: u64) -> io::Result<Vec<(u64, String)>> {
     const MAX: u64 = 512 * 1024;
     if !path.is_file() {
-        return Err(io::Error::other("Archivo no disponible"));
+        return Err(io::Error::other(tr("Archivo no disponible")));
     }
     let mut bytes = Vec::new();
     std::fs::File::open(path)?
         .take(MAX)
         .read_to_end(&mut bytes)?;
     if bytes.contains(&0) {
-        return Err(io::Error::other("Archivo binario"));
+        return Err(io::Error::other(tr("Archivo binario")));
     }
     let start = line.saturating_sub(5) as usize;
     let text = String::from_utf8_lossy(&bytes);
@@ -52,7 +53,7 @@ fn excerpt(path: &Path, line: u64) -> io::Result<Vec<(u64, String)>> {
         })
         .collect();
     if line > 0 && !rows.iter().any(|(n, _)| *n == line) {
-        return Err(io::Error::other("Fuera de los primeros 512 KiB"));
+        return Err(io::Error::other(tr("Fuera de los primeros 512 KiB")));
     }
     Ok(rows)
 }
@@ -178,7 +179,7 @@ fn search(root: &Path, q: &Query) -> io::Result<Vec<Hit>> {
     }
     let status = child.wait()?;
     if !limit && !status.success() && status.code() != Some(1) {
-        return Err(io::Error::other("Error de ripgrep"));
+        return Err(io::Error::other(tr("Error de ripgrep")));
     }
     if !q.text {
         hits.sort_by_key(|h| h.label.len());

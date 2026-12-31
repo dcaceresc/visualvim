@@ -1,4 +1,5 @@
 //! Task picker, save confirmation and attach dialog.
+use crate::i18n::tr;
 use crate::{core::dotnet::runner::Session, ui};
 use ratatui::{
     Frame,
@@ -39,23 +40,23 @@ impl TaskDialog {
     pub fn render(&mut self, frame: &mut Frame, session: Session, enabled: [bool; ITEMS.len()]) {
         let area = frame.area();
         if self.menu.is_some() || self.confirm || self.pid.is_some() {
-            let mut items = ITEMS;
+            let mut items = ITEMS.map(tr);
             items[7] = if session.paused {
-                "d  Continuar             F5"
+                tr("d  Continuar             F5")
             } else {
-                "d  Depurar               F5"
+                tr("d  Depurar               F5")
             };
             items[4] = if session.attached() {
-                "x  Desconectar"
+                tr("x  Desconectar")
             } else if session.building {
-                "x  Cancelar"
+                tr("x  Cancelar")
             } else {
-                "x  Detener"
+                tr("x  Detener")
             };
             let groups: &[(&str, &[usize])] = &[
-                ("Compilación y ejecución", &[0, 1, 2, 3, 4]),
-                ("Depuración", &[7, 8, 9, 10, 11, 12]),
-                ("Paneles y diagnóstico", &[14, 6, 5, 13]),
+                (tr("Compilación y ejecución"), &[0, 1, 2, 3, 4]),
+                (tr("Depuración"), &[7, 8, 9, 10, 11, 12]),
+                (tr("Paneles y diagnóstico"), &[14, 6, 5, 13]),
             ];
             let mut rows = Vec::new();
             let term = self.filter.as_deref().unwrap_or_default().to_lowercase();
@@ -75,7 +76,7 @@ impl TaskDialog {
                 }
             }
             if rows.is_empty() {
-                rows.push((None, "Sin coincidencias"));
+                rows.push((None, tr("Sin coincidencias")));
             }
             let height = area.height.saturating_sub(1).min(if self.menu.is_none() {
                 5
@@ -93,24 +94,24 @@ impl TaskDialog {
                 && let Some(term) = &self.filter
             {
                 let prefix = if width >= 30 {
-                    " Buscar tarea · "
+                    tr(" Buscar tarea · ")
                 } else {
                     " / "
                 };
                 ui::input_line(prefix, term, width.saturating_sub(3)) + " "
             } else {
-                " Tareas .NET ".into()
+                tr(" Tareas .NET ").into()
             };
             let mut block = ui::popup(&title);
             if self.menu.is_some() {
                 block = block.title_bottom(if self.menu_actions.is_empty() {
-                    " Esc volver "
+                    tr(" Esc volver ")
                 } else if self.filter.is_some() {
-                    " Enter ejecutar · Esc volver "
+                    tr(" Enter ejecutar · Esc volver ")
                 } else if width >= 42 {
-                    " / Buscar · Enter ejecutar · Esc volver "
+                    tr(" / Buscar · Enter ejecutar · Esc volver ")
                 } else {
-                    " / Buscar · Enter · Esc "
+                    tr(" / Buscar · Enter · Esc ")
                 });
             }
             self.popup = block.inner(rect);
@@ -118,12 +119,16 @@ impl TaskDialog {
             frame.render_widget(block, rect);
             if let Some(pid) = &self.pid {
                 frame.render_widget(
-                    Paragraph::new(format!("PID .NET: {pid}\nEnter adjuntar · Esc cancelar")),
+                    Paragraph::new(tr_format!(
+                        "PID .NET: {pid}\nEnter adjuntar · Esc cancelar",
+                        ".NET PID: {pid}\nEnter attach · Esc cancel"
+                    )),
                     self.popup,
                 );
             } else if self.confirm {
-                let text =
-                    "¿Guardar cambios antes de continuar?\ns guardar y continuar · Esc cancelar";
+                let text = tr(
+                    "¿Guardar cambios antes de continuar?\ns guardar y continuar · Esc cancelar",
+                );
                 frame.render_widget(Paragraph::new(text).wrap(Default::default()), self.popup);
             } else {
                 if !self.menu_actions.contains(&self.menu.unwrap())

@@ -110,7 +110,11 @@ pub fn resolve(name: &str) -> io::Result<PathBuf> {
         } else {
             Err(io::Error::new(
                 io::ErrorKind::NotFound,
-                format!("Revisa VISUALVIM_NETCOREDBG ({})", path.display()),
+                tr_format!(
+                    "Revisa VISUALVIM_NETCOREDBG ({})",
+                    "Check VISUALVIM_NETCOREDBG ({})",
+                    path.display()
+                ),
             ))
         };
     }
@@ -120,7 +124,12 @@ pub fn resolve(name: &str) -> io::Result<PathBuf> {
             "roslyn-language-server" => global_tools().find_map(|dir| installed(&dir, name)),
             _ => None,
         })
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("No se encontró {name}")))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                tr_format!("No se encontró {name}", "Cannot find {name}"),
+            )
+        })
 }
 
 pub fn doctor() -> io::Result<()> {
@@ -140,13 +149,19 @@ pub fn doctor() -> io::Result<()> {
         }
     }
     if let Some(dir) = crate::config::state_root() {
-        println!("Preferencias  {}", dir.display());
+        tr_println!("Preferencias  {}", "Preferences  {}", dir.display());
     } else {
-        println!("Preferencias  Directorio no disponible");
+        tr_println!(
+            "Preferencias  Directorio no disponible",
+            "Preferences  Directory unavailable"
+        );
     }
     match crate::core::nvim::resources::bundled()? {
-        Some(path) => println!("Recursos  {}", path.display()),
-        None => println!("Recursos  Integrados en el ejecutable"),
+        Some(path) => tr_println!("Recursos  {}", "Resources  {}", path.display()),
+        None => tr_println!(
+            "Recursos  Integrados en el ejecutable",
+            "Resources  Embedded in executable"
+        ),
     }
     resolve("nvim").map(|_| ())
 }

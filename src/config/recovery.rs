@@ -1,4 +1,5 @@
 //! A locked file belongs to a running editor. Only abandoned copies are offered.
+use crate::i18n::tr;
 use std::{
     collections::HashMap,
     fs::{self, File},
@@ -45,7 +46,7 @@ impl CopyFile {
         }
         let name = data["name"].as_str()?;
         copy.label = if name.is_empty() {
-            "Sin nombre".into()
+            tr("Sin nombre").into()
         } else {
             name.replace(char::is_control, " ")
         };

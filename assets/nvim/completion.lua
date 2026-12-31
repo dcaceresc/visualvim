@@ -95,16 +95,18 @@ local function request()
   end
 end
 
--- Some terminals reserve Ctrl+Space or translate it to a NUL byte.
-for _, key in ipairs({ "<C-Space>", "<C-@>", "<M-/>" }) do
-  vim.keymap.set("i", key, request, { desc = "Mostrar sugerencias" })
+local function bind_keys(english)
+  -- Some terminals reserve Ctrl+Space or translate it to a NUL byte.
+  for _, key in ipairs({ "<C-Space>", "<C-@>", "<M-/>" }) do
+    vim.keymap.set("i", key, request, { desc = english and "Show suggestions" or "Mostrar sugerencias" })
+  end
+
+  vim.keymap.set("i", "<CR>", function()
+    if vim.fn.pumvisible() == 1 and vim.fn.complete_info({ "selected" }).selected >= 0 then
+      return "<C-y>"
+    end
+    return "<CR>"
+  end, { expr = true, desc = english and "Accept selection or insert newline" or "Aceptar selección o insertar salto de línea" })
 end
 
-vim.keymap.set("i", "<CR>", function()
-  if vim.fn.pumvisible() == 1 and vim.fn.complete_info({ "selected" }).selected >= 0 then
-    return "<C-y>"
-  end
-  return "<CR>"
-end, { expr = true, desc = "Aceptar selección o insertar salto de línea" })
-
-return { convert = convert }
+return { convert = convert, bind_keys = bind_keys }

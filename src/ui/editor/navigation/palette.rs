@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 // Local search results use the same modal, selection and pointer revisions as rg.
 use super::{Control, Key, Navigation, ui};
 use crate::{
@@ -126,9 +127,9 @@ impl Navigation {
             s.choices = choices;
         }
         s.status = if s.mode == Mode::Symbols && !symbols.available() {
-            "Sin símbolos en este documento"
+            tr("Sin símbolos en este documento")
         } else {
-            "Sin resultados"
+            tr("Sin resultados")
         }
         .into();
     }

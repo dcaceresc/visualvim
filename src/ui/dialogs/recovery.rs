@@ -1,5 +1,6 @@
 //! Recovery dialog. The store owns snapshots and their locks.
 use crate::config::recovery::Store;
+use crate::i18n::tr;
 use crate::ui;
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind};
 use ratatui::{
@@ -74,24 +75,25 @@ impl Recovery {
         let w = area.width.min(74);
         let h = area.height.min(7);
         let rect = Rect::new((area.width - w) / 2, (area.height - h) / 2, w, h);
-        let block = ui::popup(" Recuperación de documentos ");
+        let block = ui::popup(tr(" Recuperación de documentos "));
         let inner = block.inner(rect);
         frame.render_widget(Clear, rect);
         frame.render_widget(block, rect);
         let label = self.store.label().unwrap();
         let note = if self.error {
-            " Error de recuperación. Se conserva la copia."
+            tr(" Error de recuperación. Se conserva la copia.")
         } else {
-            " Se abrirá una copia nueva. Guarda con :saveas"
+            tr(" Se abrirá una copia nueva. Guarda con :saveas")
         };
         let keys = if self.confirming {
-            " ¿Eliminar esta copia?  s Sí   Esc Cancelar"
+            tr(" ¿Eliminar esta copia?  s Sí   Esc Cancelar")
         } else {
-            " Enter Recuperar   d Descartar   Esc Más tarde"
+            tr(" Enter Recuperar   d Descartar   Esc Más tarde")
         };
         let rows = [
-            format!(
+            tr_format!(
                 " Cambios sin guardar · Copias pendientes: {}",
+                " Unsaved changes · Pending backups: {}",
                 self.store.pending_count()
             ),
             ui::middle(label, inner.width.saturating_sub(2) as usize),

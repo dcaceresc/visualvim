@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     config::preferences::{self, ITEMS, SECONDS, normalized},
     ui,
@@ -50,8 +51,12 @@ impl Dialog {
                 if term.is_empty() {
                     item.category == self.category
                 } else {
-                    ui::fold(&format!("{} {}", CATEGORIES[item.category], item.label))
-                        .contains(&term)
+                    ui::fold(&format!(
+                        "{} {}",
+                        tr(CATEGORIES[item.category]),
+                        tr(item.label)
+                    ))
+                    .contains(&term)
                 }
             })
             .map(|(i, _)| i)
@@ -62,6 +67,9 @@ impl Dialog {
         let cycle = |n: usize, count: usize| (n + if forward { 1 } else { count - 1 }) % count;
         let key = ITEMS[i].key;
         match key {
+            "language" => {
+                self.draft[key] = if self.draft[key] == "en" { "es" } else { "en" }.into()
+            }
             "theme" => self.theme = cycle(self.theme, Picker::names().len()),
             "interval" => {
                 let pos = SECONDS
@@ -165,9 +173,13 @@ impl Dialog {
             Some(Action::Cancel) => *self = Self::default(),
             Some(Action::Save) => {
                 if let Err(e) = preferences::save(&self.draft) {
-                    *warning = Some(format!("Error al guardar opciones · {e}"));
+                    *warning = Some(tr_format!(
+                        "Error al guardar opciones · {e}",
+                        "Error saving options · {e}"
+                    ));
                     return false;
                 }
+                crate::i18n::set_language(&self.draft["language"]);
                 *warning = None;
                 if self.theme != Picker::current() {
                     Picker::choose(self.theme, warning);
@@ -182,9 +194,15 @@ impl Dialog {
 
     fn value(&self, key: &str) -> String {
         match key {
+            "language" => if self.draft[key] == "en" {
+                "English"
+            } else {
+                "Español"
+            }
+            .into(),
             "theme" => Picker::names()[self.theme].into(),
             "interval" => format!("{} s", self.draft[key]),
-            _ if self.draft[key] == true => "[x] Sí".into(),
+            _ if self.draft[key] == true => tr("[x] Sí").into(),
             _ => "[ ] No".into(),
         }
     }
@@ -201,14 +219,14 @@ impl Dialog {
             return;
         }
         let area = Rect::new((a.width - w) / 2, (a.height - h) / 2, w, h);
-        let block =
-            ui::popup(" Opciones ").title_bottom(" Tab Categoría · ↑ ↓ Elegir · ← → Cambiar ");
+        let block = ui::popup(tr(" Opciones "))
+            .title_bottom(tr(" Tab Categoría · ↑ ↓ Elegir · ← → Cambiar "));
         let r = block.inner(area);
         let t = ui::theme();
         f.render_widget(Clear, area);
         f.render_widget(block, area);
         let line = |y| Rect::new(r.x, y, r.width, 1);
-        let search = ui::input_line(" Buscar opciones  ", &self.query, r.width);
+        let search = ui::input_line(tr(" Buscar opciones  "), &self.query, r.width);
         f.render_widget(Paragraph::new(search).style(t.bar), line(r.y));
         let rows = self.rows();
         let current = rows.get(self.index).map(|i| &ITEMS[*i]);
@@ -221,7 +239,7 @@ impl Dialog {
         if side > 0 {
             for (i, label) in CATEGORIES.iter().enumerate().take(count + 1) {
                 let rect = Rect::new(r.x, top + i as u16, side - 1, 1);
-                ui::list_row(f, rect, label, t.panel, i == cat, false);
+                ui::list_row(f, rect, tr(label), t.panel, i == cat, false);
                 self.controls
                     .push((rect, Hit::Options(Action::Category(i))));
             }
@@ -234,9 +252,14 @@ impl Dialog {
         }
         let body = |y| Rect::new(r.x + side, y, r.width - side, 1);
         let title = if self.query.is_empty() {
-            format!(" {} ", CATEGORIES[cat])
+            format!(" {} ", tr(CATEGORIES[cat]))
         } else {
-            format!(" {} · Resultados: {}", CATEGORIES[cat], rows.len())
+            tr_format!(
+                " {} · Resultados: {}",
+                " {} · Results: {}",
+                tr(CATEGORIES[cat]),
+                rows.len()
+            )
         };
         f.render_widget(Paragraph::new(title).style(t.section), body(top));
         let first = (self.index + 1).saturating_sub(count);
@@ -245,7 +268,7 @@ impl Dialog {
             let rect = body(top + 1 + j as u16);
             let v = self.value(item.key);
             let space = usize::from(rect.width).saturating_sub(v.chars().count() + 4);
-            let label = ui::middle(item.label, space);
+            let label = ui::middle(tr(item.label), space);
             ui::row(
                 f,
                 rect,
@@ -258,12 +281,12 @@ impl Dialog {
         if let Some(item) = current {
             let info = match item.key {
                 "recovery" if std::env::var_os("VISUALVIM_NO_RECOVERY").is_some() => {
-                    "Desactivado por VISUALVIM_NO_RECOVERY"
+                    tr("Desactivado por VISUALVIM_NO_RECOVERY")
                 }
                 "session" if std::env::var_os("VISUALVIM_NO_SESSION").is_some() => {
-                    "Desactivado por VISUALVIM_NO_SESSION"
+                    tr("Desactivado por VISUALVIM_NO_SESSION")
                 }
-                _ => item.note,
+                _ => tr(item.note),
             };
             f.render_widget(
                 Paragraph::new(format!(
@@ -275,15 +298,15 @@ impl Dialog {
             );
         } else {
             f.render_widget(
-                Paragraph::new(" Sin coincidencias").style(t.secondary),
+                Paragraph::new(tr(" Sin coincidencias")).style(t.secondary),
                 body(top + 1),
             );
         }
         let mut x = r.x;
         for (label, action) in [
-            (" F5 Restablecer ", Action::Defaults),
-            (" Enter Aceptar ", Action::Save),
-            (" Esc Cancelar ", Action::Cancel),
+            (tr(" F5 Restablecer "), Action::Defaults),
+            (tr(" Enter Aceptar "), Action::Save),
+            (tr(" Esc Cancelar "), Action::Cancel),
         ] {
             let width = (label.len() as u16).min(r.right().saturating_sub(x));
             if width == 0 {

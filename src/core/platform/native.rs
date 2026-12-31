@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 // Native dialogs perform their own overwrite confirmation. Keep paths out of scripts.
 use crate::core::platform::tools;
 use std::{
@@ -22,7 +23,7 @@ fn save(dir: &Path, current: Option<&Path>) -> Option<Command> {
                 "--file-selection",
                 "--save",
                 "--confirm-overwrite",
-                "--title=Guardar como",
+                tr("--title=Guardar como"),
                 "--filename",
             ])
             .arg(dir.join(name));
@@ -35,7 +36,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, GLib
 Gtk.init()
 loop = GLib.MainLoop()
-chooser = Gtk.FileChooserNative.new("Guardar como", None, Gtk.FileChooserAction.SAVE, "Guardar", "Cancelar")
+chooser = Gtk.FileChooserNative.new(sys.argv[3], None, Gtk.FileChooserAction.SAVE, sys.argv[4], sys.argv[5])
 chooser.set_current_folder(Gio.File.new_for_path(sys.argv[1]))
 if sys.argv[2]:
     chooser.set_current_name(sys.argv[2])
@@ -46,7 +47,7 @@ def response(dialog, code):
 chooser.connect("response", response)
 chooser.show()
 loop.run()
-"#]).arg(dir).arg(name);
+"#]).arg(dir).arg(name).args([tr("Guardar como"), tr("Guardar"), tr("Cancelar")]);
             c
         }
     };
@@ -57,21 +58,24 @@ loop.run()
                 .or_else(|_| tools::resolve("pwsh"))
                 .ok()?,
         );
-        c.env("VV_FOLDER", dir).env("VV_NAME", name).args([
-            "-NoProfile",
-            "-STA",
-            "-NonInteractive",
-            "-Command",
-            r#"
+        c.env("VV_FOLDER", dir)
+            .env("VV_NAME", name)
+            .env("VV_TITLE", tr("Guardar como"))
+            .args([
+                "-NoProfile",
+                "-STA",
+                "-NonInteractive",
+                "-Command",
+                r#"
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Windows.Forms
 $d = New-Object System.Windows.Forms.SaveFileDialog
-$d.Title = 'Guardar como'
+$d.Title = $env:VV_TITLE
 $d.InitialDirectory = $env:VV_FOLDER
 $d.FileName = $env:VV_NAME
 if ($d.ShowDialog() -eq 'OK') { [Console]::WriteLine($d.FileName) }
 "#,
-        ]);
+            ]);
         c
     };
     cmd.stdin(Stdio::null());
@@ -84,7 +88,7 @@ fn choose(cmd: &mut Command) -> io::Result<Option<PathBuf>> {
         if out.status.code() == Some(1) && out.stderr.is_empty() {
             return Ok(None);
         }
-        return Err(io::Error::other("Selector no disponible"));
+        return Err(io::Error::other(tr("Selector no disponible")));
     }
     let path = String::from_utf8(out.stdout).map_err(io::Error::other)?;
     let path = path.trim_end_matches(['\r', '\n']);
@@ -92,7 +96,7 @@ fn choose(cmd: &mut Command) -> io::Result<Option<PathBuf>> {
         return Ok(None);
     }
     if !Path::new(path).is_absolute() {
-        return Err(io::Error::other("Destino no válido"));
+        return Err(io::Error::other(tr("Destino no válido")));
     }
     Ok(Some(path.into()))
 }

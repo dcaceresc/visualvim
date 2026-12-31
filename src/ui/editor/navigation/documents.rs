@@ -1,4 +1,5 @@
 use super::{Button, Effect, Event, Key, Mouse, MouseButton, Navigation, Tab, file, label, ui};
+use crate::i18n::tr;
 use ratatui::{
     Frame,
     layout::Rect,
@@ -33,7 +34,7 @@ pub(super) fn titles(tabs: &mut [Tab]) {
             }
         }
         tab.title = if suffix.is_empty() {
-            "Sin nombre".into()
+            tr("Sin nombre").into()
         } else {
             label(&suffix)
         };
@@ -101,7 +102,7 @@ impl Navigation {
             return;
         };
         if self.tabs[i].pinned != self.tabs[j].pinned {
-            self.warning = Some("Las pestañas fijadas van primero".into());
+            self.warning = Some(tr("Las pestañas fijadas van primero").into());
             return;
         }
         let tab = self.tabs.remove(i);
@@ -138,7 +139,7 @@ impl Navigation {
             .collect();
         self.documents = None;
         if ids.is_empty() {
-            self.warning = Some("No hay pestañas guardadas sin fijar para cerrar".into());
+            self.warning = Some(tr("No hay pestañas guardadas sin fijar para cerrar").into());
             return Effect::Draw;
         }
         file("close_group", rmpv::Value::Array(ids), 0, 0)
@@ -224,8 +225,12 @@ impl Navigation {
                 let rect = Rect::new(x, y, compare as u16, 1);
                 self.buttons.push((rect, Button::Compare(tab.id)));
                 f.render_widget(
-                    Paragraph::new(if compare == 11 { " ! Comparar" } else { " ! " })
-                        .style(ui::theme().conflict),
+                    Paragraph::new(if compare == 11 {
+                        tr(" ! Comparar")
+                    } else {
+                        " ! "
+                    })
+                    .style(ui::theme().conflict),
                     rect,
                 );
                 x = rect.right();
@@ -310,8 +315,12 @@ impl Navigation {
             .min((self.tabs.len() + 3) as u16);
         let w = area.width.min(88);
         let rect = Rect::new((area.width - w) / 2, (area.height - h) / 2, w, h);
-        let title = format!(" Documentos abiertos ({}) ", self.tabs.len());
-        let block = ui::popup(&title).title_bottom(" ← → mover · Enter abrir · Esc cerrar ");
+        let title = tr_format!(
+            " Documentos abiertos ({}) ",
+            " Open documents ({}) ",
+            self.tabs.len()
+        );
+        let block = ui::popup(&title).title_bottom(tr(" ← → mover · Enter abrir · Esc cerrar "));
         list.bounds = block.inner(rect);
         f.render_widget(Clear, rect);
         f.render_widget(block, rect);
@@ -325,26 +334,26 @@ impl Navigation {
             for (caption, action) in [
                 (
                     if tab.pinned {
-                        " p Soltar "
+                        tr(" p Soltar ")
                     } else {
-                        " p Fijar "
+                        tr(" p Fijar ")
                     },
                     Button::Pin(tab.id),
                 ),
-                (" x Cerrar ", Button::Close(tab.id)),
+                (tr(" x Cerrar "), Button::Close(tab.id)),
                 (
                     if compact {
-                        " o Otras "
+                        tr(" o Otras ")
                     } else {
-                        " o Cerrar otras "
+                        tr(" o Cerrar otras ")
                     },
                     Button::CloseOthers(tab.id),
                 ),
                 (
                     if compact {
-                        " a Guardadas "
+                        tr(" a Guardadas ")
                     } else {
-                        " a Cerrar guardadas "
+                        tr(" a Cerrar guardadas ")
                     },
                     Button::CloseSaved,
                 ),

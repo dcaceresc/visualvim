@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 mod documents;
 use crate::ui::dialogs::search::Search;
 mod palette;
@@ -251,10 +252,10 @@ impl Navigation {
             return;
         }
         if s.mode == Mode::Text && s.term.is_empty() {
-            s.status = "Escribe el texto que buscas".into();
+            s.status = tr("Escribe el texto que buscas").into();
             return;
         }
-        s.status = "Buscando…".into();
+        s.status = tr("Buscando…").into();
         let _ = self.tx.send(Query {
             id: self.revision,
             text: s.mode == Mode::Text,
@@ -283,12 +284,14 @@ impl Navigation {
                     }
                     s.hits = items;
                     s.status = if s.hits.is_empty() {
-                        "Sin resultados".into()
+                        tr("Sin resultados").into()
                     } else {
                         String::new()
                     };
                 }
-                Err(e) => s.status = format!("Revisa ripgrep (rg) · {e}"),
+                Err(e) => {
+                    s.status = tr_format!("Revisa ripgrep (rg) · {e}", "Check ripgrep (rg) · {e}")
+                }
             }
         }
         None
@@ -575,7 +578,8 @@ impl Navigation {
                     Rect::new(self.editor.x, self.editor.y - 1, self.editor.width, 1),
                 );
                 f.render_widget(
-                    ratatui::widgets::Paragraph::new(format!("{mark} Inicio ")).style(style),
+                    ratatui::widgets::Paragraph::new(tr_format!("{mark} Inicio ", "{mark} Home "))
+                        .style(style),
                     Rect::new(
                         self.editor.x,
                         self.editor.y - 1,

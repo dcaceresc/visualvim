@@ -1,4 +1,5 @@
 //! Read-only GitHub CLI queries.
+use crate::i18n::tr;
 use crate::{
     core::platform::tools,
     event::{Message, Sender},
@@ -56,7 +57,7 @@ fn parse(bytes: &[u8]) -> Option<Vec<Item>> {
             let body = v["body"]
                 .as_str()
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or("Sin descripción");
+                .unwrap_or(tr("Sin descripción"));
             let detail = clean(&format!(
                 "{label}\n@{author}{branches}\n{}\n\n{body}",
                 v["url"].as_str()?
@@ -68,7 +69,7 @@ fn parse(bytes: &[u8]) -> Option<Vec<Item>> {
 
 fn fetch(root: &Path, view: View, search: &str) -> Result<Vec<Item>, String> {
     let (kind, state) = view.args();
-    let exe = tools::resolve("gh").map_err(|_| "Falta GitHub CLI (gh) en PATH")?;
+    let exe = tools::resolve("gh").map_err(|_| tr("Falta GitHub CLI (gh) en PATH"))?;
     let mut cmd = Command::new(exe);
     let mut fields = String::from("number,title,state,author,url,body");
     if kind == "pr" {
@@ -85,19 +86,19 @@ fn fetch(root: &Path, view: View, search: &str) -> Result<Vec<Item>, String> {
     if !search.is_empty() {
         cmd.arg("--search").arg(search);
     }
-    let output = cmd.output().map_err(|_| "No se pudo ejecutar gh")?;
+    let output = cmd.output().map_err(|_| tr("No se pudo ejecutar gh"))?;
     if !output.status.success() {
         let error = String::from_utf8_lossy(&output.stderr);
         return Err(if error.contains("auth login") || error.contains("401") {
-            "Inicia sesión con gh auth login"
+            tr("Inicia sesión con gh auth login")
         } else if error.contains("remote") || error.contains("git repository") {
-            "Revisa el remoto de GitHub del proyecto"
+            tr("Revisa el remoto de GitHub del proyecto")
         } else {
-            "Error de gh. Revisa la red, el remoto y gh auth status"
+            tr("Error de gh. Revisa la red, el remoto y gh auth status")
         }
         .into());
     }
-    parse(&output.stdout).ok_or_else(|| "Respuesta de gh inválida".into())
+    parse(&output.stdout).ok_or_else(|| tr("Respuesta de gh inválida").into())
 }
 
 pub fn query(root: PathBuf, view: View, search: String, id: u64, tx: Sender) {

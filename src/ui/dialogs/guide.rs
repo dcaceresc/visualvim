@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     core::workspace::name,
     event::Message,
@@ -166,8 +167,8 @@ impl Guide {
     }
     pub fn help(&mut self, focus: Focus) {
         self.page = Some(Focus::Help);
-        self.title = format!(" Ayuda · {} ", focus.label());
-        self.rows = hints(focus).iter().map(|s| s.to_string()).collect();
+        self.title = tr_format!(" Ayuda · {} ", " Help · {} ", focus.label());
+        self.rows = hints(focus).iter().map(|s| tr(s).to_string()).collect();
         self.offset = 0;
     }
     pub fn refresh_git(&mut self) {
@@ -250,9 +251,9 @@ impl Guide {
         }
         if rect.height < 5 || rect.width < 26 {
             let text = if rect.width >= 20 {
-                "i Escribir  F3 Abrir"
+                tr("i Escribir  F3 Abrir")
             } else if rect.width >= 10 {
-                "i Escribir"
+                tr("i Escribir")
             } else {
                 "i"
             };
@@ -285,7 +286,7 @@ impl Guide {
             let r = line(y);
             let text = if width < 45 {
                 match key {
-                    Key::F(2) => "Proyecto y perfil",
+                    Key::F(2) => tr("Proyecto y perfil"),
                     Key::F(6) => "Tareas .NET",
                     Key::Char('g') => "Abrir Lazygit",
                     Key::Char('t') => "Tema de color",
@@ -295,6 +296,7 @@ impl Guide {
             } else {
                 text
             };
+            let text = tr(text);
             self.links.push((r, key));
             f.render_widget(
                 Paragraph::new(Line::from(vec![
@@ -309,7 +311,10 @@ impl Guide {
         if y + 1 < rect.bottom() {
             self.links.push((line(y + 1), Key::Char('i')));
             f.render_widget(
-                Span::styled(" i  Escribir en un documento nuevo", ui::theme().secondary),
+                Span::styled(
+                    tr(" i  Escribir en un documento nuevo"),
+                    ui::theme().secondary,
+                ),
                 line(y + 1),
             );
         }
@@ -326,7 +331,7 @@ impl Guide {
             .min(24)
             .min(self.rows.len() as u16 + 2);
         let rect = Rect::new((area.width - w) / 2, (area.height - h) / 2, w, h);
-        let footer = " ↑↓ recorrer · Esc volver ";
+        let footer = tr(" ↑↓ recorrer · Esc volver ");
         let block = ui::popup(&self.title).title_bottom(footer);
         let inner = block.inner(rect);
         f.render_widget(Clear, rect);

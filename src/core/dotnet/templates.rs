@@ -1,4 +1,5 @@
 use crate::core::{platform::tools, workspace::Workspace};
+use crate::i18n::tr;
 use std::{
     fs, io,
     path::Path,
@@ -17,13 +18,13 @@ fn create(path: &Path, template: usize) -> io::Result<Workspace> {
     let name = path
         .file_name()
         .and_then(|s| s.to_str())
-        .ok_or_else(|| io::Error::other("Nombre no válido"))?;
+        .ok_or_else(|| io::Error::other(tr("Nombre no válido")))?;
     if name.starts_with('-') || name.contains(['\\', '/', ':']) {
-        return Err(io::Error::other("Nombre no válido"));
+        return Err(io::Error::other(tr("Nombre no válido")));
     }
     let &(_, kind) = TEMPLATES
         .get(template)
-        .ok_or_else(|| io::Error::other("Plantilla no válida"))?;
+        .ok_or_else(|| io::Error::other(tr("Plantilla no válida")))?;
     // Reserve an empty directory atomically. Never run dotnet new over an existing project.
     fs::create_dir(path)?;
     let mut command = Command::new(exe);
@@ -42,7 +43,7 @@ fn create(path: &Path, template: usize) -> io::Result<Workspace> {
             reason
                 .lines()
                 .next()
-                .unwrap_or("Error al crear el proyecto")
+                .unwrap_or(tr("Error al crear el proyecto"))
         )));
     }
     Workspace::folder(path)

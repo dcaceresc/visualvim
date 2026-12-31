@@ -1,4 +1,5 @@
 use super::{Bars, Hit};
+use crate::i18n::tr;
 use crate::ui::dialogs::files::Action as File;
 use crate::ui::dialogs::github::View;
 use crate::{
@@ -193,9 +194,11 @@ impl Menu {
                     .iter()
                     .filter(|(_, _, action)| !matches!(action, Hit::Menu(_)))
                     .map(move |&(label, key, action)| {
+                        let group = tr(group);
+                        let key = tr(key);
                         let label = match action {
                             Hit::Layout(a) => panels.label(a),
-                            _ => label,
+                            _ => tr(label),
                         };
                         let enabled = match action {
                             Hit::Lazygit => self.lazygit_issue.is_none(),
@@ -230,7 +233,7 @@ impl Menu {
             return GROUPS
                 .iter()
                 .enumerate()
-                .map(|(i, (label, _))| (*label, "›", Hit::Menu(i)))
+                .map(|(i, (label, _))| (tr(label), "›", Hit::Menu(i)))
                 .collect();
         }
         let session = tasks.runner.session();
@@ -238,7 +241,7 @@ impl Menu {
             .unwrap()
             .1
             .iter()
-            .copied()
+            .map(|&(name, key, hit)| (tr(name), tr(key), hit))
             .filter(|(_, _, hit)| match hit {
                 Hit::Task(i) => tasks.enabled(session, *i),
                 _ => true,
@@ -371,6 +374,7 @@ impl Bars {
         ui::gradient(f, Rect::new(0, 0, area.x, 1), true);
         if full {
             for (i, (label, _)) in GROUPS.iter().enumerate() {
+                let label = tr(label);
                 let pad = if f.area().width < 107 { "" } else { " " };
                 self.button(
                     f,
@@ -381,14 +385,14 @@ impl Bars {
                 );
             }
         } else {
-            self.button(f, &mut area, " Menú ", theme.panel, Hit::Menu(ROOT));
+            self.button(f, &mut area, tr(" Menú "), theme.panel, Hit::Menu(ROOT));
         }
         // Allocate the smallest search control first. Preserve the
         // complete destination before expanding the placeholder.
         let space = area.width as usize;
         let mut target = format!(" F2 {target} ");
         if target.width() + 10 > space {
-            target = target.replace(" / Sin perfil / ", " / ");
+            target = target.replace(tr(" / Sin perfil / "), " / ");
         }
         let size = space.saturating_sub(target.width()).clamp(10, 44);
         if size <= space {
@@ -397,7 +401,7 @@ impl Bars {
                 ui::input_line("", term, room as u16)
             } else {
                 let hint = "Ctrl+P";
-                let caption = ["Búsqueda unificada", "Buscar", ""]
+                let caption = [tr("Búsqueda unificada"), tr("Buscar"), ""]
                     .into_iter()
                     .find(|s| s.width() + hint.width() + 2 <= room)
                     .unwrap_or("");
@@ -450,7 +454,7 @@ impl Bars {
                 *name = panels.label(*action);
             }
         }
-        let title = group(page).map_or("Menú", |g| g.0);
+        let title = group(page).map_or(tr("Menú"), |g| tr(g.0));
         let width = items
             .iter()
             .map(|(name, shortcut, _)| name.width() + shortcut.width() + 7)
@@ -470,7 +474,7 @@ impl Bars {
             let parent_width = GROUPS[0]
                 .1
                 .iter()
-                .map(|(n, k, _)| n.width() + k.width() + 7)
+                .map(|(n, k, _)| tr(n).width() + tr(k).width() + 7)
                 .max()
                 .unwrap() as u16;
             if x + parent_width + width <= f.area().width {

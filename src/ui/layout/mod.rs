@@ -1,4 +1,5 @@
 //! Shared panel geometry and preferences, in terminal cells.
+use crate::i18n::tr;
 mod dock;
 use crate::{config, ui};
 use crossterm::event::{Event, KeyCode, KeyEventKind, MouseButton::Left, MouseEventKind as Mouse};
@@ -118,10 +119,13 @@ impl Panels {
         let result = self
             .path
             .as_deref()
-            .ok_or_else(|| io::Error::other("sin carpeta de preferencias"))
+            .ok_or_else(|| io::Error::other(tr("sin carpeta de preferencias")))
             .and_then(|path| config::save(path, &data));
         if let Err(e) = result {
-            *warning = Some(format!("Distribución aplicada solo en esta sesión · {e}"));
+            *warning = Some(tr_format!(
+                "Distribución aplicada solo en esta sesión · {e}",
+                "Layout applied for this session only · {e}"
+            ));
         }
     }
 

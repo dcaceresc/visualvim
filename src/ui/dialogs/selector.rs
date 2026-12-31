@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     config::{read_state, save, state_path},
     core::dotnet::{self, Catalog, Kind, Selection, runner},
@@ -54,7 +55,7 @@ impl Selector {
     }
     pub fn task(&self, action: runner::Action) -> Result<runner::Task, &'static str> {
         if self.busy {
-            return Err("Espera a que termine la consulta de .NET");
+            return Err(tr("Espera a que termine la consulta de .NET"));
         }
         let app = self.selected.app.map(|i| &self.catalog.projects[i]);
         let build = action == runner::Action::Build;
@@ -66,7 +67,7 @@ impl Selector {
         } else {
             app.map(|p| &p.path)
         }
-        .ok_or("Elige un proyecto .NET en F2")?;
+        .ok_or(tr("Elige un proyecto .NET en F2"))?;
         Ok(runner::Task {
             target: target.clone(),
             configuration: self.selected.config(),
@@ -121,9 +122,9 @@ impl Selector {
             let data = self.selected.data(&self.catalog.projects);
             self.catalog.projects[index].set_evaluation(self.selected.release, kind);
             self.selected = Selection::restore(&self.catalog.projects, &data);
-            self.catalog.notice = "Tipo evaluado por MSBuild".into();
+            self.catalog.notice = tr("Tipo evaluado por MSBuild").into();
         } else {
-            self.catalog.notice = "MSBuild no pudo determinar el tipo".into();
+            self.catalog.notice = tr("MSBuild no pudo determinar el tipo").into();
         }
     }
     fn rows(&self) -> Vec<(Action, String)> {
@@ -155,17 +156,26 @@ impl Selector {
             for (i, label) in self.catalog.projects[app].profiles.iter().enumerate() {
                 rows.push((
                     Action::Profile(i),
-                    format!("{} Perfil   {}", mark(i == self.selected.profile), label),
+                    tr_format!(
+                        "{} Perfil   {}",
+                        "{} Profile   {}",
+                        mark(i == self.selected.profile),
+                        label
+                    ),
                 ));
             }
         }
         if !self.catalog.projects.is_empty() {
             rows.push((
                 Action::Config,
-                format!("  Configuración   {} ⇄", self.selected.config()),
+                tr_format!(
+                    "  Configuración   {} ⇄",
+                    "  Configuration   {} ⇄",
+                    self.selected.config()
+                ),
             ));
         }
-        rows.push((Action::Close, "  Volver al editor".into()));
+        rows.push((Action::Close, tr("  Volver al editor").into()));
         rows
     }
     fn activate(&mut self, action: Action) {
@@ -204,7 +214,7 @@ impl Selector {
             .as_deref()
             .is_some_and(|path| save(path, &data).is_ok())
         {
-            self.catalog.notice = "No se pudo guardar la selección".into();
+            self.catalog.notice = tr("No se pudo guardar la selección").into();
         }
     }
     pub fn handle(&mut self, event: &Event, height: u16) -> bool {
@@ -284,17 +294,17 @@ impl Selector {
     }
     pub fn destination(&self) -> String {
         if self.busy {
-            return "Consultando .NET…".into();
+            return tr("Consultando .NET…").into();
         }
         if let Some(i) = self.selected.app {
             let p = &self.catalog.projects[i];
             let profile = p
                 .profiles
                 .get(self.selected.profile)
-                .map_or("Sin perfil", String::as_str);
+                .map_or(tr("Sin perfil"), String::as_str);
             format!("{} / {} / {}", p.title(), profile, self.selected.config())
         } else {
-            "Proyectos".into()
+            tr("Proyectos").into()
         }
     }
     pub fn framework(&self) -> Option<&str> {
@@ -341,13 +351,13 @@ impl Selector {
         );
         frame.render_widget(Clear, popup);
         let title = if self.busy {
-            " Consultando .NET… "
+            tr(" Consultando .NET… ")
         } else if self.solution.is_none() && !self.ws.solutions.is_empty() {
-            " Elegir solución "
+            tr(" Elegir solución ")
         } else {
-            " Proyecto de inicio "
+            tr(" Proyecto de inicio ")
         };
-        let block = ui::popup(title).title_bottom(" Alt+H Ayuda ");
+        let block = ui::popup(title).title_bottom(tr(" Alt+H Ayuda "));
         let inner = block.inner(popup);
         frame.render_widget(block, popup);
         self.bounds = Rect {
@@ -356,8 +366,9 @@ impl Selector {
         };
         if let Some(index) = self.confirm {
             let project = &self.catalog.projects[index];
-            let prompt = format!(
+            let prompt = tr_format!(
                 "s evaluar · Esc cancelar\nMSBuild puede cargar código. ¿Confías en {}?",
+                "s evaluate · Esc cancel\nMSBuild can load code. Do you trust {}?",
                 project.path.display()
             );
             frame.render_widget(
@@ -376,7 +387,7 @@ impl Selector {
         frame.render_stateful_widget(list, self.bounds, &mut self.list);
         let message =
             if self.catalog.projects.is_empty() && !self.busy && self.ws.solutions.is_empty() {
-                "Sin proyectos .NET"
+                tr("Sin proyectos .NET")
             } else {
                 &self.catalog.notice
             };
@@ -389,13 +400,13 @@ impl Selector {
                 Span::styled(
                     match selection {
                         Some(Action::Project(_)) => {
-                            "Enter elegir proyecto · e evaluar · ↓ perfiles · Esc cerrar"
+                            tr("Enter elegir proyecto · e evaluar · ↓ perfiles · Esc cerrar")
                         }
                         Some(Action::Profile(_)) => {
-                            "Enter activar perfil · ↑↓ navegar · Esc volver"
+                            tr("Enter activar perfil · ↑↓ navegar · Esc volver")
                         }
-                        Some(Action::Config) => "Enter alternar Debug y Release · Esc volver",
-                        _ => "Enter elegir · ↑↓ navegar · Esc volver",
+                        Some(Action::Config) => tr("Enter alternar Debug y Release · Esc volver"),
+                        _ => tr("Enter elegir · ↑↓ navegar · Esc volver"),
                     },
                     ui::theme().secondary,
                 ),

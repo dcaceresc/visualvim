@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 // Lazygit owns its own Neovim terminal. The bottom panel stays alive, even
 // when a resize would normally hide it or move focus back to the editor.
 use crate::{
@@ -57,15 +58,22 @@ impl Lazygit {
             Some("vv_ready") => host.title = msg[2][0].as_str().unwrap_or("Lazygit").into(),
             Some("vv_exit") if msg[2][0].as_i64() == Some(0) => self.close(),
             Some("vv_exit") => {
-                return Err(io::Error::other(format!("salió con código {}", msg[2][0])));
+                return Err(io::Error::other(tr_format!(
+                    "salió con código {}",
+                    "exited with code {}",
+                    msg[2][0]
+                )));
             }
-            Some("vv_failed") => return Err(io::Error::other("no se pudo iniciar el proceso")),
+            Some("vv_failed") => return Err(io::Error::other(tr("no se pudo iniciar el proceso"))),
             Some("nvim_error_event") => {
                 return Err(io::Error::other(
-                    msg[2][1].as_str().unwrap_or("error de terminal").to_owned(),
+                    msg[2][1]
+                        .as_str()
+                        .unwrap_or(tr("error de terminal"))
+                        .to_owned(),
                 ));
             }
-            _ if msg.is_nil() => return Err(io::Error::other("terminal desconectada")),
+            _ if msg.is_nil() => return Err(io::Error::other(tr("terminal desconectada"))),
             _ => return Ok(false),
         }
         Ok(true)

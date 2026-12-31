@@ -1,4 +1,5 @@
 //! Solution catalog, launch profiles and MSBuild evaluation.
+use crate::i18n::tr;
 pub mod references;
 pub mod runner;
 pub mod templates;
@@ -26,11 +27,11 @@ pub enum Kind {
 impl Kind {
     pub fn label(self) -> &'static str {
         match self {
-            Self::App => "Aplicación",
-            Self::Library => "Biblioteca",
-            Self::Test => "Pruebas",
+            Self::App => tr("Aplicación"),
+            Self::Library => tr("Biblioteca"),
+            Self::Test => tr("Pruebas"),
             Self::Frontend => "Frontend",
-            Self::Unknown => "Desconocido",
+            Self::Unknown => tr("Desconocido"),
         }
     }
 }
@@ -199,7 +200,7 @@ impl Catalog {
                     .map(|s| s.trim().to_owned())
                     .collect(),
                 _ => {
-                    notice = "SDK o solución no disponible · lectura local".into();
+                    notice = tr("SDK o solución no disponible · lectura local").into();
                     fallback(path)
                 }
             };
@@ -214,7 +215,7 @@ impl Catalog {
                     .and_then(|mut cmd| cmd.arg("--version").output())
                     .is_ok_and(|o| o.status.success())
             {
-                notice = "SDK .NET no disponible · solo edición".into();
+                notice = tr("SDK .NET no disponible · solo edición").into();
             }
             local
         };
@@ -223,7 +224,7 @@ impl Catalog {
             .map(|path| {
                 let (kind, framework) = classify(&path);
                 let profiles = profiles(&path).unwrap_or_else(|_| {
-                    notice = "Revisa Properties/launchSettings.json".into();
+                    notice = tr("Revisa Properties/launchSettings.json").into();
                     vec![]
                 });
                 Project {

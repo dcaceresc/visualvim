@@ -1,4 +1,5 @@
 use super::*;
+use crate::i18n::tr;
 use rmpv::Value;
 
 pub struct Document {
@@ -13,7 +14,7 @@ impl Document {
         let line = data[0].as_u64()?;
         let column = data[1].as_u64()?;
         let kind = if data[2].as_bool()? {
-            "Espacios"
+            tr("Espacios")
         } else {
             "Tab"
         };

@@ -1,4 +1,5 @@
 use super::{CURRENT, Choice, active};
+use crate::i18n::tr;
 use crate::{
     config,
     ui::bars::Hit,
@@ -48,17 +49,20 @@ impl Picker {
         CURRENT.get() as usize
     }
     pub fn names() -> [&'static str; OPTIONS.len()] {
-        OPTIONS.map(|o| o.2)
+        OPTIONS.map(|o| tr(o.2))
     }
 
     pub fn choose(index: usize, warning: &mut Option<String>) {
         let choice = OPTIONS[index].0;
         CURRENT.set(choice);
         let result = config::state_root()
-            .ok_or_else(|| io::Error::other("sin carpeta de preferencias"))
+            .ok_or_else(|| io::Error::other(tr("sin carpeta de preferencias")))
             .and_then(|root| save(&root, choice));
         if let Err(err) = result {
-            *warning = Some(format!("Tema aplicado solo en esta sesión · {err}"));
+            *warning = Some(tr_format!(
+                "Tema aplicado solo en esta sesión · {err}",
+                "Theme applied for this session only · {err}"
+            ));
         }
     }
 
@@ -133,11 +137,11 @@ impl Picker {
         let h = area.height.saturating_sub(1).min(count + 3);
         let rect = Rect::new((area.width - w) / 2, (area.height - h) / 2, w, h);
         let footer = if w >= 43 {
-            " ↑ ↓ Probar · Enter guardar · Esc cancelar "
+            tr(" ↑ ↓ Probar · Enter guardar · Esc cancelar ")
         } else {
-            " Enter guardar · Esc "
+            tr(" Enter guardar · Esc ")
         };
-        let block = ui::popup(" Tema de color ").title_bottom(footer);
+        let block = ui::popup(tr(" Tema de color ")).title_bottom(footer);
         let inner = block.inner(rect);
         f.render_widget(Clear, rect);
         f.render_widget(block, rect);
@@ -154,7 +158,7 @@ impl Picker {
             ui::row(
                 f,
                 row,
-                &format!("{mark} {label}"),
+                &format!("{mark} {}", tr(label)),
                 active().panel,
                 i == selected,
             );
@@ -162,9 +166,9 @@ impl Picker {
         }
         if inner.height > count {
             let note = if active().monochrome {
-                " NO_COLOR activo · colores ocultos"
+                tr(" NO_COLOR activo · colores ocultos")
             } else {
-                " • Tema anterior"
+                tr(" • Tema anterior")
             };
             f.render_widget(
                 Paragraph::new(note).style(active().secondary),

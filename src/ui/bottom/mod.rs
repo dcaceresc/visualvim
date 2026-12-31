@@ -1,4 +1,5 @@
 //! Output, problems, debugger and terminal share a single panel.
+use crate::i18n::tr;
 mod inspection;
 mod problems;
 mod shell;
@@ -16,12 +17,16 @@ use ratatui::{
 fn build_summary(out: &crate::core::dotnet::runner::Output) -> Line<'static> {
     let theme = ui::theme();
     let warnings = out.problems.len().saturating_sub(out.errors);
-    let errors = if out.errors == 1 { "error" } else { "errores" };
-    let notices = if warnings == 1 { "aviso" } else { "avisos" };
-    let lines = if out.lines.len() == 1 {
-        "línea"
+    let errors = if out.errors == 1 {
+        "error"
     } else {
-        "líneas"
+        tr("errores")
+    };
+    let notices = if warnings == 1 { "aviso" } else { tr("avisos") };
+    let lines = if out.lines.len() == 1 {
+        tr("línea")
+    } else {
+        tr("líneas")
     };
     Line::from(vec![
         Span::styled(
@@ -121,7 +126,7 @@ impl Panel {
                 } else if !inspecting {
                     if out.lines.is_empty() {
                         frame.render_widget(
-                            Paragraph::new("  F6 Tareas · Ctrl+Mayús+B Compilar")
+                            Paragraph::new(tr("  F6 Tareas · Ctrl+Mayús+B Compilar"))
                                 .style(ui::theme().secondary),
                             self.panel,
                         );
@@ -144,10 +149,10 @@ impl Panel {
                             ui::theme().error
                         } else if line.starts_with("$ dotnet ") {
                             ui::theme().accent
-                        } else if line.starts_with("Finalizado · 0") {
+                        } else if line.starts_with(tr("Finalizado · 0")) {
                             ui::theme().run
-                        } else if line.starts_with("Falló ·")
-                            || line.starts_with("Error de proceso ·")
+                        } else if line.starts_with(tr("Falló ·"))
+                            || line.starts_with(tr("Error de proceso ·"))
                         {
                             ui::theme().error
                         } else {

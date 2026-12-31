@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 // Minimal DAP client. The adapter owns launch and attach. Neovim never spawns a debuggee.
 mod breakpoints;
 use crate::core::dotnet::runner::{Action, Shared, Task};
@@ -87,17 +88,17 @@ fn launch(task: &Task) -> io::Result<Value> {
         .arg(format!("-property:Configuration={}", task.configuration))
         .output()?;
     let doc: Value = from_str_lenient(&String::from_utf8_lossy(&result.stdout))
-        .map_err(|_| io::Error::other("No se pudo consultar TargetPath en MSBuild"))?;
+        .map_err(|_| io::Error::other(tr("No se pudo consultar TargetPath en MSBuild")))?;
     let props = &doc["Properties"];
     let file = props["TargetPath"]
         .as_str()
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| io::Error::other("Falta TargetPath"))?;
+        .ok_or_else(|| io::Error::other(tr("Falta TargetPath")))?;
     let assembly = crate::core::workspace::project_path(dir, file);
     if !result.status.success() || !assembly.is_file() {
-        return Err(io::Error::other(
+        return Err(io::Error::other(tr(
             "Ensamblado no encontrado para la configuración elegida",
-        ));
+        )));
     }
     let mut profile = Value::Null;
     if let Some(name) = &task.profile {
@@ -106,7 +107,7 @@ fn launch(task: &Task) -> io::Result<Value> {
             from_str_lenient(raw.trim_start_matches('\u{feff}')).map_err(io::Error::other)?;
         profile = data["profiles"][name].take();
         if profile["commandName"] != "Project" {
-            return Err(io::Error::other("Perfil de lanzamiento no válido"));
+            return Err(io::Error::other(tr("Perfil de lanzamiento no válido")));
         }
     }
     let mut vars = json!({});
@@ -157,7 +158,7 @@ fn read_packet(input: &mut impl BufRead) -> io::Result<Value> {
     let mut bytes = vec![
         0;
         size.filter(|n| *n <= 16 * 1024 * 1024)
-            .ok_or_else(|| io::Error::other("Longitud DAP inválida"))?
+            .ok_or_else(|| io::Error::other(tr("Longitud DAP inválida")))?
     ];
     input.read_exact(&mut bytes)?;
     // NetCoreDbg can embed console bytes in a Windows code page in output
@@ -167,7 +168,7 @@ fn read_packet(input: &mut impl BufRead) -> io::Result<Value> {
     if matches!(text, std::borrow::Cow::Owned(_)) && packet["event"] != "output" {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "UTF-8 inválido en DAP",
+            tr("UTF-8 inválido en DAP"),
         ));
     }
     Ok(packet)
@@ -258,7 +259,7 @@ fn session(
                             let mut log = out.lock().unwrap();
                             log.debug.cursor = Some(Cursor::Clear);
                             log.debug.paused = false;
-                            log.phase("Depurando");
+                            log.phase(tr("Depurando"));
                         }
                     }
                 }
@@ -267,7 +268,7 @@ fn session(
         let msg = match rx.recv_timeout(Duration::from_millis(40)) {
             Ok(m) => m,
             Err(mpsc::RecvTimeoutError::Timeout) => continue,
-            Err(_) => return Err(io::Error::other("NetCoreDbg cerró la conexión")),
+            Err(_) => return Err(io::Error::other(tr("NetCoreDbg cerró la conexión"))),
         };
         let body = &msg["body"];
         let seq = msg["request_seq"].as_u64();
@@ -277,7 +278,7 @@ fn session(
             log.changed = true;
         }
         if msg["success"] == false {
-            let reason = msg["message"].as_str().unwrap_or("Solicitud rechazada");
+            let reason = msg["message"].as_str().unwrap_or(tr("Solicitud rechazada"));
             if matches!(
                 msg["command"].as_str(),
                 Some("initialize" | "launch" | "attach" | "configurationDone")
@@ -303,7 +304,7 @@ fn session(
                 client.set(initial)?;
                 client.send("configurationDone", json!({}))?;
                 started = true;
-                out.lock().unwrap().phase("Depurando");
+                out.lock().unwrap().phase(tr("Depurando"));
             }
             "output" => {
                 if let Some(text) = body["output"].as_str()
@@ -322,7 +323,7 @@ fn session(
             "stopped" => {
                 let id = body["threadId"]
                     .as_u64()
-                    .ok_or_else(|| io::Error::other("Pausa sin hilo DAP"))?;
+                    .ok_or_else(|| io::Error::other(tr("Pausa sin hilo DAP")))?;
                 thread_id = Some(id);
                 scopes_ref = None;
                 locals_ref = None;
@@ -337,13 +338,13 @@ fn session(
                 log.debug.line = None;
                 log.debug.reason = match body["reason"].as_str() {
                     Some("breakpoint") => "breakpoint",
-                    Some("step") => "paso",
-                    Some("exception") => "excepción",
-                    Some("entry") => "inicio",
+                    Some("step") => tr("paso"),
+                    Some("exception") => tr("excepción"),
+                    Some("entry") => tr("inicio"),
                     _ => "",
                 }
                 .into();
-                log.phase("En pausa");
+                log.phase(tr("En pausa"));
             }
             "stackTrace" if thread_id.is_some() && seq == trace_ref => {
                 if let Some(frames) = body["stackFrames"].as_array()
@@ -404,7 +405,7 @@ pub fn run(task: &Task, out: &Shared, stop: &AtomicBool) -> io::Result<ExitStatu
     {
         let mut log = out.lock().unwrap();
         log.building = false;
-        log.phase("Iniciando depurador");
+        log.phase(tr("Iniciando depurador"));
     }
     let attach = matches!(task.action, Action::Attach(_));
     let start = if let Action::Attach(pid) = task.action {
@@ -422,7 +423,12 @@ pub fn run(task: &Task, out: &Shared, stop: &AtomicBool) -> io::Result<ExitStatu
             .stdout(Stdio::piped())
             .stderr(Stdio::null()),
     )
-    .map_err(|e| io::Error::other(format!("NetCoreDbg · {e} · revisa VISUALVIM_NETCOREDBG")))?;
+    .map_err(|e| {
+        io::Error::other(tr_format!(
+            "NetCoreDbg · {e} · revisa VISUALVIM_NETCOREDBG",
+            "NetCoreDbg · {e} · check VISUALVIM_NETCOREDBG"
+        ))
+    })?;
     let mut client = Client {
         input: child.stdin.take().unwrap(),
         seq: 0,

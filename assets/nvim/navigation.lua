@@ -177,7 +177,7 @@ api.nvim_create_autocmd("UIEnter", {
 
 local function compare(buf)
   local path = api.nvim_buf_get_name(buf)
-  if vim.fn.filereadable(path) ~= 1 then error("El archivo ya no existe en disco") end
+  if vim.fn.filereadable(path) ~= 1 then error(vim.g.visualvim_english and "The file no longer exists on disk" or "El archivo ya no existe en disco") end
   local disk = vim.fn.readfile(path)
   api.nvim_set_current_buf(buf)
   vim.cmd("diffthis")
@@ -191,13 +191,15 @@ local function compare(buf)
   vim.cmd("diffthis")
   vim.keymap.set("n", "q", "<Cmd>close<CR><Cmd>diffoff<CR>", {buffer = true})
 end
-api.nvim_create_user_command("CompararDisco", function() compare(api.nvim_get_current_buf()) end, {})
+for _, command in ipairs({ "CompararDisco", "CompareDisk" }) do
+  api.nvim_create_user_command(command, function() compare(api.nvim_get_current_buf()) end, {})
+end
 
 function VisualVimFile(action, target, line, column)
   if action == "group" then
     groups.command(target)
   elseif action == "open" then
-    if vim.fn.filereadable(target) ~= 1 then error("No se puede leer el archivo") end
+    if vim.fn.filereadable(target) ~= 1 then error(vim.g.visualvim_english and "Cannot read the file" or "No se puede leer el archivo") end
     local buf = vim.fn.bufadd(target)
     vim.fn.bufload(buf)
     vim.bo[buf].buflisted = true
@@ -225,10 +227,10 @@ function VisualVimFile(action, target, line, column)
     end
     if vim.tbl_contains(target, active) then close_clean(active) end
     refresh_tabs()
-    if skipped > 0 then error("Se conservaron " .. skipped .. " pestañas que no se pudieron cerrar") end
+    if skipped > 0 then error(vim.g.visualvim_english and "Could not close " .. skipped .. " tabs" or "Se conservaron " .. skipped .. " pestañas que no se pudieron cerrar") end
     return
   elseif action == "close" then
-    if vim.bo[target].modified then error("Guarda los cambios antes de cerrar la pestaña") end
+    if vim.bo[target].modified then error(vim.g.visualvim_english and "Save changes before closing the tab" or "Guarda los cambios antes de cerrar la pestaña") end
     if not groups.detach(target) then api.nvim_buf_delete(target, {force = false}) end
   elseif action == "compare" then
     compare(target)
@@ -241,7 +243,7 @@ function VisualVimDocument(action, path)
   if action == "open" then return VisualVimFile("open", path, 0, 0) end
   if action == "exit" then
     if #vim.fn.getbufinfo({ bufmodified = 1 }) > 0 then
-      error("Hay cambios sin guardar · Guarda antes de salir o cambiar de proyecto")
+      error(vim.g.visualvim_english and "Unsaved changes · Save before exiting or switching projects" or "Hay cambios sin guardar · Guarda antes de salir o cambiar de proyecto")
     end
     vim.cmd("qall")
     return
@@ -250,7 +252,7 @@ function VisualVimDocument(action, path)
   local buf = api.nvim_get_current_buf()
   if action == "save_all" then
     for _, b in ipairs(vim.fn.getbufinfo({ bufmodified = 1 })) do
-      if conflict[b.bufnr] then error("Conflicto en disco · Revisa " .. b.name) end
+      if conflict[b.bufnr] then error(vim.g.visualvim_english and "Disk conflict · Check " .. b.name or "Conflicto en disco · Revisa " .. b.name) end
       if b.name == "" then
         api.nvim_set_current_buf(b.bufnr)
         notify("vv_save_unnamed", true)
@@ -259,12 +261,12 @@ function VisualVimDocument(action, path)
     end
     vim.cmd("wall")
   elseif action == "save" or path == api.nvim_buf_get_name(buf) then
-    if conflict[buf] then error("Conflicto en disco · Usa Guardar como") end
+    if conflict[buf] then error(vim.g.visualvim_english and "Disk conflict · Use Save As" or "Conflicto en disco · Usa Guardar como") end
     vim.cmd("update")
   else
     local existing = vim.fn.bufnr(path)
     if existing > 0 and existing ~= buf and vim.bo[existing].modified then
-      error("El destino tiene cambios sin guardar")
+      error(vim.g.visualvim_english and "The destination has unsaved changes" or "El destino tiene cambios sin guardar")
     end
     vim.cmd.saveas({ args = { path }, bang = action == "replace", magic = { file = false } })
   end

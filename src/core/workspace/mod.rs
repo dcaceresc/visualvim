@@ -1,4 +1,5 @@
 //! Workspace discovery and path handling.
+use crate::i18n::tr;
 pub mod files;
 pub mod search;
 use std::{
@@ -53,7 +54,7 @@ impl Workspace {
     pub fn folder(target: &Path) -> io::Result<Self> {
         let root = dunce::canonicalize(target)?;
         if !root.is_dir() {
-            return Err(io::Error::other("Elige una carpeta"));
+            return Err(io::Error::other(tr("Elige una carpeta")));
         }
         let (solutions, local) = files(&root).into_iter().partition(|p| solution(p));
         Ok(Self {

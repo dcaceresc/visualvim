@@ -1,4 +1,5 @@
 use super::{App, Update};
+use crate::i18n::tr;
 use crate::{
     app::tasks::Effect,
     event::{input, pointer},
@@ -173,7 +174,7 @@ impl App {
         } else if let Some(bars::Hit::File(action)) = hit {
             if action.switches() && (self.tasks.runner.active() || self.nav.has_changes()) {
                 self.nav.warning = Some(
-                    "Guarda los cambios y detén las tareas antes de cambiar de proyecto".into(),
+                    tr("Guarda los cambios y detén las tareas antes de cambiar de proyecto").into(),
                 );
             } else {
                 self.nav.warning = None;

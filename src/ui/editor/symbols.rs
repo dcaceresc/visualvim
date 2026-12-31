@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{ui, ui::bars::Hit};
 use crossterm::event::{
     Event, KeyCode as Key, KeyEventKind, KeyModifiers, MouseEventKind as Mouse,
@@ -96,7 +97,7 @@ impl Symbols {
                     owner.map_or_else(|| s.name.clone(), |t| format!("{}.{}", t.name, s.name));
                 crate::ui::editor::navigation::Choice {
                     name,
-                    detail: format!("{} · L{}", s.kind, s.jump),
+                    detail: format!("{} · L{}", tr(&s.kind), s.jump),
                     action: Hit::Symbols(Action::Select(i)),
                     enabled: true,
                 }
@@ -196,7 +197,7 @@ impl Symbols {
             }
             page => {
                 if self.entries.is_empty() {
-                    *warning = Some("No hay símbolos disponibles en este documento".into());
+                    *warning = Some(tr("No hay símbolos disponibles en este documento").into());
                     return None;
                 }
                 *warning = None;
@@ -221,11 +222,15 @@ impl Symbols {
         }
         let left = area.width / 2;
         for (action, rect, empty) in [
-            (Action::Types, Rect::new(area.x, area.y, left, 1), "Tipos"),
+            (
+                Action::Types,
+                Rect::new(area.x, area.y, left, 1),
+                tr("Tipos"),
+            ),
             (
                 Action::Members,
                 Rect::new(area.x + left, area.y, area.width - left, 1),
-                "Miembros",
+                tr("Miembros"),
             ),
         ] {
             let types = action == Action::Types;
@@ -233,7 +238,7 @@ impl Symbols {
                 || empty.to_owned(),
                 |i| {
                     let s = &self.entries[i];
-                    format!("{}  {}", s.kind, s.name)
+                    format!("{}  {}", tr(&s.kind), s.name)
                 },
             );
             let space = usize::from(rect.width) - 4;
@@ -276,17 +281,17 @@ impl Symbols {
         let y = grid.y.min(area.height - 1 - height);
         let rect = Rect::new(x, y, width, height);
         let block = ui::popup(if types {
-            " Tipos · Alt+C "
+            tr(" Tipos · Alt+C ")
         } else {
-            " Miembros · Alt+N "
+            tr(" Miembros · Alt+N ")
         })
-        .title_bottom(" Tab Cambiar · Enter Ir · Esc Cerrar ");
+        .title_bottom(tr(" Tab Cambiar · Enter Ir · Esc Cerrar "));
         let inner = block.inner(rect);
         f.render_widget(Clear, rect);
         f.render_widget(block, rect);
         let row = |i| Rect::new(inner.x, inner.y + i, inner.width, 1);
         f.render_widget(
-            Paragraph::new(ui::input_line(" Buscar ", &self.query, inner.width))
+            Paragraph::new(ui::input_line(tr(" Buscar "), &self.query, inner.width))
                 .style(ui::theme().bar),
             row(0),
         );
@@ -294,7 +299,7 @@ impl Symbols {
         let first = (self.selected + 1).saturating_sub(count);
         if rows.is_empty() {
             f.render_widget(
-                Paragraph::new(" Sin coincidencias").style(ui::theme().secondary),
+                Paragraph::new(tr(" Sin coincidencias")).style(ui::theme().secondary),
                 row(1),
             );
         }
@@ -302,7 +307,7 @@ impl Symbols {
             let s = &self.entries[i];
             let suffix = format!("Ln {}", s.jump);
             let room = usize::from(inner.width).saturating_sub(suffix.len() + 4);
-            let label = ui::middle(&format!("{}  {}", s.kind, s.name), room);
+            let label = ui::middle(&format!("{}  {}", tr(&s.kind), s.name), room);
             let rect = row(n as u16 + 1);
             ui::row(
                 f,

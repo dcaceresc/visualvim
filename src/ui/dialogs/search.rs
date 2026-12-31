@@ -1,4 +1,5 @@
 //! Unified file, text, symbol and command search.
+use crate::i18n::tr;
 use crate::{
     core::workspace::search::{self, Hit},
     ui::{
@@ -48,17 +49,18 @@ impl Search {
         let rect = Rect::new((width - w) / 2, 1, w, height);
         let scope = crate::core::workspace::name(root);
         let title = match self.mode {
-            Mode::Symbols => format!(" Símbolos · {} ", symbols.source()),
-            Mode::Commands => " Comandos ".into(),
+            Mode::Symbols => tr_format!(" Símbolos · {} ", " Symbols · {} ", symbols.source()),
+            Mode::Commands => tr(" Comandos ").into(),
             _ if w < 46 => {
                 if self.mode == Mode::Text {
-                    " F7 Texto ".into()
+                    tr(" F7 Texto ").into()
                 } else {
-                    " F3 Archivos ".into()
+                    tr(" F3 Archivos ").into()
                 }
             }
-            _ => format!(
+            _ => tr_format!(
                 " Buscar · {} ",
+                " Search · {} ",
                 ui::middle(
                     scope,
                     w.saturating_sub(if w < 62 { 34 } else { 20 }) as usize
@@ -66,18 +68,21 @@ impl Search {
             ),
         };
         let count = if !self.mode.local() && self.len() == search::LIMIT {
-            format!("Límite de {}", search::LIMIT)
+            tr_format!("Límite de {}", "Limit of {}", search::LIMIT)
         } else if self.len() == 1 {
-            "1 resultado".into()
+            tr("1 resultado").into()
         } else {
-            format!("{} resultados", self.len())
+            tr_format!("{} resultados", "{} results", self.len())
         };
         let footer = if self.len() == 0 {
-            " Tab modo · Esc volver ".to_owned()
+            tr(" Tab modo · Esc volver ").to_owned()
         } else if w < 46 {
-            " Enter abrir · Tab modo · Esc volver ".to_owned()
+            tr(" Enter abrir · Tab modo · Esc volver ").to_owned()
         } else {
-            format!(" {count} · Enter abrir · Tab modo · Esc volver ")
+            tr_format!(
+                " {count} · Enter abrir · Tab modo · Esc volver ",
+                " {count} · Enter open · Tab mode · Esc back "
+            )
         };
         let block = ui::popup(&title).title_bottom(footer);
         let inner = block.inner(rect);
@@ -113,8 +118,9 @@ impl Search {
                     Rect::new(x - 1, y, 1, 1),
                 );
             }
-            let title = format!(
+            let title = tr_format!(
                 " Vista previa · {}",
+                " Preview · {}",
                 label(crate::core::workspace::name(&hit.path))
             );
             f.render_widget(
@@ -143,7 +149,10 @@ impl Search {
                     );
                 }
                 if p.rows.is_empty() {
-                    f.render_widget("Archivo vacío", Rect::new(x, self.bounds.y + 1, width, 1));
+                    f.render_widget(
+                        tr("Archivo vacío"),
+                        Rect::new(x, self.bounds.y + 1, width, 1),
+                    );
                 }
             }
         }
@@ -213,7 +222,7 @@ impl Search {
             let suffix = if c.enabled {
                 c.detail.clone()
             } else {
-                format!("No disponible  {}", c.detail)
+                tr_format!("No disponible  {}", "Unavailable  {}", c.detail)
             };
             let suffix = ui::middle(&suffix, width.saturating_sub(8));
             let name = ui::middle(&c.name, width.saturating_sub(suffix.width() + 1));
@@ -293,10 +302,10 @@ impl Search {
         // Keep room for the query on small terminals by using the title row.
         let mut title = Rect::new(inner.x, inner.y - 1, inner.width, 1);
         for (mode, label) in [
-            (Mode::Commands, " Comandos "),
-            (Mode::Symbols, " Símbolos "),
-            (Mode::Text, " F7 Texto "),
-            (Mode::Files, " F3 Archivos "),
+            (Mode::Commands, tr(" Comandos ")),
+            (Mode::Symbols, tr(" Símbolos ")),
+            (Mode::Text, tr(" F7 Texto ")),
+            (Mode::Files, tr(" F3 Archivos ")),
         ] {
             let target = if inner.width < 60 && mode.local() {
                 &mut title

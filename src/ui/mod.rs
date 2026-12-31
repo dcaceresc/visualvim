@@ -1,4 +1,5 @@
 //! Shared colors and focus cues for the terminal and embedded editor.
+use crate::i18n::tr;
 pub mod bars;
 pub mod bottom;
 pub mod dialogs;
@@ -67,25 +68,25 @@ impl Focus {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::File => "Archivo",
-            Self::Menu => "Menú",
-            Self::Theme => "Tema",
-            Self::Options => "Opciones",
-            Self::Symbols => "Símbolos",
-            Self::Help => "Ayuda",
+            Self::File => tr("Archivo"),
+            Self::Menu => tr("Menú"),
+            Self::Theme => tr("Tema"),
+            Self::Options => tr("Opciones"),
+            Self::Symbols => tr("Símbolos"),
+            Self::Help => tr("Ayuda"),
             Self::Github => "GitHub",
             Self::Lazygit => "Lazygit",
             Self::Editor => "Editor",
-            Self::Tree => "Árbol",
-            Self::Documents => "Documentos",
-            Self::Search => "Búsqueda",
-            Self::Projects => "Proyecto",
-            Self::Tasks => "Tareas",
-            Self::Output => "Salida",
+            Self::Tree => tr("Árbol"),
+            Self::Documents => tr("Documentos"),
+            Self::Search => tr("Búsqueda"),
+            Self::Projects => tr("Proyecto"),
+            Self::Tasks => tr("Tareas"),
+            Self::Output => tr("Salida"),
             Self::Terminal => "Terminal",
-            Self::Problems => "Problemas",
+            Self::Problems => tr("Problemas"),
             Self::Variables => "Variables",
-            Self::Stack => "Pila",
+            Self::Stack => tr("Pila"),
         }
     }
 }

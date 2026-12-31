@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{
     core::terminal::{Host, Program},
     event::{Message, input},
@@ -37,15 +38,17 @@ impl Shell {
                 self.host.as_mut().unwrap().title = msg[2][0].as_str().unwrap_or_default().into();
             }
             Some("vv_failed") => {
-                self.stopped("No se pudo iniciar el intérprete · Alt+J reintentar".into())
+                self.stopped(tr("No se pudo iniciar el intérprete · Alt+J reintentar").into())
             }
-            Some("vv_exit") => {
-                self.stopped(format!("Sesión cerrada ({}) · Alt+J reiniciar", msg[2][0]))
-            }
+            Some("vv_exit") => self.stopped(tr_format!(
+                "Sesión cerrada ({}) · Alt+J reiniciar",
+                "Session ended ({}) · Alt+J to restart",
+                msg[2][0]
+            )),
             Some("nvim_error_event") => {
-                self.stopped(msg[2][1].as_str().unwrap_or("Error de terminal").into())
+                self.stopped(msg[2][1].as_str().unwrap_or(tr("Error de terminal")).into())
             }
-            _ if msg.is_nil() => self.stopped("Terminal desconectada · Alt+J reiniciar".into()),
+            _ if msg.is_nil() => self.stopped(tr("Terminal desconectada · Alt+J reiniciar").into()),
             _ => return false,
         }
         true

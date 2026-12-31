@@ -107,8 +107,9 @@ impl Nvim {
         if self.child.wait()?.success() {
             Ok(())
         } else {
-            Err(io::Error::other(format!(
-                "Neovim terminó con error: {reason}"
+            Err(io::Error::other(tr_format!(
+                "Neovim terminó con error: {reason}",
+                "Neovim exited with an error: {reason}"
             )))
         }
     }

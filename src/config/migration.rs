@@ -21,8 +21,9 @@ pub fn migrate() -> io::Result<()> {
 fn directory(path: &Path) -> io::Result<bool> {
     match path.symlink_metadata() {
         Ok(m) if m.is_dir() => Ok(true),
-        Ok(_) => Err(io::Error::other(format!(
+        Ok(_) => Err(io::Error::other(tr_format!(
             "Directorio no válido: {}",
+            "Invalid directory: {}",
             path.display()
         ))),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),

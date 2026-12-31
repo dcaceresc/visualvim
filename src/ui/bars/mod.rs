@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 mod menu;
 mod status;
 use crate::{
@@ -85,47 +86,52 @@ impl Bars {
         let (state, style) = if session.stopping {
             (
                 if session.attached() {
-                    "Desconectando"
+                    tr("Desconectando")
                 } else {
-                    "Deteniendo"
+                    tr("Deteniendo")
                 },
                 ui::theme().warning,
             )
         } else if session.building {
-            ("Compilando", ui::theme().warning)
+            (tr("Compilando"), ui::theme().warning)
         } else if session.paused {
-            ("En pausa", ui::theme().conflict)
+            (tr("En pausa"), ui::theme().conflict)
         } else {
             match session.action {
-                None => ("Listo", ui::theme().secondary),
+                None => (tr("Listo"), ui::theme().secondary),
                 Some(Action::Watch) => ("Hot Reload", ui::theme().run),
-                Some(Action::Debug) => ("Depurando", ui::theme().run),
-                Some(Action::Attach(_)) => ("Adjunto", ui::theme().run),
-                Some(Action::Build) => ("Compilando", ui::theme().warning),
-                Some(Action::Run) => ("En ejecución", ui::theme().run),
+                Some(Action::Debug) => (tr("Depurando"), ui::theme().run),
+                Some(Action::Attach(_)) => (tr("Adjunto"), ui::theme().run),
+                Some(Action::Build) => (tr("Compilando"), ui::theme().warning),
+                Some(Action::Run) => (tr("En ejecución"), ui::theme().run),
             }
         };
         let mut actions = Vec::new();
         if !session.stopping {
             if session.building {
-                actions.push((" Cancelar ", " Cancelar ", 4, ui::theme().error));
+                actions.push((tr(" Cancelar "), tr(" Cancelar "), 4, ui::theme().error));
             } else {
                 if session.paused {
-                    actions.push((" F5 Continuar ", " F5 ", 7, ui::theme().run));
+                    actions.push((tr(" F5 Continuar "), " F5 ", 7, ui::theme().run));
                 }
                 if session.attached() {
-                    actions.push((" Desconectar ", " Desconectar ", 4, ui::theme().error));
+                    actions.push((
+                        tr(" Desconectar "),
+                        tr(" Desconectar "),
+                        4,
+                        ui::theme().error,
+                    ));
                 } else {
-                    actions.push((" ■ Detener ", " Detener ", 4, ui::theme().error));
+                    actions.push((tr(" ■ Detener "), tr(" Detener "), 4, ui::theme().error));
                 }
                 if session.paused {
                     actions.extend([
-                        (" F10 Avanzar ", " F10 ", 9, ui::theme().accent),
-                        (" F11 Entrar ", " F11 ", 10, ui::theme().accent),
-                        (" ⇧F11 Salir ", " ⇧F11 ", 11, ui::theme().accent),
+                        (tr(" F10 Avanzar "), " F10 ", 9, ui::theme().accent),
+                        (tr(" F11 Entrar "), " F11 ", 10, ui::theme().accent),
+                        (tr(" ⇧F11 Salir "), " ⇧F11 ", 11, ui::theme().accent),
                     ]);
                 } else if !session.attached() {
-                    actions.push((" ↻ Reiniciar ", " ↻ ", 3, ui::theme().accent));
+                    actions.push((tr(" ↻ Reiniciar "), " ↻ ", 3, ui::theme().accent));
                 }
             }
         }
@@ -193,7 +199,7 @@ impl Bars {
                         Action::Build => format!("{name} / {}", task.configuration),
                         _ => format!(
                             "{name} / {} / {}",
-                            task.profile.as_deref().unwrap_or("Sin perfil"),
+                            task.profile.as_deref().unwrap_or(tr("Sin perfil")),
                             task.configuration
                         ),
                     }

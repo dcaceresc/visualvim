@@ -1,3 +1,4 @@
+local completion
 vim.opt.number = true
 vim.opt.mouse = "a"
 vim.opt.termguicolors = true
@@ -24,6 +25,9 @@ if vim.env.VISUALVIM_UI == "1" and vim.env.VISUALVIM_COLORS then
   function VisualVimOptions(raw, colors)
     if colors then VisualVimTheme(colors) end
     local prefs = vim.json.decode(raw)
+    local english = prefs.language == "en"
+    if completion and english ~= vim.g.visualvim_english then completion.bind_keys(english) end
+    vim.g.visualvim_english = english
     for _, key in ipairs({"number", "relativenumber", "wrap", "list", "cursorline"}) do
       vim.opt_global[key] = prefs[key]
       for _, win in ipairs(vim.api.nvim_list_wins()) do
@@ -51,7 +55,8 @@ vim.opt.completeopt = { "menu", "menuone", "noselect" }
 vim.opt.shortmess:append("I")
 vim.keymap.set({ "n", "i" }, "<C-s>", "<Cmd>update<CR>")
 
-local completion = dofile(vim.fs.joinpath(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)), "completion.lua"))
+completion = dofile(vim.fs.joinpath(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)), "completion.lua"))
+completion.bind_keys(vim.g.visualvim_english)
 local server = vim.env.VISUALVIM_ROSLYN or vim.fn.exepath("roslyn-language-server")
 if server == "" then
   local name = vim.fn.has("win32") == 1 and "roslyn-language-server.exe" or "roslyn-language-server"

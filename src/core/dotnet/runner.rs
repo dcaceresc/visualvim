@@ -3,6 +3,7 @@ use crate::core::{
     platform::{Group, tools},
     workspace,
 };
+use crate::i18n::tr;
 use std::{
     collections::{HashSet, VecDeque},
     io::{self, BufRead, BufReader, Read},
@@ -248,7 +249,11 @@ fn execute(
     {
         let mut log = out.lock().unwrap();
         log.building = build;
-        log.phase(if build { "Compilando" } else { "Iniciando" });
+        log.phase(if build {
+            tr("Compilando")
+        } else {
+            tr("Iniciando")
+        });
         log.note(format!("$ dotnet {args}"));
     }
     cmd.stdin(Stdio::null())
@@ -274,7 +279,7 @@ fn execute(
         let mut log = out.lock().unwrap();
         log.note(format!("PID {} · {}", child.id(), root.display()));
         if !build {
-            log.phase("En ejecución");
+            log.phase(tr("En ejecución"));
         }
     }
     let mut deadline = None;
@@ -287,7 +292,7 @@ fn execute(
             break status;
         }
         if deadline.is_none() && (stop.load(Ordering::Relaxed) || result.is_some()) {
-            out.lock().unwrap().phase("Deteniendo");
+            out.lock().unwrap().phase(tr("Deteniendo"));
             group.interrupt();
             deadline = Some(Instant::now() + Duration::from_secs(3));
         }
@@ -403,16 +408,16 @@ impl Runner {
             }
             let summary = if cancel.load(Ordering::Relaxed) {
                 if matches!(task.action, Action::Attach(_)) {
-                    "Desconectado"
+                    tr("Desconectado")
                 } else {
-                    "Detenido"
+                    tr("Detenido")
                 }
                 .to_owned()
             } else {
                 match result {
-                    Ok(status) if status.success() => "Finalizado · 0".into(),
-                    Ok(status) => format!("Falló · {status}"),
-                    Err(err) => format!("Error de proceso · {err}"),
+                    Ok(status) if status.success() => tr("Finalizado · 0").into(),
+                    Ok(status) => tr_format!("Falló · {status}", "Failed · {status}"),
+                    Err(err) => tr_format!("Error de proceso · {err}", "Process error · {err}"),
                 }
             };
             log.phase(&summary);

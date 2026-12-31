@@ -1,4 +1,5 @@
 use super::{App, Update};
+use crate::i18n::tr;
 use crate::{config, ui::bars, ui::dialogs::files, ui::dialogs::recovery, ui::editor::navigation};
 use rmpv::Value;
 use std::io;
@@ -31,7 +32,7 @@ impl App {
                 self.nav.completing = msg[2][0].as_bool().unwrap_or(false);
             }
             Some("vv_backup_error") => {
-                self.nav.warning = Some("No se pudo generar la copia de recuperación".into());
+                self.nav.warning = Some(tr("No se pudo generar la copia de recuperación").into());
             }
             Some("vv_backup") => {
                 let data = &msg[2][0];
@@ -39,7 +40,10 @@ impl App {
                     if let Err(err) = self.recovery.store.update(id, data[1].as_str()) {
                         self.editor
                             .lua(None, "VisualVimRetryBackup(...)", vec![id.into()])?;
-                        self.nav.warning = Some(format!("Error de copia de recuperación: {err}"));
+                        self.nav.warning = Some(tr_format!(
+                            "Error de copia de recuperación: {err}",
+                            "Recovery backup error: {err}"
+                        ));
                     } else {
                         return Ok(Update::Idle);
                     }
@@ -112,7 +116,7 @@ impl App {
                         self.next_workspace = None;
                     }
                     self.saving_all = false;
-                    let error = msg[2][1].as_str().unwrap_or("Error de archivo");
+                    let error = msg[2][1].as_str().unwrap_or(tr("Error de archivo"));
                     let line = error.lines().next().unwrap_or(error);
                     let detail = line
                         .rsplit_once(".lua:")
@@ -127,7 +131,9 @@ impl App {
 
             Some(navigation::FILE) => {
                 if !msg[2].is_nil() {
-                    let err = msg[2][1].as_str().unwrap_or("Error al abrir el archivo");
+                    let err = msg[2][1]
+                        .as_str()
+                        .unwrap_or(tr("Error al abrir el archivo"));
                     self.nav.warning = Some(
                         err.lines()
                             .next()

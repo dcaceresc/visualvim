@@ -158,7 +158,7 @@ end
 
 function VisualVimJump(buf,tick,line)
   if api.nvim_get_current_buf()~=buf or api.nvim_buf_get_changedtick(buf)~=tick then
-    error("El documento cambió. Vuelve a elegir el símbolo")
+    error(vim.g.visualvim_english and "The document changed. Select the symbol again" or "El documento cambió. Vuelve a elegir el símbolo")
   end
   api.nvim_win_set_cursor(0,{line,0})
   vim.cmd("normal! ^zz")
