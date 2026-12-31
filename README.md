@@ -2,7 +2,7 @@
 
 IDE de terminal para Linux y Windows escrito en Rust con Ratatui. Usa Neovim embebido para editar código y un cliente DAP en Rust para depurar proyectos .NET.
 
-[Instalación](INSTALL.md) · [Manual del IDE](docs/manual.md) · [Pruebas](tests/README.md) · [Integración en la raíz](docs/integracion-rust.md) · [Plan de interfaz](PLAN-UI.md) · [Plan funcional](PLAN.md)
+[Instalación](INSTALL.md) · [Manual del IDE](docs/manual.md) · [Guías del proyecto](docs/README.md) · [Diagnóstico](docs/diagnostico.md) · [Desarrollo y pruebas](docs/desarrollo.md)
 
 ![VisualVim con una solución .NET abierta](docs/ui-33/despues/inicio.png)
 
@@ -23,6 +23,8 @@ Para instalar el ejecutable autónomo, usa `cargo install --locked --path .`. Pa
 En el primer inicio, el IDE [importa las preferencias, sesiones y borradores del prototipo](docs/manual.md#migración-desde-el-prototipo). Conserva `visualvim-poc` y respeta los archivos existentes en `visualvim`.
 
 ## Uso
+
+Practica con una [aplicación de consola .NET](docs/dotnet.md), consulta los [atajos del editor](docs/editor.md) o aprende a [restaurar sesiones y recuperar documentos](docs/configuracion.md#restaurar-el-espacio-de-trabajo).
 
 | Atajo | Acción |
 |---|---|

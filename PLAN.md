@@ -25,7 +25,7 @@ El IDE Rust es el único producto. El [plan de integración](docs/integracion-ru
 - [x] Prueba de escritura y guardado en Herdr y prueba de autocompletado C# con Roslyn.
 - [x] Medición inicial en pseudoterminal frente a Neovim directo.
 
-La [guía del IDE](docs/manual.md) explica cómo repetir las pruebas. La medición inicial cubre un archivo pequeño. Falta medir una solución con los servidores de lenguaje activos, compilación y salida continua.
+La [guía de desarrollo](docs/desarrollo.md#verificación) explica cómo repetir las pruebas. La medición inicial cubre un archivo pequeño. Falta medir una solución con los servidores de lenguaje activos, compilación y salida continua.
 
 ## Etapa 1 · Backend .NET
 

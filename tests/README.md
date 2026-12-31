@@ -24,7 +24,7 @@ Para revisar solo algunas áreas, ejecuta `node tests/run.mjs editor ui`. Para r
 
 ## Requisitos
 
-Se usan Node.js 22 o posterior, Neovim, Git y ripgrep. Los casos de .NET requieren SDK y ASP.NET Core 10, NetCoreDbg, puertos locales y permiso para depurar procesos propios. En Linux también se necesita Python 3. El [manual](../docs/manual.md#verificación) describe la cobertura y las herramientas del entorno de CI.
+Se usan Node.js 22 o posterior, Neovim, Git y ripgrep. Los casos de .NET requieren SDK y ASP.NET Core 10, NetCoreDbg, puertos locales y permiso para depurar procesos propios. En Linux también se necesita Python 3. El [manual](../docs/desarrollo.md#verificación) describe la cobertura y las herramientas del entorno de CI.
 
 En Linux se ejecutan 24 casos. En Windows se ejecutan 16. Los seis casos de Python y los de Archivo y GitHub con herramientas simuladas son exclusivos de Linux. El caso de depuración de Python se ejecuta dos veces para cubrir el inicio de una API y la conexión a una API existente.
 
@@ -39,7 +39,7 @@ node tests/workspace/check_search.mjs --roslyn
 node tests/integrations/check_lazygit.mjs --real
 ```
 
-En Linux, `node tools/visual/capture.mjs` genera capturas y verifica los clics en tres tamaños. Consulta los [requisitos de las capturas](../docs/manual.md#ui-33--ajuste-visual-y-capturas).
+En Linux, `node tools/visual/capture.mjs` genera capturas y verifica los clics en tres tamaños. Consulta los [requisitos de las capturas](../docs/desarrollo.md#ui-33--ajuste-visual-y-capturas).
 
 ## Añadir un caso
 

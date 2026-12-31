@@ -57,7 +57,7 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 
 | Comprobación | Criterio | Evidencia que registrar |
 |---|---|---|
-| Compilación | Ejecutar desde la raíz del repositorio los comandos del [manual](docs/manual.md#verificación) y la [matriz de CI](.github/workflows/ci.yml) | Revisión de código, sistema, versión de herramientas, resultado y enlace al registro |
+| Compilación | Ejecutar desde la raíz del repositorio los comandos del [manual](docs/desarrollo.md#verificación) y la [matriz de CI](.github/workflows/ci.yml) | Revisión de código, sistema, versión de herramientas, resultado y enlace al registro |
 | Distribución | 52×12, 80×24, 100×30, 140×40 y 164×38. Reducir y ampliar con un búfer modificado | Capturas y prueba de clic en la misma línea después del cambio de tamaño |
 | Legibilidad | Cinco temas en color y con `NO_COLOR=1`. Foco y selección distinguibles mediante teclado y ratón | Tema, tamaño, contraste observado y controles recortados |
 | Edición y navegación | Abrir una solución, buscar, saltar a un símbolo, dividir, editar, guardar y reabrir | Resultado con Roslyn y sin él. Distinguir respuestas simuladas de un servidor real |
@@ -72,7 +72,7 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 | UI-30 | Pendiente | Aprobado | [Mapa y desplazamiento](tests/editor/check_codemap.mjs) en RGB y NO_COLOR |
 | UI-31 | Pendiente | Aprobado | [Búsqueda, comandos y foco](tests/workspace/check_search.mjs) con análisis local y Roslyn real |
 | UI-32 | Pendiente | Aprobado | [Git, Lazygit y continuidad de la terminal](tests/integrations/check_lazygit.mjs) |
-| UI-33 | Pendiente | Aprobado | [Seis capturas y reproducción](docs/manual.md#ui-33--ajuste-visual-y-capturas) |
+| UI-33 | Pendiente | Aprobado | [Seis capturas y reproducción](docs/desarrollo.md#ui-33--ajuste-visual-y-capturas) |
 | UI-34 | Pendiente | Pendiente | Ejecuciones de CI, prueba con Roslyn y mediciones |
 
 **UI-30 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
