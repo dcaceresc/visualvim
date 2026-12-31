@@ -107,7 +107,7 @@ pub fn doctor() -> io::Result<()> {
             Err(e) => println!("{name}  {e}"),
         }
     }
-    if let Some(dir) = crate::workspace::state_dir() {
+    if let Some(dir) = crate::config::state_root() {
         println!("Preferencias  {}", dir.display());
     } else {
         println!("Preferencias  Directorio no disponible");

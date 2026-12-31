@@ -60,7 +60,7 @@ def test(folder):
         # Enter on http and on configuration, then close the selector.
         os.write(fd, b"jj\rj\r" + F2)
         time.sleep(.2)
-    state, = (folder / "state/visualvim-poc/selections").glob("*.json")
+    state, = (folder / "state/visualvim/selections").glob("*.json")
     assert json.loads(state.read_text()) == {
         "project": str(api / "Backend.csproj"), "configuration": "Release", "profile": "http"}
     with editor(folder, solution, sdk=False) as fd:

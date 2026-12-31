@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {existsSync, mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openEditor} from './test_terminal.mjs';
@@ -10,7 +10,7 @@ const esc = '\x1b';
 async function check(width,height,noColor) {
   const dir = mkdtempSync(join(tmpdir(),'vv-recovery-'));
   const src = join(dir,'original.txt');
-  const state = join(dir,'state','visualvim-poc','recovery');
+  const state = join(dir,'state','visualvim','recovery');
   const copies = () => existsSync(state) ? readdirSync(state,{recursive:true})
     .filter(s=>s.endsWith('.json')).map(s=>join(state,s)) : [];
   const start = () => openEditor(dir,src,{width,height,noColor});
@@ -46,6 +46,9 @@ async function check(width,height,noColor) {
     assert.notEqual(await ui.exit,0);
     assert.equal(copies().length,1);
     assert.deepEqual(JSON.parse(readFileSync(copies()[0],'utf8')).lines,['second_draft_base_line']);
+    const legacy = join(dir,'state','visualvim-poc');
+    mkdirSync(legacy);
+    renameSync(state,join(legacy,'recovery'));
     writeFileSync(src,'external_change\n');
     await reopen('Recuperación de documentos');
     ui.send('d');

@@ -140,6 +140,7 @@ impl Host {
     ) -> io::Result<Self> {
         let mut cmd = Command::new(tools::resolve("nvim")?);
         cmd.args(["--embed", "-u", "NONE", "-i", "NONE", "-n", "--noplugin"])
+            .env("NVIM_APPNAME", crate::config::APP_NAME)
             .current_dir(root)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

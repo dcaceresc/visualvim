@@ -1,8 +1,8 @@
 use super::{CURRENT, Choice, active};
 use crate::{
     bars::Hit,
+    config,
     ui::{self, Focus},
-    workspace,
 };
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -54,7 +54,7 @@ impl Picker {
     pub fn choose(index: usize, warning: &mut Option<String>) {
         let choice = OPTIONS[index].0;
         CURRENT.set(choice);
-        let result = workspace::state_root()
+        let result = config::state_root()
             .ok_or_else(|| io::Error::other("sin carpeta de preferencias"))
             .and_then(|root| save(&root, choice));
         if let Err(err) = result {
@@ -63,7 +63,7 @@ impl Picker {
     }
 
     pub fn restore() {
-        if let Some(root) = workspace::state_root() {
+        if let Some(root) = config::state_root() {
             CURRENT.set(read(&root));
         }
     }

@@ -13,7 +13,7 @@ const click = (x,y) => mouse(0,x,y) + mouse(0,x,y,'m');
 async function check(noColor) {
   const folder = mkdtempSync(join(tmpdir(), 'vv-layout-'));
   const file = join(folder,'demo.txt');
-  const state = join(folder,'state','visualvim-poc','layout.json');
+  const state = join(folder,'state','visualvim','layout.json');
   writeFileSync(file, 'resize_active_document\n');
   let ui;
   try {

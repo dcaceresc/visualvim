@@ -68,7 +68,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-02 | Retirar el perfil independiente y sus lanzadores | Completa |
 | INT-03 | Consolidar UI-30 a UI-33 y los ajustes del IDE | Completa |
 | INT-04 | Trasladar el paquete Rust a la raíz | Completa |
-| INT-05 | Organizar recursos y migrar la configuración sin perder datos | Pendiente |
+| INT-05 | Organizar recursos y migrar la configuración sin perder datos | Completa |
 | INT-06 | Separar aplicación y eventos | Pendiente |
 | INT-07 | Modularizar la interfaz | Pendiente |
 | INT-08 | Modularizar los servicios internos | Pendiente |
@@ -89,19 +89,25 @@ En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas un
 
 Desde la raíz se puede abrir la carpeta actual con `cargo run --release`. Para abrir un archivo concreto, usa `cargo run --release -- README.md`. El [manual](manual.md) incluye los comandos de prueba y diagnóstico.
 
-Los archivos de Cargo y `src/` están en la raíz. El Lua interno se carga desde `assets/nvim/`, las pruebas se ejecutan desde `tests/` y las capturas se generan con `node tools/visual/capture.mjs`. Las paletas siguen en `colors/` hasta INT-05. El estado de usuario conserva su ubicación.
+Los archivos de Cargo y `src/` están en la raíz. El Lua interno se carga desde `assets/nvim/`, las pruebas se ejecutan desde `tests/` y las capturas se generan con `node tools/visual/capture.mjs`.
+
+### INT-05 · Recursos y configuración
+
+Las paletas se encuentran en `assets/colors/` y el editor embebido en `assets/nvim/`. El módulo [config](../src/config/mod.rs) reúne las rutas del estado, la persistencia JSON, los ajustes, las sesiones y las copias de recuperación. Las pantallas de opciones y recuperación se mantienen separadas de la persistencia.
+
+La [migración](../src/config/migration.rs) conserva las claves por proyecto, respeta las opciones de privacidad y da prioridad al destino. El [manual](manual.md#migración-desde-el-prototipo) detalla qué se copia y cuándo. Las pruebas [de sesión](../tests/check_session.mjs) y [de recuperación](../tests/check_recovery.mjs) simulan la actualización en carpetas temporales.
 
 ## Criterios de integración
 
 1. **Consolidar la base funcional.** Registrar UI-30 a UI-33, los ajustes posteriores, las pruebas y las capturas en un cambio separado. Comparar con `main` y revisar los archivos nuevos antes de incluirlos. La rama parte de `7f515b0`, que llega hasta UI-29.
 2. **Trasladar el paquete.** Mover Cargo, `src`, recursos y pruebas conservando el contenido donde sea posible. Actualizar la resolución de rutas, los archivos ignorados, los enlaces del manual y la CI en el mismo cambio. Mantener las pruebas unitarias junto al código Rust.
 3. **Definir el arranque.** Distribuir el Lua embebido junto al ejecutable y resolverlo desde su ubicación. Hoy `CARGO_MANIFEST_DIR` deja una ruta absoluta al equipo que compiló. Probar el paquete fuera del repositorio y desde una carpeta con espacios.
-4. **Extraer módulos por responsabilidad.** Empezar por el proceso Neovim y los eventos de `main.rs`. Continuar con persistencia y .NET en `workspace.rs`, navegación y tareas. Mantener compilación y pruebas verdes tras cada extracción. Separar estos cambios de los movimientos de archivos para facilitar la revisión.
+4. **Extraer módulos por responsabilidad.** Empezar por el proceso Neovim y los eventos de `main.rs`. Continuar con .NET en `workspace.rs`, navegación y tareas. Mantener compilación y pruebas verdes tras cada extracción. Separar estos cambios de los movimientos de archivos para facilitar la revisión.
 5. **Validar y presentar.** Completar [UI-34](../PLAN-UI.md) en Linux y Windows nativos. Adjuntar al PR los resultados de formato, Clippy, pruebas Rust, integración y capturas. Describir la instalación y cómo volver a la versión previa.
 
 ## Compatibilidad que debe quedar probada
 
-- Conservar inicialmente `visualvim-poc` para el estado y el entorno de Neovim embebido. Una migración posterior deberá comprobar preferencias, sesiones y recuperación con datos de ejemplo, sin sobrescribir datos del usuario.
+- Comprobar la migración de `visualvim-poc` a `visualvim` en Linux y Windows con datos de ejemplo, incluido un destino con preferencias existentes.
 - Abrir una carpeta y una solución .NET, guardar, cerrar y recuperar documentos. Verificar compilación, ejecución, depuración, Hot Reload y cierre de procesos.
 - Mantener Salida y Terminal ocultas al inicio y mutuamente excluyentes. Verificar el modo, la rama a la derecha, el clic en Lazygit y las consultas de GitHub.
 - Comprobar el arranque de `visualvim` en ambos sistemas. En un entorno sin plugins personales, el ejecutable Rust debe poder abrir y editar archivos.

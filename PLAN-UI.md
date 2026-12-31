@@ -28,7 +28,7 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 | UI-10 | Selector de temas | [Captura](docs/ui-10.png) |
 | UI-11 | Validación visual en terminal | [Captura](docs/ui-11.png) |
 | UI-12 | Distribución de la referencia | [Distribución](src/layout.rs) |
-| UI-13 | Tema inicial Visual Studio TUI | [Paleta](colors/visualstudio-tui.json) |
+| UI-13 | Tema inicial Visual Studio TUI | [Paleta](assets/colors/visualstudio-tui.json) |
 | UI-14 | Barra superior y acceso a búsqueda | [Barras](src/bars.rs) |
 | UI-15 | Explorador, dependencias y NuGet | [Explorador](src/tree.rs) |
 | UI-16 | Editor y sugerencias | [Prueba de C#](tests/check_completion.mjs) |

@@ -2,6 +2,24 @@
 
 VisualVim usa Rust y Ratatui para la interfaz de terminal y Neovim embebido para la edición.
 
+## Migración desde el prototipo
+
+Al abrir el IDE, VisualVim busca `visualvim-poc` junto a la nueva carpeta de estado `visualvim`. En Linux usa `$XDG_STATE_HOME` o, en su defecto, `~/.local/state`. En Windows usa `%LOCALAPPDATA%`. El diagnóstico `visualvim --doctor` muestra la ruta del destino sin iniciar la migración.
+
+| Datos | Ubicación en la carpeta de estado |
+|---|---|
+| Tema y distribución | `theme` y `layout.json` |
+| Opciones | `settings.json` |
+| Selección de proyecto y perfil | `selections/` |
+| Pestañas, grupos y cursores | `sessions/` |
+| Borradores con cambios pendientes | `recovery/` |
+
+El IDE conserva los originales y copia únicamente los archivos que faltan. Si ambas carpetas contienen el mismo archivo, prevalece la versión de `visualvim`. El editor arranca con la configuración Lua del repositorio y omite los plugins personales. Los registros, cachés y archivos de intercambio del prototipo permanecen en su ubicación anterior.
+
+Las preferencias y sesiones se importan una sola vez. Si desactivaste la restauración o la recuperación, se aplaza la importación correspondiente hasta que la habilites y vuelvas a abrir el IDE. Esto también se aplica a `VISUALVIM_NO_SESSION` y `VISUALVIM_NO_RECOVERY`. Los borradores en uso se vuelven a comprobar en el siguiente inicio. Los marcadores `.migrated-poc-*` evitan recuperar de nuevo una copia ya descartada.
+
+Los borradores contienen texto sin cifrar. Descartar una copia en el IDE deja intacto el respaldo del prototipo.
+
 ## UI-1 · Contraste y foco
 
 El extremo izquierdo de la barra inferior indica el modo de edición o el panel activo. Con F1 puedes
@@ -230,7 +248,7 @@ los colores de sintaxis de Neovim sobre un fondo cálido.
 
 ### Cómo modificar el tema
 
-1. El tema clásico **Visual Studio oscuro** se define en [visualstudio.json](../colors/visualstudio.json). Toma los
+1. El tema clásico **Visual Studio oscuro** se define en [visualstudio.json](../assets/colors/visualstudio.json). Toma los
    colores de editor, sintaxis y controles de los recursos `EditorColors.pkgdef`
    y `Theme.Dark.pkgdef` de Visual Studio Community 2026 y los adapta a la terminal.
    En [src/theme.rs](../src/theme.rs), `Palette` define los colores de
@@ -263,9 +281,9 @@ antes de recibir los estilos compartidos. Con `NO_COLOR=1` puedes guardar
 una preferencia para el siguiente inicio con color. Durante esa sesión
 se conservan los colores predeterminados de la terminal.
 
-La preferencia se guarda en `%LOCALAPPDATA%\visualvim-poc\theme` en Windows
-y en `$XDG_STATE_HOME/visualvim-poc/theme` en Linux. Si no se define
-`XDG_STATE_HOME`, se usa `~/.local/state/visualvim-poc/theme`. Si el archivo
+La preferencia se guarda en `%LOCALAPPDATA%\visualvim\theme` en Windows
+y en `$XDG_STATE_HOME/visualvim/theme` en Linux. Si no se define
+`XDG_STATE_HOME`, se usa `~/.local/state/visualvim/theme`. Si el archivo
 falta o el valor es desconocido, se usa Visual Studio TUI. Las preferencias
 anteriores con valor `dark` mantienen VisualVim oscuro. Si falla la escritura, la
 barra inferior avisa y el tema sigue activo durante la sesión.
@@ -317,7 +335,7 @@ cargo build --release --locked
 ```
 
 Se comprobó el arranque y la salida con Rust GNU x64 y Neovim 0.13.
-Las preferencias se guardan en `%LOCALAPPDATA%\visualvim-poc\selections`.
+Las preferencias se guardan en `%LOCALAPPDATA%\visualvim\selections`.
 El ejecutor usa Job Objects para detener los procesos que inicia. Se probó
 con una API temporal de .NET 10 y NetCoreDbg incluido en EasyDotnet.
 Para indicar la ruta a `netcoredbg.exe` usa `VISUALVIM_NETCOREDBG`.
@@ -349,7 +367,7 @@ desde la ruta de compilación. Vuelve a compilar si mueves el repositorio.
 
 La pestaña activa indica el lenguaje detectado por Neovim, por ejemplo
 `Program.cs [C#]`. Si queda poco espacio, el nombre y las acciones de
-comparar y cerrar tienen prioridad. La [paleta TUI](../colors/visualstudio-tui.json)
+comparar y cerrar tienen prioridad. La [paleta TUI](../assets/colors/visualstudio-tui.json)
 distingue el número de línea actual, las llamadas de C#, los paréntesis
 emparejados y las coincidencias del menú.
 
@@ -492,8 +510,8 @@ resultado de la consulta se conserva durante la sesión para esa configuración.
 Se selecciona la primera aplicación disponible y se prefiere `https` si existe.
 Solo se ofrecen perfiles con `commandName` igual a `Project`. Para BuscaTuHobby
 se espera WebAPI con `https` y `http`. WebUI se muestra como frontend.
-La selección se guarda por solución en `%LOCALAPPDATA%\visualvim-poc\selections`
-en Windows y en `${XDG_STATE_HOME:-~/.local/state}/visualvim-poc/selections/`
+La selección se guarda por solución en `%LOCALAPPDATA%\visualvim\selections`
+en Windows y en `${XDG_STATE_HOME:-~/.local/state}/visualvim/selections/`
 en Linux. Incluye la ruta del proyecto, el nombre del perfil y la configuración.
 No se guardan las variables
 del perfil. Si desaparece el proyecto o el perfil, se elige uno disponible.
@@ -688,8 +706,8 @@ separadores. La vista compacta conserva las preferencias guardadas.
 Usa **Ver → Restablecer distribución** para volver a los dos valores
 iniciales. El ajuste se comparte entre proyectos del mismo usuario.
 VisualVim guarda las proporciones en `layout.json` junto a la preferencia
-del tema, en `%LOCALAPPDATA%\visualvim-poc` en Windows y
-`$XDG_STATE_HOME/visualvim-poc` (por defecto `~/.local/state/visualvim-poc`)
+del tema, en `%LOCALAPPDATA%\visualvim` en Windows y
+`$XDG_STATE_HOME/visualvim` (por defecto `~/.local/state/visualvim`)
 en Linux. Si no se puede guardar, el cambio se aplica durante la sesión
 y se muestra un aviso.
 
@@ -786,9 +804,9 @@ sin nombre. Usar `:qa!` descarta los cambios pendientes. El cierre forzado
 del proceso puede impedir que se actualice la sesión. Las terminales, las
 tareas y el depurador se inician de nuevo solo cuando los solicitas.
 
-Los registros JSON están en `%LOCALAPPDATA%\visualvim-poc\sessions` en
-Windows y en `$XDG_STATE_HOME/visualvim-poc/sessions` en Linux (por defecto
-`~/.local/state/visualvim-poc/sessions`). Define `VISUALVIM_NO_SESSION=1`
+Los registros JSON están en `%LOCALAPPDATA%\visualvim\sessions` en
+Windows y en `$XDG_STATE_HOME/visualvim/sessions` en Linux (por defecto
+`~/.local/state/visualvim/sessions`). Define `VISUALVIM_NO_SESSION=1`
 para abrir una sesión independiente sin leer ni reemplazar la anterior.
 El tema, las proporciones y el acoplamiento mantienen sus preferencias
 globales.
@@ -821,9 +839,9 @@ cambios de las pestañas abiertas, incluidas las recuperadas. Los cambios
 posteriores a la última copia pueden perderse en una interrupción.
 
 Las copias contienen **texto sin cifrar** en el perfil del usuario, bajo
-`%LOCALAPPDATA%\visualvim-poc\recovery` en Windows o
-`$XDG_STATE_HOME/visualvim-poc/recovery` en Linux (por defecto
-`~/.local/state/visualvim-poc/recovery`). Define `VISUALVIM_NO_RECOVERY=1`
+`%LOCALAPPDATA%\visualvim\recovery` en Windows o
+`$XDG_STATE_HOME/visualvim/recovery` en Linux (por defecto
+`~/.local/state/visualvim/recovery`). Define `VISUALVIM_NO_RECOVERY=1`
 antes de iniciar para desactivar la creación y lectura de estas copias.
 Las copias anteriores se conservan. Esta opción es independiente de
 `VISUALVIM_NO_SESSION` y del mecanismo de intercambio de Neovim.
@@ -852,8 +870,8 @@ Tab para navegar entre las categorías sin la columna lateral.
 | Esc | Cancelar, incluso después de pulsar F5 |
 
 Las opciones son globales. Se guardan en `settings.json` bajo
-`%LOCALAPPDATA%\visualvim-poc` en Windows y `$XDG_STATE_HOME/visualvim-poc`
-en Linux (por defecto `~/.local/state/visualvim-poc`). El tema comparte el
+`%LOCALAPPDATA%\visualvim` en Windows y `$XDG_STATE_HOME/visualvim`
+en Linux (por defecto `~/.local/state/visualvim`). El tema comparte el
 archivo de preferencias del selector **Alt+T**. El tema predeterminado
 sigue siendo **Visual Studio TUI**.
 
@@ -1160,7 +1178,7 @@ petición antes de cerrar la API de prueba.
 Rust recibe los eventos `ext_linegrid` por MessagePack-RPC, aplica los cambios
 y dibuja al recibir `flush`. Neovim controla los buffers y el autocompletado.
 La interfaz reserva una fila inferior para la barra de estado. El editor embebido usa
-`NVIM_APPNAME=visualvim-poc` y funciona sin plugins personales.
+`NVIM_APPNAME=visualvim` y funciona sin plugins personales.
 
 Falta validar sesiones largas, pegados grandes y distintas terminales. La
 integración directa de Angular sigue pendiente.

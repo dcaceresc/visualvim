@@ -35,7 +35,7 @@ def test(folder, embedded):
     cmd = [ROOT / "target/release/visualvim"] if embedded else [
         "nvim", "-i", "NONE", "-u", ROOT / "assets/nvim/init.lua"
     ]
-    env = dict(os.environ, TERM="xterm-256color", NVIM_APPNAME="visualvim-poc",
+    env = dict(os.environ, TERM="xterm-256color", NVIM_APPNAME="visualvim",
                XDG_STATE_HOME=str(folder), XDG_DATA_HOME=str(folder),
                XDG_CACHE_HOME=str(folder), XDG_CONFIG_HOME=str(folder))
     start = time.perf_counter()

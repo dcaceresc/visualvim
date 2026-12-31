@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openEditor} from './test_terminal.mjs';
@@ -8,10 +8,14 @@ const esc = '\x1b', right = esc+'[C', toggle = esc+',';
 async function check(width,height,noColor) {
   const dir = mkdtempSync(join(tmpdir(),'vv-settings-'));
   const src = join(dir,'options.txt');
-  const state = join(dir,'state','visualvim-poc');
+  const state = join(dir,'state','visualvim');
   const file = join(state,'settings.json');
   const read = () => JSON.parse(readFileSync(file,'utf8'));
   const start = () => openEditor(dir,src,{width,height,noColor});
+  // The old standalone profile may still have user plugins installed.
+  const plugin = join(dir,'config','visualvim','plugin');
+  mkdirSync(plugin,{recursive:true});
+  writeFileSync(join(plugin,'legacy.lua'),"vim.g.legacy_profile_loaded = true");
   writeFileSync(src,'original_text\n');
   let ui;
   const lines = () => Array.from({length:height},(_,y)=>ui.row(y));
@@ -30,6 +34,10 @@ async function check(width,height,noColor) {
   try {
     ui=start();
     await ui.expect('original_text',5000);
+    ui.send(":call writefile([$NVIM_APPNAME, string(exists('g:legacy_profile_loaded'))], 'profile.txt')\r");
+    const profile = join(dir,'profile.txt');
+    await ui.wait('perfil aislado',()=>existsSync(profile) && readFileSync(profile,'utf8').trim().length>0,4000);
+    assert.deepEqual(readFileSync(profile,'utf8').trim().split(/\r?\n/),['visualvim','0']);
     if (width>=100) {
       click('Editar');
       await ui.expect('Opciones…',4000);

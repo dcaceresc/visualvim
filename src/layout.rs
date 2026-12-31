@@ -1,6 +1,6 @@
 //! Shared panel geometry and preferences, in terminal cells.
 mod dock;
-use crate::{ui, workspace};
+use crate::{config, ui};
 use crossterm::event::{Event, KeyCode, KeyEventKind, MouseButton::Left, MouseEventKind as Mouse};
 pub use dock::Action;
 use ratatui::{Frame, layout::Rect, style::Modifier};
@@ -90,8 +90,8 @@ pub struct Panels {
 
 impl Panels {
     pub fn load() -> Self {
-        let path = workspace::state_root().map(|p| p.join("layout.json"));
-        let data = workspace::read_state(path.as_deref());
+        let path = config::state_root().map(|p| p.join("layout.json"));
+        let data = config::read_state(path.as_deref());
         Self {
             ratios: Ratios::read(&data),
             dock: dock::Dock::read(&data),
@@ -119,7 +119,7 @@ impl Panels {
             .path
             .as_deref()
             .ok_or_else(|| io::Error::other("sin carpeta de preferencias"))
-            .and_then(|path| workspace::save(path, &data));
+            .and_then(|path| config::save(path, &data));
         if let Err(e) = result {
             *warning = Some(format!("Distribución aplicada solo en esta sesión · {e}"));
         }

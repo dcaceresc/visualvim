@@ -23,8 +23,8 @@ const api = join(root, 'Mi API');
 const solution = join(root, 'Demo.slnx');
 const project = join(api, 'Backend.csproj');
 const file = join(api, 'beta file.txt');
-const state = join(folder, 'state', 'visualvim-poc', 'selections');
-const themeFile = join(folder, 'state', 'visualvim-poc', 'theme');
+const state = join(folder, 'state', 'visualvim', 'selections');
+const themeFile = join(folder, 'state', 'visualvim', 'theme');
 const themeKey = '\x1bt';
 async function checkTheme({ send, wait }, label, background, color) {
   const path = join(root, label);

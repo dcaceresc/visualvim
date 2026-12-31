@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openEditor} from './test_terminal.mjs';
@@ -10,7 +10,7 @@ async function check(width,height,noColor) {
   const a = join(dir,'a.txt'), b = join(dir,'b.txt');
   writeFileSync(a,'alpha\nsecond\nthird\n');
   writeFileSync(b,'bravo\n');
-  const state = join(dir,'state','visualvim-poc','sessions');
+  const state = join(dir,'state','visualvim','sessions');
   const y = width >= 100 ? 2 : 1;
   let ui;
   try {
@@ -52,6 +52,10 @@ async function check(width,height,noColor) {
     assert.equal(data.tabs[0][2],true);
     assert.equal(data.views.layout[0],'row');
     if (width >= 100) assert.equal(data.tree,false);
+    // Start the upgrade with a valid session in the old state directory.
+    const legacy = join(dir,'state','visualvim-poc');
+    mkdirSync(legacy);
+    renameSync(state, join(legacy,'sessions'));
     writeFileSync(a,'new_alpha\nsecond\nthird\n');
     ui = openEditor(dir,dir,{width,height,noColor});
     await ui.wait('dos vistas restauradas',()=>ui.row(y+1).includes('> Grupo 2') &&

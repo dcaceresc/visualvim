@@ -68,7 +68,7 @@ Terminal de Windows o Linux
 | Aspecto | Windows | Linux |
 |---|---|---|
 | Intérprete integrado | `pwsh`, después Windows PowerShell | Ruta absoluta válida de `$SHELL`, después `/bin/sh` |
-| Estado de usuario | `%LOCALAPPDATA%\visualvim-poc` | `$XDG_STATE_HOME/visualvim-poc` o `~/.local/state/visualvim-poc` |
+| Estado de usuario | `%LOCALAPPDATA%\visualvim` | `$XDG_STATE_HOME/visualvim` o `~/.local/state/visualvim` |
 | Control de procesos | Job Objects | Grupos de procesos y señales |
 | Evidencia disponible | Pruebas locales del prototipo y de la interfaz | Compilación cruzada de comprobación y Clippy desde Windows. Ejecución nativa pendiente. |
 

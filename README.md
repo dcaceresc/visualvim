@@ -18,6 +18,8 @@ Sustituye el punto por la ruta a una carpeta, solución, proyecto o archivo. Par
 
 El ejecutable queda en `target/release/visualvim` en Linux y en `target\release\visualvim.exe` en Windows. Por ahora carga los recursos Lua desde el repositorio. Si mueves la carpeta, vuelve a compilar.
 
+En el primer inicio, el IDE [importa las preferencias, sesiones y borradores del prototipo](docs/manual.md#migración-desde-el-prototipo). Conserva `visualvim-poc` y respeta los archivos existentes en `visualvim`.
+
 ## Uso
 
 | Atajo | Acción |

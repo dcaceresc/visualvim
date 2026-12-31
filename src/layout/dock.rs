@@ -140,7 +140,7 @@ impl Panels {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::workspace;
+    use crate::config;
 
     #[test]
     fn zoom_preserves_hidden_panels_and_saved_layout() {
@@ -156,7 +156,7 @@ mod tests {
         for action in [Action::TreeSide, Action::PinTree, Action::PinBottom] {
             panels.apply(action, &mut tree, &mut tasks, &mut warning);
         }
-        let data = workspace::read_state(Some(&path));
+        let data = config::read_state(Some(&path));
         let saved = Dock::read(&data);
         assert!(saved.tree_right && saved.auto_bottom && saved.auto_tree);
         tree.focus = true;
@@ -165,7 +165,7 @@ mod tests {
             panels.apply(Action::Zoom, &mut tree, &mut tasks, &mut warning);
             let sizes = panels.view((140, 40), &tree, &tasks);
             assert_eq!((sizes.tree, sizes.bottom), (0, 0));
-            assert_eq!(workspace::read_state(Some(&path)), data);
+            assert_eq!(config::read_state(Some(&path)), data);
         }
         assert!(!panels.dock.zoom);
         panels.apply(Action::Reset, &mut tree, &mut tasks, &mut warning);

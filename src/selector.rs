@@ -1,4 +1,9 @@
-use crate::{Message, ui, workspace::*};
+use crate::{
+    Message,
+    config::{read_state, save, state_path},
+    ui,
+    workspace::*,
+};
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, MouseButton, MouseEventKind as Mouse};
 use ratatui::{
     Frame,

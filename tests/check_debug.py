@@ -48,7 +48,7 @@ File.WriteAllText("pid.txt", Environment.ProcessId.ToString());
 app.Run();
 ''')
     # Keep the gutter click on line 3 whether Roslyn reports symbols or not.
-    state = folder / "state/visualvim-poc"
+    state = folder / "state/visualvim"
     state.mkdir(parents=True)
     (state / "settings.json").write_text(json.dumps({"navigation": False}))
     with editor(folder, src) as fd, ThreadPoolExecutor(1) as pool:

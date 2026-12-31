@@ -1,5 +1,6 @@
 mod bars;
 mod codemap;
+mod config;
 mod dap;
 mod files;
 mod github;
@@ -22,9 +23,10 @@ mod theme;
 mod tools;
 mod tree;
 mod ui;
+mod workspace;
+
 use tasks::{Effect, Tasks};
 use ui::Focus;
-mod workspace;
 use workspace::{Catalog, Kind, Workspace};
 
 use crossterm::{
@@ -67,12 +69,13 @@ fn start(ws: &Workspace, prefs: &serde_json_lenient::Value) -> io::Result<Child>
     }
     cmd.args([
         "--embed",
+        "--clean",
         "-i",
         "NONE",
         "-u",
         concat!(env!("CARGO_MANIFEST_DIR"), "/assets/nvim/init.lua"),
     ])
-    .env("NVIM_APPNAME", "visualvim-poc")
+    .env("NVIM_APPNAME", config::APP_NAME)
     .env("VISUALVIM_UI", "1")
     .env("VISUALVIM_OPTIONS", prefs.to_string())
     .env("VISUALVIM_COLORS", theme::editor_config())
@@ -160,8 +163,8 @@ fn run(
     let mut options = settings::Dialog::default();
     let mut codemap = codemap::CodeMap::default();
     let mut symbols = symbols::Symbols::default();
-    let session_path = workspace::session_path(&ws.root);
-    let session = workspace::read_session(
+    let session_path = config::session_path(&ws.root);
+    let session = config::read_session(
         session_path.as_deref().filter(|_| prefs["session"] == true),
         &ws.root,
     );
@@ -601,7 +604,7 @@ fn run(
                 Message::Rpc(msg) if msg[1].as_str() == Some("vv_backup") => {
                     let data = &msg[2][0];
                     if let Some(id) = data[0].as_u64() {
-                        if let Err(err) = recovery.update(id, data[1].as_str()) {
+                        if let Err(err) = recovery.store.update(id, data[1].as_str()) {
                             send(
                                 None,
                                 "nvim_exec_lua",
@@ -645,7 +648,7 @@ fn run(
                         && let Ok(views) =
                             serde_json_lenient::from_str::<serde_json_lenient::Value>(raw)
                     {
-                        workspace::save(
+                        config::save(
                             path,
                             &serde_json_lenient::json!({
                                 "version": 1, "root": shell_root, "tabs": nav.session_tabs(&shell_root),
@@ -688,7 +691,7 @@ fn run(
                 }
                 Message::End(reason) => {
                     return if child.wait()?.success() {
-                        recovery.clean().map(|_| next_workspace)
+                        recovery.store.clean().map(|_| next_workspace)
                     } else {
                         Err(io::Error::other(format!(
                             "Neovim terminó con error: {reason}"
@@ -934,6 +937,9 @@ fn main() -> io::Result<()> {
         return tools::doctor();
     }
     let mut ws = Workspace::discover(std::path::Path::new(&path))?;
+    if let Err(error) = config::migrate() {
+        eprintln!("No se pudo completar la migración de preferencias · {error}");
+    }
     theme::Picker::restore();
     let input = keyboard()?;
     let mut terminal = ratatui::init();
@@ -952,7 +958,7 @@ fn main() -> io::Result<()> {
             )
         )?;
         loop {
-            let prefs = settings::load();
+            let prefs = config::preferences::load();
             let mut child = start(&ws, &prefs)?;
             let result = run(&input, ws, prefs, &mut child, &mut terminal);
             if child.try_wait()?.is_none() {
