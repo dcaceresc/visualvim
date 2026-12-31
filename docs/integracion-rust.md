@@ -49,7 +49,9 @@ visualvim/
 │   ├── dotnet/              Ejecución y depuración multiplataforma
 │   ├── linux/               PTY nativa y utilidades Python para .NET
 │   └── support/             Control compartido de terminal en Node.js
+├── tools/package.mjs        Paquete nativo y suma SHA-256
 ├── tools/visual/            Generador de capturas
+├── INSTALL.md               Instalación y actualización
 ├── docs/                    Manual, planes, decisiones y capturas
 └── .github/workflows/ci.yml
 ```
@@ -82,7 +84,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-08 | Modularizar los servicios internos | Completa |
 | INT-09 | Organizar pruebas y utilidades | Completa |
 | INT-10 | Actualizar la integración continua | Completa |
-| INT-11 | Preparar distribución e instalación | Pendiente |
+| INT-11 | Preparar distribución e instalación | Completa |
 | INT-12 | Publicar el manual y las guías del proyecto | Pendiente |
 | INT-13 | Completar UI-34 en Linux y Windows nativos | Pendiente |
 | INT-14 | Preparar el PR hacia `main` | Pendiente |
@@ -158,11 +160,17 @@ El [generador de capturas](../tools/visual/capture.mjs) y las pruebas de Node.js
 
 Cada paso de integración llama a [tests/run.mjs](../tests/run.mjs) con un grupo. El ejecutor selecciona los casos de la plataforma y muestra el comando de cada prueba. Linux añade el grupo de Python. Las comprobaciones opcionales con Roslyn y Lazygit reales siguen disponibles en la [guía de pruebas](../tests/README.md).
 
+### INT-11 · Distribución e instalación
+
+[El empaquetador](../tools/package.mjs) genera el archivo nativo y la suma SHA-256 en `target/dist/`. La [guía de instalación](../INSTALL.md) acompaña al ejecutable y a `assets/nvim/`. Las paletas y una copia autónoma de los recursos quedan dentro del binario. [La resolución de recursos](../src/core/nvim/resources.rs) parte de la ubicación del ejecutable y permite instalarlo con Cargo.
+
+[La prueba de instalación](../tests/integrations/check_package.mjs) forma parte del grupo de integraciones de CI. Comprueba el paquete y el ejecutable autónomo en directorios temporales separados del repositorio. La ejecución nativa en Windows queda para INT-13.
+
 ## Criterios de integración
 
 1. **Consolidar la base funcional.** Registrar UI-30 a UI-33, los ajustes posteriores, las pruebas y las capturas en un cambio separado. Comparar con `main` y revisar los archivos nuevos antes de incluirlos. La rama parte de `7f515b0`, que llega hasta UI-29.
 2. **Trasladar el paquete.** Mover Cargo, `src`, recursos y pruebas conservando el contenido donde sea posible. Actualizar la resolución de rutas, los archivos ignorados, los enlaces del manual y la CI en el mismo cambio. Mantener las pruebas unitarias junto al código Rust.
-3. **Definir el arranque.** Distribuir el Lua embebido junto al ejecutable y resolverlo desde su ubicación. Hoy `CARGO_MANIFEST_DIR` deja una ruta absoluta al equipo que compiló. Probar el paquete fuera del repositorio y desde una carpeta con espacios.
+3. **Definir el arranque.** Distribuir el Lua embebido junto al ejecutable y resolverlo desde su ubicación. Probar el paquete fuera del repositorio y desde una carpeta con espacios.
 4. **Extraer módulos por responsabilidad.** Empezar por el proceso Neovim y los eventos de `main.rs`. Continuar con .NET en `workspace.rs`, navegación y tareas. Mantener compilación y pruebas verdes tras cada extracción. Separar estos cambios de los movimientos de archivos para facilitar la revisión.
 5. **Validar y presentar.** Completar [UI-34](../PLAN-UI.md) en Linux y Windows nativos. Adjuntar al PR los resultados de formato, Clippy, pruebas Rust, integración y capturas. Describir la instalación y cómo volver a la versión previa.
 

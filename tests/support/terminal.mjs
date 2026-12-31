@@ -6,15 +6,15 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export const root = join(import.meta.dirname, '..', '..');
-const exe = join(
+export const exe = join(
   root,
   'target',
   'release',
   process.platform === 'win32' ? 'visualvim.exe' : 'visualvim',
 );
 
-export function openEditor(folder, src, { width = 145, height = 45, noColor = process.env.NO_COLOR, onOutput } = {}) {
-  accessSync(exe);
+export function openEditor(folder, src, { width = 145, height = 45, noColor = process.env.NO_COLOR, executable = exe, onOutput } = {}) {
+  accessSync(executable);
   // Keep the headless host processing PTY events while waiting for keystrokes.
   const input = join(folder, 'keys.txt');
   mkdirSync(join(folder, 'state'), { recursive: true });
@@ -53,7 +53,7 @@ end
       env: {
         ...process.env,
         VV_BRIDGE: bridge,
-        VV_EXE: exe,
+        VV_EXE: executable,
         VV_SRC: src,
         VV_WIDTH: String(width),
         VV_HEIGHT: String(height),

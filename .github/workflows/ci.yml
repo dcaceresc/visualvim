@@ -52,7 +52,7 @@ jobs:
       - name: Diagnóstico de la compilación y herramientas
         shell: pwsh
         run: |
-          $tools = @('git', 'nvim', 'rg', 'node', 'dotnet', 'netcoredbg')
+          $tools = @('git', 'nvim', 'rg', 'node', 'dotnet', 'netcoredbg', 'tar')
           if ($IsLinux) { $tools += 'python3' }
           foreach ($tool in $tools) {
             $exe = Get-Command $tool -CommandType Application -ErrorAction Stop | Select-Object -First 1
@@ -66,7 +66,7 @@ jobs:
         run: node tests/run.mjs workspace
       - name: Interfaz, foco y distribución
         run: node tests/run.mjs ui
-      - name: Terminal, Lazygit y GitHub
+      - name: Terminal, Lazygit, GitHub y distribución
         run: node tests/run.mjs integrations
       - name: Ejecución, depuración y Hot Reload
         run: node tests/run.mjs dotnet

@@ -18,7 +18,7 @@ Para revisar solo algunas áreas, ejecuta `node tests/run.mjs editor ui`. Para r
 | [editor](editor/) | Edición, pestañas, grupos, autocompletado, símbolos y mapa |
 | [workspace](workspace/) | Archivos, búsqueda, preferencias, sesiones y recuperación |
 | [ui](ui/) | Temas, foco, tamaños de terminal y distribución |
-| [integrations](integrations/) | Terminal, Lazygit y consultas con GitHub CLI simulado |
+| [integrations](integrations/) | Terminal, Lazygit, GitHub CLI simulado y paquete portátil |
 | [dotnet](dotnet/) | Compilación, ejecución, Hot Reload y depuración |
 | [linux](linux/) | PTY nativa, mediciones, selector, navegación, ejecución y depuración con inicio y conexión por PID |
 
@@ -26,7 +26,9 @@ Para revisar solo algunas áreas, ejecuta `node tests/run.mjs editor ui`. Para r
 
 Se usan Node.js 22 o posterior, Neovim, Git y ripgrep. Los casos de .NET requieren SDK y ASP.NET Core 10, NetCoreDbg, puertos locales y permiso para depurar procesos propios. En Linux también se necesita Python 3. El [manual](../docs/manual.md#verificación) describe la cobertura y las herramientas del entorno de CI.
 
-En Linux se ejecutan 23 casos. En Windows se ejecutan 15. Los seis casos de Python y los de Archivo y GitHub con herramientas simuladas son exclusivos de Linux. El caso de depuración de Python se ejecuta dos veces para cubrir el inicio de una API y la conexión a una API existente.
+En Linux se ejecutan 24 casos. En Windows se ejecutan 16. Los seis casos de Python y los de Archivo y GitHub con herramientas simuladas son exclusivos de Linux. El caso de depuración de Python se ejecuta dos veces para cubrir el inicio de una API y la conexión a una API existente.
+
+La [prueba de distribución](integrations/check_package.mjs) necesita `tar`. Empaqueta el binario Release, valida la suma, extrae en una ruta temporal con espacios y acentos y comprueba edición, guardado y detección de recursos incompletos. También prueba el ejecutable aislado frente a un proyecto con su propio `assets/nvim/`.
 
 ## Comprobaciones opcionales
 

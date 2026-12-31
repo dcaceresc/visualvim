@@ -14,7 +14,7 @@ Al abrir el IDE, VisualVim busca `visualvim-poc` junto a la nueva carpeta de est
 | Pestañas, grupos y cursores | `sessions/` |
 | Borradores con cambios pendientes | `recovery/` |
 
-El IDE conserva los originales y copia únicamente los archivos que faltan. Si ambas carpetas contienen el mismo archivo, prevalece la versión de `visualvim`. El editor arranca con la configuración Lua del repositorio y omite los plugins personales. Los registros, cachés y archivos de intercambio del prototipo permanecen en su ubicación anterior.
+El IDE conserva los originales y copia únicamente los archivos que faltan. Si ambas carpetas contienen el mismo archivo, prevalece la versión de `visualvim`. El editor arranca con la configuración Lua de VisualVim y omite los plugins personales. Los registros, cachés y archivos de intercambio del prototipo permanecen en su ubicación anterior.
 
 Las preferencias y sesiones se importan una sola vez. Si desactivaste la restauración o la recuperación, se aplaza la importación correspondiente hasta que la habilites y vuelvas a abrir el IDE. Esto también se aplica a `VISUALVIM_NO_SESSION` y `VISUALVIM_NO_RECOVERY`. Los borradores en uso se vuelven a comprobar en el siguiente inicio. Los marcadores `.migrated-poc-*` evitan recuperar de nuevo una copia ya descartada.
 
@@ -323,6 +323,14 @@ Linux se verificaron el código y los objetivos de prueba con `cargo check`
 y Clippy para `x86_64-unknown-linux-gnu`. La ejecución nativa en Linux
 queda pendiente. El flujo de integración incluye la prueba en Ubuntu y Windows.
 
+## Instalar y distribuir
+
+La [guía de instalación](../INSTALL.md) explica cómo verificar la suma SHA-256, instalar sin privilegios de administrador y volver a la versión anterior. El IDE necesita Neovim en el PATH. Las preferencias se guardan fuera de la instalación.
+
+Para preparar un paquete nativo desde la raíz del repositorio, ejecuta `node tools/package.mjs` con Rust estable, Node.js 22 o posterior y `tar`. El comando compila en Release con `Cargo.lock` y genera en `target/dist/` un archivo `.tar.gz` en Linux o `.zip` en Windows, más su archivo `.sha256`. Ejecuta el comando en cada sistema de destino. No se incluyen Neovim ni las herramientas opcionales.
+
+El paquete lleva `assets/nvim/` junto al ejecutable. VisualVim resuelve la ruta real del binario, incluso al abrirlo mediante un enlace simbólico. Si encuentra ese directorio, comprueba que los archivos requeridos coincidan con la versión integrada. Si no existe, como ocurre con `cargo install --locked --path .`, crea una carpeta temporal con el Lua y la sintaxis de C# al iniciar Neovim. La elimina al cerrar normalmente. Las paletas están compiladas dentro del binario.
+
 ## Probar en Windows
 
 Desde la raíz del repositorio, con Rust estable y Neovim 0.12 o posterior
@@ -351,8 +359,7 @@ cargo build --release --locked
 
 El argumento puede ser una carpeta, una solución, un proyecto o un archivo existente. Sin argumento se
 usa el directorio actual. Para probar desde Herdr, ejecuta el binario en un
-panel como cualquier aplicación de terminal. El binario lee `assets/nvim/init.lua` y `assets/nvim/navigation.lua`
-desde la ruta de compilación. Vuelve a compilar si mueves el repositorio.
+panel como cualquier aplicación de terminal. Puedes mover el paquete completo o usar el binario autónomo sin conservar el repositorio.
 
 - Usa `i` para escribir, `Esc` para volver al modo normal y `v` para seleccionar.
 - Abre otro archivo con `:edit ruta` y cambia de buffer con `:bnext`.
@@ -393,7 +400,7 @@ completado de palabras de Neovim cuando no hay servidor.
 
 Desde la raíz del repositorio, ejecuta `.\target\release\visualvim.exe --doctor`
 en Windows o `./target/release/visualvim --doctor` en Linux. Muestra
-las rutas detectadas y el directorio de preferencias sin abrir el editor,
+las rutas detectadas, el origen de los recursos y el directorio de preferencias sin abrir el editor,
 ejecutar las herramientas ni instalar paquetes. Solo Neovim es obligatorio
 para abrir el editor. Este diagnóstico no valida las versiones.
 

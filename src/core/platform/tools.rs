@@ -112,6 +112,10 @@ pub fn doctor() -> io::Result<()> {
     } else {
         println!("Preferencias  Directorio no disponible");
     }
+    match crate::core::nvim::resources::bundled()? {
+        Some(path) => println!("Recursos  {}", path.display()),
+        None => println!("Recursos  Integrados en el ejecutable"),
+    }
     resolve("nvim").map(|_| ())
 }
 

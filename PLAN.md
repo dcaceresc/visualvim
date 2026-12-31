@@ -146,7 +146,8 @@ los comandos de ambos sistemas junto con el resultado de las pruebas.
 
 - [ ] Generar artefactos locales en Release mediante `dotnet publish`. Verificar que el frontend compilado está incluido y que la salida arranca con una configuración de prueba. El despliegue remoto queda como decisión independiente por destino.
 - [ ] Extraer las acciones comunes comprobadas con .NET y Angular. Validar la extensión con un tercer stack, por ejemplo Rust con Cargo. Conservar edición básica para carpetas sin configuración.
-- [ ] Probar instalación en Linux sin depender de la ruta de compilación del prototipo. Evaluar después Windows y las diferencias de terminal y control de procesos.
+- [x] Probar la [instalación en Linux](INSTALL.md) fuera del repositorio, con recursos portátiles y binario autónomo.
+- [ ] Validar el paquete en Windows nativo y las diferencias de terminal y control de procesos en INT-13.
 
 ## Controles propuestos
 

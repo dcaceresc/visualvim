@@ -21,8 +21,12 @@ fn main() -> io::Result<()> {
     let path = args.next().unwrap_or_else(|| ".".into());
     if args.next().is_some() {
         return Err(io::Error::other(
-            "Uso: visualvim [--doctor | carpeta, solución, proyecto o archivo]",
+            "Uso: visualvim [--doctor | --version | carpeta, solución, proyecto o archivo]",
         ));
+    }
+    if path == "--version" {
+        println!("visualvim {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
     }
     if path == "--doctor" {
         return tools::doctor();

@@ -1,5 +1,6 @@
 //! Process and MessagePack transport for one embedded editor.
 pub mod redraw;
+pub mod resources;
 use crate::{
     config,
     core::platform::tools,
@@ -16,6 +17,8 @@ use std::{
 pub struct Nvim {
     child: Child,
     writer: ChildStdin,
+    // Keep standalone resources alive until the editor has exited.
+    _runtime: resources::Runtime,
 }
 
 impl Nvim {
@@ -31,20 +34,15 @@ impl Nvim {
         } else {
             cmd.env_remove("VISUALVIM_ROSLYN");
         }
-        cmd.args([
-            "--embed",
-            "--clean",
-            "-i",
-            "NONE",
-            "-u",
-            concat!(env!("CARGO_MANIFEST_DIR"), "/assets/nvim/init.lua"),
-        ])
-        .env("NVIM_APPNAME", config::APP_NAME)
-        .env("VISUALVIM_UI", "1")
-        .env("VISUALVIM_OPTIONS", prefs.to_string())
-        .env("VISUALVIM_COLORS", colors)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped());
+        let runtime = resources::Runtime::prepare()?;
+        cmd.args(["--embed", "--clean", "-i", "NONE", "-u"])
+            .arg(runtime.init())
+            .env("NVIM_APPNAME", config::APP_NAME)
+            .env("VISUALVIM_UI", "1")
+            .env("VISUALVIM_OPTIONS", prefs.to_string())
+            .env("VISUALVIM_COLORS", colors)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped());
         cmd.current_dir(&ws.root);
         if let Some(path) = &ws.file {
             cmd.arg("--").arg(path);
@@ -69,7 +67,11 @@ impl Nvim {
             }
         });
 
-        Ok(Self { child, writer })
+        Ok(Self {
+            child,
+            writer,
+            _runtime: runtime,
+        })
     }
 
     pub fn send(&mut self, id: Option<u64>, method: &str, params: Vec<Value>) -> io::Result<()> {
