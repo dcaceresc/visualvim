@@ -1,8 +1,8 @@
 mod documents;
 mod palette;
 use crate::{
-    Message,
     bars::Hit as Control,
+    event::Message,
     search::{self, Hit, Query, Results},
     tasks::{Effect, Tasks},
     tree::Tree,

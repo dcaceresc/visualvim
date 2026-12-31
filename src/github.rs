@@ -1,5 +1,5 @@
 //! Read-only GitHub browser. Only an explicit user action starts gh.
-use crate::{Message, tools, ui};
+use crate::{event::Message, tools, ui};
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, MouseButton, MouseEventKind as Mouse};
 use ratatui::{
     Frame,

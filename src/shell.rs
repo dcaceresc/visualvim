@@ -1,6 +1,6 @@
 //! A separate, configuration-free Neovim owns the shell PTY and emulates ANSI.
 mod lazygit;
-use crate::{Message, grid::Grid, input, platform::Group, tools, ui};
+use crate::{event::Message, event::input, grid::Grid, platform::Group, tools, ui};
 use crossterm::event::{Event, KeyCode, KeyEventKind, MouseEventKind};
 pub use lazygit::Lazygit;
 use ratatui::{

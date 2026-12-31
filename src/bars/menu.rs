@@ -2,8 +2,8 @@ use super::{Bars, Hit};
 use crate::files::Action as File;
 use crate::github::View;
 use crate::{
+    event::pointer::Outcome,
     layout::{Action, Panels},
-    pointer::Outcome,
     tasks::Tasks,
     ui,
 };

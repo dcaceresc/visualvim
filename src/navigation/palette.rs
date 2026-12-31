@@ -1,7 +1,7 @@
 // Local search results use the same modal, selection and pointer revisions as rg.
 use super::{Control, Key, Navigation, Search, ui};
 use crate::{
-    bars::Menu, layout::Panels, pointer::Outcome, selector::Selector, symbols::Symbols,
+    bars::Menu, event::pointer::Outcome, layout::Panels, selector::Selector, symbols::Symbols,
     tasks::Tasks,
 };
 use crossterm::event::{Event, KeyEventKind};

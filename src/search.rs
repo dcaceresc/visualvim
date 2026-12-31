@@ -1,4 +1,4 @@
-use crate::Message;
+use crate::event::Message;
 use serde_json_lenient::Value;
 use std::{
     io::{self, BufRead, BufReader, Read},

@@ -1,6 +1,6 @@
 use crate::{
-    Message,
     config::{read_state, save, state_path},
+    event::Message,
     ui,
     workspace::*,
 };

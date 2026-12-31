@@ -1,5 +1,5 @@
 use crate::{
-    Message,
+    event::Message,
     ui::{self, Focus},
     workspace::name,
 };

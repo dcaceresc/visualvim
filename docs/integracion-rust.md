@@ -69,7 +69,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-03 | Consolidar UI-30 a UI-33 y los ajustes del IDE | Completa |
 | INT-04 | Trasladar el paquete Rust a la raíz | Completa |
 | INT-05 | Organizar recursos y migrar la configuración sin perder datos | Completa |
-| INT-06 | Separar aplicación y eventos | Pendiente |
+| INT-06 | Separar aplicación y eventos | Completa |
 | INT-07 | Modularizar la interfaz | Pendiente |
 | INT-08 | Modularizar los servicios internos | Pendiente |
 | INT-09 | Organizar pruebas y utilidades | Pendiente |
@@ -96,6 +96,14 @@ Los archivos de Cargo y `src/` están en la raíz. El Lua interno se carga desde
 Las paletas se encuentran en `assets/colors/` y el editor embebido en `assets/nvim/`. El módulo [config](../src/config/mod.rs) reúne las rutas del estado, la persistencia JSON, los ajustes, las sesiones y las copias de recuperación. Las pantallas de opciones y recuperación se mantienen separadas de la persistencia.
 
 La [migración](../src/config/migration.rs) conserva las claves por proyecto, respeta las opciones de privacidad y da prioridad al destino. El [manual](manual.md#migración-desde-el-prototipo) detalla qué se copia y cuándo. Las pruebas [de sesión](../tests/check_session.mjs) y [de recuperación](../tests/check_recovery.mjs) simulan la actualización en carpetas temporales.
+
+### INT-06 · Aplicación y eventos
+
+[main.rs](../src/main.rs) procesa los argumentos, inicia el IDE y restaura la terminal al salir. Cada proyecto tiene su propio [estado de aplicación](../src/app/mod.rs), cola de mensajes y proceso de Neovim. Al cambiar de proyecto, la aplicación espera el cierre del editor anterior antes de abrir el siguiente.
+
+[El lector de eventos](../src/event/mod.rs) se comparte entre proyectos y dirige el teclado, el ratón y los cambios de tamaño a la cola activa. Cuando hay una tarea en ejecución, el ciclo revisa su progreso cada 40 ms si no llegan mensajes. En reposo espera al siguiente mensaje.
+
+[core/nvim](../src/core/nvim/mod.rs) gestiona el proceso y el transporte MessagePack. La aplicación decide cómo aplicar las [respuestas y notificaciones](../src/app/rpc.rs), a qué control dirigir [la entrada](../src/app/input.rs) y cuándo [dibujar la interfaz](../src/app/render.rs).
 
 ## Criterios de integración
 

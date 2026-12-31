@@ -76,7 +76,8 @@ async function check(width,height,noColor) {
     bar().includes(kind+'  '+name),5000);
   try {
     await expect('Miembros',6000);
-    await wait('primera línea debajo de la barra',()=>row(y+1).includes('namespace Demo'),4000);
+    await wait('primera línea y destino del clic',()=>row(y+1).includes('namespace Demo') &&
+      row(y+6).includes('var text'),4000);
     click(row(y+6).indexOf('var text'),y+6);
     await at(6,'Método','Save');
     assert(bar().includes('Clase  Account'));

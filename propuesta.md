@@ -18,11 +18,11 @@ VisualVim permite abrir una solución, editar código, compilar, ejecutar y depu
 
 | Propuesta | Qué existe y por qué conservarlo |
 |---|---|
-| Rust y Ratatui para la interfaz | [main.rs](src/main.rs) coordina foco, eventos y dibujo. Permite que menús, paneles y diálogos compartan controles y tema. |
+| Rust y Ratatui para la interfaz | [La aplicación](src/app/mod.rs) coordina foco, eventos y dibujo. Permite que menús, paneles y diálogos compartan controles y tema. |
 | Neovim como editor real | [grid.rs](src/grid.rs) representa la cuadrícula recibida por RPC. [navigation.lua](assets/nvim/navigation.lua) sincroniza documentos y cursor. Las divisiones comparten el mismo búfer. |
 | Explorador a la izquierda y editor central | [tree.rs](src/tree.rs) y [layout.rs](src/layout.rs) ya permiten seleccionar archivos, mover paneles y recuperar espacio en terminales estrechas. |
 | Salida y terminal independientes | La salida de compilación se conserva mientras el usuario trabaja en su [terminal](src/shell.rs). F4 enfoca la salida, Alt+J la terminal y F6 abre las tareas. |
-| Estado útil y navegación con teclado y ratón | [La barra de estado](src/bars/status.rs) muestra información del documento. [Alt+G](src/main.rs) abre Lazygit. |
+| Estado útil y navegación con teclado y ratón | [La barra de estado](src/bars/status.rs) muestra información del documento. [Alt+G](src/app/input.rs) abre Lazygit. |
 | Windows y Linux como destinos | El proyecto separa la gestión de procesos por sistema. [La integración continua](.github/workflows/prototype.yml) define trabajos para Windows y Ubuntu. Falta registrar la ejecución nativa completa en Linux. |
 
 ## 2. Qué cambiaría y qué descartaría

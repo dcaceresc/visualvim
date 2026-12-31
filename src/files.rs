@@ -2,7 +2,8 @@
 mod native;
 
 use crate::{
-    Message, tools, ui,
+    event::Message,
+    tools, ui,
     workspace::{self, Workspace},
 };
 use crossterm::event::{
