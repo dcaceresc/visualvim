@@ -1,0 +1,104 @@
+Linux · UI-34 · 2026-12-31
+Extractos de las comprobaciones aprobadas por grupo y de las repeticiones individuales.
+
+test result: ok. 102 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+[1/24] node tests/editor/check_codemap.mjs
+RGB UI-30 OK
+NO_COLOR UI-30 OK
+[2/24] node tests/editor/check_completion.mjs
+145x45 RGB C#, pestaña y sugerencias OK
+80x24 NO_COLOR C#, pestaña y sugerencias OK
+52x12 NO_COLOR C#, pestaña y sugerencias OK
+[3/24] node tests/editor/check_editor.mjs
+Tema de Neovim, selección, búsqueda y depuración OK
+Inicio, ayuda contextual, Git, filtro de tareas y vista previa OK
+Temas, cancelación, ratón y persistencia OK
+Selector, preferencias, búsqueda por archivo y texto, edición y guardado OK
+Explorador, dependencias, NuGet y salto a la declaración OK
+Documentos, desbordamiento, comparación y protección de cambios OK
+[4/24] node tests/editor/check_groups.mjs
+145x45 RGB grupos, edición compartida y cierre sin pérdida OK
+80x24 NO_COLOR grupos, edición compartida y cierre sin pérdida OK
+[5/24] node tests/editor/check_symbols.mjs
+145x45 tipos, métodos, propiedades, ratón y actualización OK
+80x24 tipos, métodos, propiedades, ratón y actualización OK
+[6/24] node tests/editor/check_tabs.mjs
+145x45 RGB orden, fijación y cierre seguro OK
+80x24 NO_COLOR orden, fijación y cierre seguro OK
+[7/24] node tests/workspace/check_files.mjs
+Archivo · guardar, abrir, crear, cambiar de raíz y salir OK
+Guardar como · selector del sistema simulado OK
+[8/24] node tests/workspace/check_recovery.mjs
+145x45 interrupción, aplazar, recuperar, guardar y descartar OK
+80x24 interrupción, aplazar, recuperar, guardar y descartar OK
+[9/24] node tests/workspace/check_search.mjs
+52x12 local búsqueda unificada OK
+145x45 local búsqueda unificada OK
+[10/24] node tests/workspace/check_session.mjs
+80x24 restauración, cursores, fijación y recuperación OK
+145x45 restauración, cursores, fijación y recuperación OK
+[11/24] node tests/workspace/check_settings.mjs
+52x12 opciones, búsqueda, ratón, cancelación y persistencia OK
+145x45 opciones, búsqueda, ratón, cancelación y persistencia OK
+[12/24] node tests/ui/check_layout.mjs
+linux RGB arrastre, acoplamiento, maximización, ocultación y persistencia OK
+linux NO_COLOR arrastre, acoplamiento, maximización, ocultación y persistencia OK
+[13/24] node tests/ui/check_ui.mjs
+linux resize 164x38 → 52x12 → 164x38 RGB OK
+linux resize 164x38 → 52x12 → 164x38 NO_COLOR OK
+linux 52x12 RGB OK
+linux 52x12 NO_COLOR OK
+linux 80x24 RGB OK
+linux 80x24 NO_COLOR OK
+linux 100x30 RGB OK
+linux 100x30 NO_COLOR OK
+linux 140x40 RGB OK
+linux 140x40 NO_COLOR OK
+linux 164x38 NO_COLOR OK
+linux 164x38 RGB OK
+[14/24] node tests/integrations/check_github.mjs
+GitHub · menú, comandos, detalle, búsqueda y autenticación OK
+[15/24] node tests/integrations/check_lazygit.mjs
+outside UI-32 OK
+missing UI-32 OK
+noGit UI-32 OK
+failure UI-32 OK
+[16/24] node tests/integrations/check_package.mjs
+Paquete, recursos, edición y ejecutable autónomo OK
+[17/24] node tests/integrations/check_shell.mjs
+145x45 terminal, foco, sesión y cierre OK
+80x24 terminal, foco, sesión y cierre OK
+[18/24] node tests/dotnet/check_dotnet.mjs
+Editor OK
+Cancelación de MSBuild y cierre del descendiente OK
+Reinicio y parada OK
+Error, F8, cancelar, guardar y compilar OK
+F9, variables, F10 y continuar OK
+Adjuntar y desconectar OK
+Hot Reload sin cambiar PID OK
+Cierre OK
+[19/24] python3 tests/linux/check_debug.py
+OK: sesión 1, F9, F5, F10, continuar, detener
+OK: sesión 2, F9, F5, F10, continuar, detener
+[20/24] python3 tests/linux/check_debug.py --attach
+OK: breakpoint por PID y desconexión sin detener la API
+[21/24] python3 tests/linux/check_navigation.py
+OK: árbol, pestañas, búsquedas, recarga, comparación y panel estrecho
+[22/24] python3 tests/linux/check_runner.py
+OK: error, F8, guardar y ejecutar con perfil
+OK: reiniciar y detener
+OK: compilación fallida con binario previo
+OK: dotnet watch
+OK: cierre del editor
+[23/24] python3 tests/linux/check_selector.py
+[24/24] python3 tests/linux/check_terminal.py
+Pruebas de integración aprobadas · 24/24
+145x45 Roslyn búsqueda unificada OK
+real UI-32 OK
+
+UI-29 1 start=42.77 ms p95=2.13 ms rss=16948 KiB cpu=0.00%
+INT-13 1 start=33.58 ms p95=2.08 ms rss=17836 KiB cpu=0.00%
+UI-29 2 start=40.33 ms p95=2.01 ms rss=16904 KiB cpu=0.00%
+INT-13 2 start=32.48 ms p95=2.17 ms rss=17840 KiB cpu=0.00%
+UI-29 3 start=46.88 ms p95=3.25 ms rss=16932 KiB cpu=0.00%
+INT-13 3 start=35.97 ms p95=2.28 ms rss=17996 KiB cpu=0.00%

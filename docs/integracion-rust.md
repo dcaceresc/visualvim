@@ -86,14 +86,14 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-10 | Actualizar la integración continua | Completa |
 | INT-11 | Preparar distribución e instalación | Completa |
 | INT-12 | Publicar el manual y las guías del proyecto | Completa |
-| INT-13 | Completar UI-34 en Linux y Windows nativos | Pendiente |
+| INT-13 | Completar UI-34 en Linux y Windows nativos | Completa |
 | INT-14 | Preparar el PR hacia `main` | Pendiente |
 
 ### Evidencia de INT-03
 
 El commit `dea2975` reúne los cambios del IDE desde UI-29 y las [capturas de UI-33](ui-33/index.html). El directorio de compilación, la caché de Python y el registro de Neovim quedan excluidos de Git.
 
-En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas unitarias, la compilación de lanzamiento y el diagnóstico. Se ejecutaron las pruebas Node y Python del [flujo de CI](../.github/workflows/ci.yml), incluida la conexión del depurador por PID. Se probó Lazygit real y se simularon GitHub CLI y el selector gráfico de guardado. La ejecución nativa en Windows queda para INT-13.
+En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas unitarias, la compilación de lanzamiento y el diagnóstico. Se ejecutaron las pruebas Node y Python del [flujo de CI](../.github/workflows/ci.yml), incluida la conexión del depurador por PID. Se probó Lazygit real y se simularon GitHub CLI y el selector gráfico de guardado. La ejecución nativa en Windows se registró en INT-13.
 
 ### INT-04 · Paquete en la raíz
 
@@ -164,11 +164,15 @@ Cada paso de integración llama a [tests/run.mjs](../tests/run.mjs) con un grupo
 
 [El empaquetador](../tools/package.mjs) genera el archivo nativo y la suma SHA-256 en `target/dist/`. La [guía de instalación](../INSTALL.md) acompaña al ejecutable y a `assets/nvim/`. Las paletas y una copia autónoma de los recursos quedan dentro del binario. [La resolución de recursos](../src/core/nvim/resources.rs) parte de la ubicación del ejecutable y permite instalarlo con Cargo.
 
-[La prueba de instalación](../tests/integrations/check_package.mjs) forma parte del grupo de integraciones de CI. Comprueba el paquete y el ejecutable autónomo en directorios temporales separados del repositorio. La ejecución nativa en Windows queda para INT-13.
+[La prueba de instalación](../tests/integrations/check_package.mjs) forma parte del grupo de integraciones de CI. Comprueba el paquete y el ejecutable autónomo en directorios temporales separados del repositorio. La ejecución nativa en Windows se registró en INT-13.
 
 ### INT-12 · Manual y guías
 
 El [índice de guías](README.md) reúne el [manual del IDE](manual.md), la [edición de código](editor.md), el [ejemplo de consola .NET](dotnet.md), la [configuración y recuperación](configuracion.md) y el [diagnóstico](diagnostico.md). La [guía de desarrollo](desarrollo.md) conserva los pasos para compilar, verificar y reproducir las capturas.
+
+### INT-13 · Validación nativa de UI-34
+
+El [informe de cierre](ui-34/README.md) detalla las pruebas de `c360eb8` en [Linux](ui-34/linux.txt) y [Windows 11](ui-34/windows.txt), la comparación con UI-29 y las capturas en cinco tamaños. En ambos sistemas se verificaron edición, recuperación, compilación, depuración, Hot Reload, terminal y distribución. Se usaron Roslyn y Lazygit reales. GitHub CLI se simuló localmente.
 
 ## Criterios de integración
 

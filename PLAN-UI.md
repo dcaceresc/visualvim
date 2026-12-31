@@ -1,14 +1,12 @@
 # VisualVim · Seguimiento del plan de interfaz
 
-**Corte de UI-33 · 33 etapas implementadas · 1 por implementar**
+**UI-34 · 34 de 34 etapas completadas**
 
 La [propuesta integrada](propuesta.md) explica el diseño, las decisiones técnicas y los criterios de aceptación. Este archivo sirve para marcar el avance. [PLAN.md](PLAN.md) sigue las funciones del producto en paralelo. Las cinco fases históricas de la propuesta no se suman a las etapas UI.
 
-## Próximas entregas
+## Cierre multiplataforma
 
-Marcar una etapa cuando cumpla los criterios enlazados y tenga evidencia reproducible. Conservar el resultado por plataforma aunque difiera entre Windows y Linux.
-
-- [ ] [UI-34 · Cierre multiplataforma](propuesta.md#ui-34) — Ejecutar la matriz nativa y publicar los resultados en el registro de este documento.
+- [x] [UI-34 · Cierre multiplataforma](propuesta.md#ui-34) — [Resultados nativos y mediciones](docs/ui-34/README.md) de Linux y Windows 11.
 
 ## Historial implementado
 
@@ -69,11 +67,11 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 
 | Entrega | Windows nativo | Linux nativo | Evidencia |
 |---|---|---|---|
-| UI-30 | Pendiente | Aprobado | [Mapa y desplazamiento](tests/editor/check_codemap.mjs) en RGB y NO_COLOR |
-| UI-31 | Pendiente | Aprobado | [Búsqueda, comandos y foco](tests/workspace/check_search.mjs) con análisis local y Roslyn real |
-| UI-32 | Pendiente | Aprobado | [Git, Lazygit y continuidad de la terminal](tests/integrations/check_lazygit.mjs) |
-| UI-33 | Pendiente | Aprobado | [Seis capturas y reproducción](docs/desarrollo.md#ui-33--ajuste-visual-y-capturas) |
-| UI-34 | Pendiente | Pendiente | Ejecuciones de CI, prueba con Roslyn y mediciones |
+| UI-30 | Aprobado | Aprobado | [Mapa y desplazamiento](tests/editor/check_codemap.mjs) en RGB y NO_COLOR |
+| UI-31 | Aprobado | Aprobado | [Búsqueda, comandos y foco](tests/workspace/check_search.mjs) con análisis local y Roslyn real |
+| UI-32 | Aprobado | Aprobado | [Git, Lazygit y continuidad de la terminal](tests/integrations/check_lazygit.mjs) |
+| UI-33 | Aprobado | Aprobado | [Seis capturas y reproducción](docs/desarrollo.md#ui-33--ajuste-visual-y-capturas) |
+| UI-34 | Aprobado | Aprobado | [Matriz local, Roslyn y rendimiento](docs/ui-34/README.md) |
 
 **UI-30 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
 Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Desde la raíz del repositorio,
@@ -81,7 +79,7 @@ ejecutar `cargo build --release` y `node tests/editor/check_codemap.mjs`. Pasaro
 saltos y el arrastre en 1 000 líneas (145 × 45 y 88 × 25), la ocultación
 a 52 × 12, las altas y bajas de diagnósticos de prueba y breakpoints,
 los grupos, los archivos cortos y vacíos y la desactivación desde Opciones.
-La ejecución nativa de Windows queda pendiente en CI.
+El [registro de Windows](docs/ui-34/windows.txt) recoge la ejecución nativa posterior.
 
 **UI-31 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
 Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Tras compilar en Release,
@@ -120,11 +118,13 @@ Se usaron una solución Checkout temporal y sugerencias locales de C#.
 
 Pasaron los clics en el texto, el buscador, F2 y Salida
 en los tres tamaños. La comparación cubre el escenario capturado en Linux.
-La matriz nativa de cierre queda para UI-34.
+La matriz de UI-34 amplía la cobertura a cinco tamaños.
 
 **Ajustes posteriores a UI-33.** Se renovaron las capturas finales. Alt+G
 abre Lazygit, al igual que un clic en la rama de la última fila. En Linux
 pasaron las pruebas con Lazygit real y las [consultas de GitHub](tests/integrations/check_github.mjs)
 con un ejecutable simulado. La integración con una cuenta real queda sin validar.
+
+**UI-34 · 31 de diciembre de 2026.** Se verificó el código de `c360eb8` en Linux con PTY y en Windows 11 con ConPTY. Se aprobaron 102 pruebas unitarias por sistema, 24 casos de integración en Linux y 18 en Windows. Las [cuadrículas de texto](docs/ui-34/cuadriculas.md) coincidieron tras redimensionar el editor con cambios pendientes. El [registro de cierre](docs/ui-34/README.md) distingue herramientas reales, simulaciones, incidencias y mediciones contra UI-29.
 
 Al incorporar un resultado, anotar la fecha, la revisión del código, la terminal, el escenario, el resultado y la ruta de la evidencia. Si una validación falla, registrar el fallo y mantener abierta la etapa afectada.

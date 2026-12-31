@@ -1,0 +1,92 @@
+Windows · UI-34 · 2026-12-31
+Extractos de las comprobaciones aprobadas por grupo y de las repeticiones individuales.
+
+cargo fmt --check -> 0
+test result: ok. 102 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+cargo test --locked -q -> 0
+cargo clippy --locked --all-targets -- -D warnings -> 0
+145x45 Roslyn búsqueda unificada OK
+node tests/workspace/check_search.mjs --roslyn -> 0
+Paquete, recursos, edición y ejecutable autónomo OK
+node tests/integrations/check_package.mjs -> 0
+145x45 terminal, foco, sesión y cierre OK
+80x24 terminal, foco, sesión y cierre OK
+node tests/integrations/check_shell.mjs -> 0
+Editor OK
+Cancelación de MSBuild y cierre del descendiente OK
+Reinicio y parada OK
+Error, F8, cancelar, guardar y compilar OK
+F9, variables, F10 y continuar OK
+Adjuntar y desconectar OK
+Hot Reload sin cambiar PID OK
+Cierre OK
+node tests/dotnet/check_dotnet.mjs -> 0
+[1/11] node tests/editor/check_codemap.mjs
+RGB UI-30 OK
+NO_COLOR UI-30 OK
+[2/11] node tests/editor/check_completion.mjs
+145x45 RGB C#, pestaña y sugerencias OK
+80x24 NO_COLOR C#, pestaña y sugerencias OK
+52x12 NO_COLOR C#, pestaña y sugerencias OK
+[3/11] node tests/editor/check_editor.mjs
+Tema de Neovim, selección, búsqueda y depuración OK
+Inicio, ayuda contextual, Git, filtro de tareas y vista previa OK
+Temas, cancelación, ratón y persistencia OK
+Selector, preferencias, búsqueda por archivo y texto, edición y guardado OK
+Explorador, dependencias, NuGet y salto a la declaración OK
+Documentos, desbordamiento, comparación y protección de cambios OK
+[4/11] node tests/editor/check_groups.mjs
+145x45 RGB grupos, edición compartida y cierre sin pérdida OK
+80x24 NO_COLOR grupos, edición compartida y cierre sin pérdida OK
+[5/11] node tests/editor/check_symbols.mjs
+145x45 tipos, métodos, propiedades, ratón y actualización OK
+80x24 tipos, métodos, propiedades, ratón y actualización OK
+[6/11] node tests/editor/check_tabs.mjs
+145x45 RGB orden, fijación y cierre seguro OK
+80x24 NO_COLOR orden, fijación y cierre seguro OK
+[7/11] node tests/workspace/check_files.mjs
+Archivo · guardar, abrir, crear, cambiar de raíz y salir OK
+[8/11] node tests/workspace/check_recovery.mjs
+80x24 interrupción, aplazar, recuperar, guardar y descartar OK
+145x45 interrupción, aplazar, recuperar, guardar y descartar OK
+[9/11] node tests/workspace/check_search.mjs
+52x12 local búsqueda unificada OK
+145x45 local búsqueda unificada OK
+[10/11] node tests/workspace/check_session.mjs
+80x24 restauración, cursores, fijación y recuperación OK
+145x45 restauración, cursores, fijación y recuperación OK
+[11/11] node tests/workspace/check_settings.mjs
+52x12 opciones, búsqueda, ratón, cancelación y persistencia OK
+145x45 opciones, búsqueda, ratón, cancelación y persistencia OK
+Pruebas de integración aprobadas · 11/11
+node tests/run.mjs editor workspace -> 0
+cargo build --release --locked -> 0
+target\release\visualvim.exe --doctor -> 0
+win32 NO_COLOR arrastre, acoplamiento, maximización, ocultación y persistencia OK
+win32 RGB arrastre, acoplamiento, maximización, ocultación y persistencia OK
+Pruebas de integración aprobadas · 2/2
+node tests/run.mjs ui -> 0
+win32 resize 164x38 → 52x12 → 164x38 NO_COLOR OK
+win32 resize 164x38 → 52x12 → 164x38 RGB OK
+node tests/ui/check_ui.mjs --capture -> 0
+win32 52x12 RGB OK
+win32 52x12 NO_COLOR OK
+win32 80x24 NO_COLOR OK
+win32 80x24 RGB OK
+win32 100x30 RGB OK
+win32 100x30 NO_COLOR OK
+win32 140x40 RGB OK
+win32 140x40 NO_COLOR OK
+win32 164x38 RGB OK
+win32 164x38 NO_COLOR OK
+real UI-32 OK
+node tests/integrations/check_lazygit.mjs --real -> 0
+GitHub · menú, comandos, detalle, búsqueda y autenticación OK
+node tests/integrations/check_github.mjs -> 0
+
+UI-29 1 start=516.09 ms p95=28.04 ms rss=27780 KiB cpu=0,77%
+INT-13 1 start=548.14 ms p95=18.17 ms rss=28224 KiB cpu=0,77%
+UI-29 2 start=452.52 ms p95=18.94 ms rss=27736 KiB cpu=0%
+INT-13 2 start=578.75 ms p95=20.83 ms rss=28336 KiB cpu=0%
+UI-29 3 start=480.65 ms p95=18.07 ms rss=27768 KiB cpu=0%
+INT-13 3 start=417.96 ms p95=19.18 ms rss=28192 KiB cpu=0,77%

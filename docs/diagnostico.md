@@ -22,6 +22,7 @@ El diagnóstico muestra las rutas, el origen de los recursos y el directorio de 
 |---|---|
 | La terminal no encuentra VisualVim | Prueba la ruta completa del ejecutable y revisa el PATH según la [guía de instalación](../INSTALL.md). |
 | El IDE informa de recursos incompatibles | Extrae el paquete completo en una carpeta nueva. Mantén el ejecutable y su carpeta `assets/nvim` de la misma versión. |
+| Neovim muestra `E303` en Windows | Comprueba los permisos y la longitud de la ruta del archivo de intercambio. Si el proyecto está en una carpeta temporal muy profunda, prueba con una ruta más corta. |
 | F3 o F7 no encuentra archivos o texto | Comprueba que el diagnóstico detecte `rg` y que la carpeta abierta sea la correcta. |
 | El atajo no llega al IDE | Prueba **Alt+M** o **Ctrl+P** seguido de **Mayús+Tab** para elegir el comando por nombre. |
 | Guardar como abre un diálogo gráfico | Define `VISUALVIM_TUI_FILES=1` antes de iniciar el IDE para usar el [gestor integrado](manual.md#menú-archivo). |
@@ -38,7 +39,9 @@ Abre un archivo de un proyecto restaurado y comprueba que el diagnóstico encuen
 
 VisualVim busca `nvim`, `rg` y `dotnet` en los directorios absolutos del PATH.
 Para Roslyn también revisa `.dotnet/tools` dentro de `DOTNET_CLI_HOME` y de
-la carpeta del usuario. En Windows busca los ejecutables con extensión `.exe`.
+la carpeta del usuario. En Windows busca el ejecutable `.exe`. Si el SDK de .NET
+creó `roslyn-language-server.cmd`, VisualVim resuelve el ejecutable relativo
+de la carpeta `.store` al que apunta el lanzador. Conserva ambos al mover la herramienta.
 Si falta Roslyn, puedes instalarlo con un SDK de .NET 10 o posterior y volver
 a abrir el editor.
 

@@ -207,8 +207,8 @@ la vista. La consulta permanece completa y se respetan los caracteres
 anchos y las marcas combinadas. Si no hay coincidencias, el pie del diálogo
 ofrece volver con Esc y oculta las acciones que requieren una fila.
 
-La prueba [check_ui.mjs](../tests/ui/check_ui.mjs) recorre los cuatro tamaños, los
-cinco temas y dos modos de color en una pseudoterminal. Comprueba texto,
+La prueba [check_ui.mjs](../tests/ui/check_ui.mjs) incluye también 164 × 38. Recorre
+cinco temas y dos modos de color en cada tamaño en una pseudoterminal. Comprueba texto,
 posición del foco, respuestas a clics y teclas, y secuencias de color de
 la selección. Las capturas representan la salida de ConPTY y se revisan
 visualmente por separado. Cada emulador de terminal puede mostrar fuentes
@@ -243,7 +243,7 @@ como argumento. Se requieren Node.js 22 o posterior, Neovim, Git, el SDK
 de .NET 10, un compilador de C, libvterm con cabeceras y `rsvg-convert`.
 Para reproducir la tipografía, instala JetBrainsMono Nerd Font.
 
-La prueba crea una solución temporal y la compila en los tres tamaños.
+La prueba crea una solución temporal y la compila en los tres tamaños de UI-33 y también en 100 × 30 y 140 × 40.
 En la vista amplia también captura el inicio y la terminal al solicitarla.
 Usa el completado local para mantener las mismas sugerencias en cada tamaño.
 La prueba de Roslyn se ejecuta por separado. El renderizador reproduce la

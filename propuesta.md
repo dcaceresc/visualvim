@@ -70,7 +70,7 @@ Terminal de Windows o Linux
 | Intérprete integrado | `pwsh`, después Windows PowerShell | Ruta absoluta válida de `$SHELL`, después `/bin/sh` |
 | Estado de usuario | `%LOCALAPPDATA%\visualvim` | `$XDG_STATE_HOME/visualvim` o `~/.local/state/visualvim` |
 | Control de procesos | Job Objects | Grupos de procesos y señales |
-| Evidencia disponible | Pruebas locales del prototipo y de la interfaz | Compilación cruzada de comprobación y Clippy desde Windows. Ejecución nativa pendiente. |
+| Evidencia disponible | [Ejecución nativa en Windows 11](docs/ui-34/windows.txt) | [Ejecución nativa en Linux](docs/ui-34/linux.txt) |
 
 Los cambios de UI deben respetar la separación entre documentos, preferencias y copias de recuperación. Las copias de UI-27 contienen texto local sin cifrar. Las pruebas y capturas utilizarán datos de ejemplo.
 
