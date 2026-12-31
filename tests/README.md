@@ -1,5 +1,7 @@
 # Pruebas de VisualVim
 
+**Español** · [English](README.en.md)
+
 Desde la raíz, ejecuta las pruebas de Rust y compila el binario que usarán las pruebas de integración.
 
 ```sh

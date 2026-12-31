@@ -1,5 +1,7 @@
 # Guías de VisualVim
 
+**Español** · [English](en/README.md)
+
 Para empezar, sigue la [instalación en Linux o Windows](../INSTALL.md) y abre tu [primera sesión](manual.md#primera-sesión). Si ya tienes abierto el IDE, **Alt+H** muestra la ayuda del panel activo.
 
 ## Uso del IDE

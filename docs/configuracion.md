@@ -1,8 +1,16 @@
 # Configuración y sesiones
 
+**Español** · [English](en/configuracion.md)
+
 [Manual del IDE](manual.md) · [Todas las guías](README.md)
 
 [Opciones](#centro-de-configuración) · [Tema](#selector-de-tema) · [Paneles](#paneles-redimensionables) · [Sesiones](#restaurar-el-espacio-de-trabajo) · [Borradores](#recuperación-de-documentos)
+
+## Idioma
+
+VisualVim se inicia en español. En **Editar → Opciones → Apariencia**, selecciona **Idioma / Language**. También puedes pulsar **Alt+,** y escribir `language` o `idioma`. Usa ← o → para elegir **English** o **Español**. **Enter** aplica el cambio y lo guarda para todas las carpetas. **Esc** lo cancela. **F5** y luego **Enter** restablecen todas las opciones, incluido el español.
+
+En `settings.json`, la clave `language` admite `"es"` y `"en"`. Si falta o es inválida, se usa español. Las herramientas externas conservan su propio idioma.
 
 ## Centro de configuración
 
@@ -14,7 +22,7 @@ Tab para navegar entre las categorías sin la columna lateral.
 | Categoría | Preferencias |
 |---|---|
 | Editor | Números de línea, números relativos, ajuste visual de líneas, caracteres invisibles y barra de navegación C# |
-| Apariencia | Tema de color y resaltado de la línea activa |
+| Apariencia | Idioma, tema de color y resaltado de la línea activa |
 | Recuperación | Copias automáticas e intervalo de 1, 3, 5, 10 o 30 segundos |
 | Espacio de trabajo | Restauración de la sesión por carpeta y visibilidad del explorador |
 

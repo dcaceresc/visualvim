@@ -1,8 +1,12 @@
 # VisualVim
 
+**Español** · [English](README.en.md)
+
 IDE de terminal para Linux y Windows escrito en Rust con Ratatui. Usa Neovim embebido para editar código y un cliente DAP en Rust para depurar proyectos .NET.
 
 [Instalación](INSTALL.md) · [Manual del IDE](docs/manual.md) · [Guías del proyecto](docs/README.md) · [Diagnóstico](docs/diagnostico.md) · [Desarrollo y pruebas](docs/desarrollo.md)
+
+El español es el idioma predeterminado. Para cambiar a inglés pulsa **Alt+,**, busca `idioma`, elige **English** con → y pulsa **Enter**. [Configurar el idioma](docs/configuracion.md#idioma).
 
 ## Inicio
 

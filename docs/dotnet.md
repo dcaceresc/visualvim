@@ -1,5 +1,7 @@
 # Ejecutar y depurar .NET
 
+**Español** · [English](en/dotnet.md)
+
 [Manual del IDE](manual.md) · [Todas las guías](README.md)
 
 [Proyecto de inicio](#elegir-el-proyecto-de-inicio) · [Tareas](#compilar-y-ejecutar-en-windows-y-linux) · [Problemas](#problemas-y-salida) · [Depuración](#depurar-net-con-f5)

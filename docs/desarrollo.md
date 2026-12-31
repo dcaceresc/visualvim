@@ -1,5 +1,7 @@
 # Desarrollo y verificación de VisualVim
 
+**Español** · [English](en/desarrollo.md)
+
 [Guías](README.md) · [Arquitectura](integracion-rust.md) · [Pruebas por grupo](../tests/README.md) · [Verificación](#verificación) · [Capturas](#ui-33--ajuste-visual-y-capturas)
 
 ## Alcance

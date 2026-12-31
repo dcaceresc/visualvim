@@ -1,5 +1,7 @@
 # Instalar VisualVim
 
+**Español** · [English](INSTALL.en.md)
+
 Necesitas Neovim 0.12 o posterior con `nvim` disponible en el PATH. Elige el archivo para tu sistema y arquitectura. El paquete incluye el IDE, los recursos de Neovim y esta guía. Rust y Node.js solo intervienen al compilar y empaquetar desde el código fuente.
 
 ## Linux

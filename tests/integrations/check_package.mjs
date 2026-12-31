@@ -52,6 +52,7 @@ try {
   const executable = join(install, binary);
   const runtime = join(install, 'assets', 'nvim');
   assert(existsSync(join(install, 'INSTALL.md')));
+  assert(existsSync(join(install, 'INSTALL.en.md')));
   mkdirSync(join(project, 'assets', 'nvim'), { recursive: true });
   writeFileSync(join(project, 'assets', 'nvim', 'init.lua'), "error('Unexpected project runtime')");
   await edit(executable, runtime);

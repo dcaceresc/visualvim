@@ -1,5 +1,7 @@
 # Editor y explorador
 
+**Español** · [English](en/editor.md)
+
 [Manual del IDE](manual.md) · [Todas las guías](README.md)
 
 [Explorar](#explorar-buscar-y-editar) · [Pestañas](#pestañas-y-cierre-múltiple) · [Grupos](#grupos-de-edición) · [Sugerencias](#editor-y-sugerencias) · [Navegación C#](#navegación-de-código-c) · [Mapa](#mapa-de-código)

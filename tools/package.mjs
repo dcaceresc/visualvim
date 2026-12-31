@@ -24,6 +24,7 @@ export function createPackage(executable, destination) {
     mkdirSync(bundle);
     copyFileSync(executable, join(bundle, binary));
     copyFileSync(join(root, 'INSTALL.md'), join(bundle, 'INSTALL.md'));
+    copyFileSync(join(root, 'INSTALL.en.md'), join(bundle, 'INSTALL.en.md'));
     cpSync(join(root, 'assets', 'nvim'), join(bundle, 'assets', 'nvim'), {
       recursive: true,
       filter(path) {

@@ -1,5 +1,7 @@
 # Diagnóstico de VisualVim
 
+**Español** · [English](en/diagnostico.md)
+
 [Manual del IDE](manual.md) · [Todas las guías](README.md)
 
 ## Comprobar las herramientas

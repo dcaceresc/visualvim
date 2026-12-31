@@ -1,5 +1,7 @@
 # VisualVim como aplicación Rust
 
+**Español** · [English](en/integracion-rust.md)
+
 Propuesta de integración en `main` desde `feat/visualvim-rust`. El único punto de entrada será el IDE en Rust, `visualvim`. Desde la raíz se puede ejecutar `cargo run --locked -- <ruta>`. Neovim funciona como motor de edición embebido.
 
 ## Punto de partida

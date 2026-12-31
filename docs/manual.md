@@ -1,5 +1,7 @@
 # VisualVim · Manual del IDE
 
+**Español** · [English](en/manual.md)
+
 VisualVim usa Rust y Ratatui para la interfaz de terminal y Neovim embebido para la edición.
 
 [Todas las guías](README.md) · [Instalación](../INSTALL.md) · [Solución de problemas](diagnostico.md)
