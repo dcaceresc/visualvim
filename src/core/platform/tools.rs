@@ -18,11 +18,45 @@ fn binary(dir: &Path, name: &str) -> PathBuf {
     dir.join(format!("{name}{}", env::consts::EXE_SUFFIX))
 }
 
+// dotnet tool install can generate a .cmd shim instead of a symlink on Windows.
+// Resolve its quoted, relative target directly. Never run the script via a shell.
+#[cfg(any(windows, test))]
+fn roslyn_target(shim: &str) -> Option<PathBuf> {
+    let line = shim.lines().find(|line| line.starts_with("\"%~dp0"))?;
+    let target = line.strip_prefix("\"%~dp0")?.strip_suffix("\" %*")?;
+    let parts: Vec<_> = target.split('\\').collect();
+    if !parts.starts_with(&[".store", "roslyn-language-server"])
+        || parts.last() != Some(&"roslyn-language-server.exe")
+        || parts.iter().any(|part| {
+            matches!(*part, "" | "." | "..")
+                || !part
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b".-_+".contains(&c))
+        })
+    {
+        return None;
+    }
+    Some(parts.iter().collect())
+}
+
+fn installed(dir: &Path, name: &str) -> Option<PathBuf> {
+    let path = binary(dir, name);
+    if executable(&path) {
+        return Some(path);
+    }
+    #[cfg(windows)]
+    if name == "roslyn-language-server" {
+        let shim = fs::read_to_string(dir.join("roslyn-language-server.cmd")).ok()?;
+        let target = dir.join(roslyn_target(&shim)?);
+        return executable(&target).then_some(target);
+    }
+    None
+}
+
 fn on_path(name: &str) -> Option<PathBuf> {
     env::split_paths(&env::var_os("PATH")?)
         .filter(|dir| dir.is_absolute())
-        .map(|dir| binary(&dir, name))
-        .find(|path| executable(path))
+        .find_map(|dir| installed(&dir, name))
 }
 
 fn global_tools() -> impl Iterator<Item = PathBuf> {
@@ -83,9 +117,7 @@ pub fn resolve(name: &str) -> io::Result<PathBuf> {
     on_path(name)
         .or_else(|| match name {
             "netcoredbg" => global_tools().find_map(|dir| bundled(&dir)),
-            "roslyn-language-server" => global_tools()
-                .map(|dir| binary(&dir, name))
-                .find(|p| executable(p)),
+            "roslyn-language-server" => global_tools().find_map(|dir| installed(&dir, name)),
             _ => None,
         })
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("No se encontró {name}")))
@@ -122,6 +154,21 @@ pub fn doctor() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolves_only_relative_roslyn_tool_targets() {
+        let shim = r#""%~dp0.store\roslyn-language-server\5.13.0-1\tools\net10.0\win-x64\roslyn-language-server.exe" %*"#;
+        assert_eq!(
+            roslyn_target(&format!("@echo off\r\n{shim}\r\n")),
+            Some(PathBuf::from(
+                ".store/roslyn-language-server/5.13.0-1/tools/net10.0/win-x64/roslyn-language-server.exe"
+            ))
+        );
+        for invalid in ["..", "D:", "../bin", "%TEMP%", "x & y"] {
+            assert!(roslyn_target(&shim.replace("tools", invalid)).is_none());
+        }
+        assert!(roslyn_target(&shim.replace(".exe", ".cmd")).is_none());
+    }
 
     #[test]
     fn selects_latest_usable_debugger_for_host() {

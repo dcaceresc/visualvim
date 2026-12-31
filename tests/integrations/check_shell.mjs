@@ -1,7 +1,8 @@
 // Exercise a real interactive PTY inside VisualVim's outer terminal.
 import assert from 'node:assert/strict';
 import {setTimeout as sleep} from 'node:timers/promises';
-import { mkdtempSync, mkdirSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, unlinkSync, readFileSync, existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openEditor } from '../support/terminal.mjs';
@@ -92,7 +93,7 @@ async function check(width, height) {
     send('exit\r');
     await focus('Editor');
     await stopped(first);
-    rmSync(pidFile);
+    unlinkSync(pidFile);
     send(toggle);
     await hosted();
     const second = await pid();
@@ -108,7 +109,7 @@ async function check(width, height) {
     throw e;
   } finally {
     await ui.dispose();
-    rmSync(folder, {recursive:true, force:true, maxRetries:5});
+    await rm(folder, {recursive:true, force:true, maxRetries:5});
   }
 }
 await check(145,45);

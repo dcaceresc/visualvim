@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { root } from './support/terminal.mjs';
 
 const groups = ['editor', 'workspace', 'ui', 'integrations', 'dotnet'];
-const linuxOnly = new Set(['check_files.mjs', 'check_github.mjs']);
 if (process.platform === 'linux') groups.push('linux');
 
 function scenarios(group) {
@@ -13,7 +12,6 @@ function scenarios(group) {
   const suffix = group === 'linux' ? '.py' : '.mjs';
   const files = readdirSync(directory)
     .filter(name => name.startsWith('check_') && name.endsWith(suffix))
-    .filter(name => process.platform === 'linux' || !linuxOnly.has(name))
     .sort();
   if (!files.length) throw Error('No hay pruebas en ' + directory);
   return files.flatMap(name => {

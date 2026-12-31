@@ -1,8 +1,9 @@
 // Run with Node 22+ after cargo build --release. Only uses a temporary local API.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -87,7 +88,7 @@ async function running(prefix = 'ok', previous = 0) {
     if (!value?.startsWith(prefix + '-value-hello world-')) return false;
     pid = Number(value.split('-').at(-1));
     return pid > 0 && pid !== previous;
-  });
+  }, 60000);
   return pid;
 }
 async function stoppedPid(pid) {
@@ -181,7 +182,7 @@ try {
   send(f6 + 'x');
   await stoppedPid(building);
   await expect('Detenido', 9000);
-  rmSync(pause);
+  unlinkSync(pause);
   console.log('Cancelación de MSBuild y cierre del descendiente OK');
   send('\x1bj');
   await expect('Terminal ·',7000);
@@ -305,6 +306,9 @@ try {
   await quit();
   await stopped(watch);
   console.log('Cierre OK');
+} catch (error) {
+  console.error(Array.from({length: 45}, (_, i) => row(i).trimEnd()).join('\n'));
+  throw error;
 } finally {
   await dispose();
   if (external && external.exitCode === null && !external.killed) {
@@ -312,5 +316,5 @@ try {
     external.kill();
     await closed;
   }
-  rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  await rm(folder, { recursive: true, force: true, maxRetries: 5 });
 }

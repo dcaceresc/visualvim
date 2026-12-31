@@ -97,7 +97,9 @@ async function check(scenario) {
       send(esc+'j');
       await focus('Terminal');
       await visible('Terminal ·');
+      if(windows) await visible('PS ');
       send('cd sub\r');
+      if(windows) await visible('sub>');
       const original=await pid('before.pid');
       if(!windows) {
         send(`sh -c 'echo $$ > child.pid; read line; echo "$$ $line" > done.txt'\r`);

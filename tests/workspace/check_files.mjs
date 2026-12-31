@@ -12,7 +12,14 @@ const a=join(root,'a.txt'), b=join(root,'b.txt'), copy=join(root,'copia ñ.txt')
 writeFileSync(a,'first_line\n');
 writeFileSync(b,'second_line\n');
 const esc='\x1b', down=esc+'[B', menu=esc+'m', altF4=esc+'[1;3S';
-const key=(letter,mask=6)=>esc+'['+letter.charCodeAt(0)+';'+mask+'u';
+// ConPTY does not forward CSI-u shortcuts. Use the corresponding File menu entries.
+const shortcut=(letter,menuKeys,mask=6)=>process.platform==='win32'
+  ? menu+menuKeys
+  : esc+'['+letter.charCodeAt(0)+';'+mask+'u';
+const saveAll=shortcut('s',down.repeat(4)+'\r');
+const newProject=shortcut('n','\r\r');
+const openFolder=shortcut('o',down+'\r'+down+'\r',8);
+const openProject=shortcut('o',down+'\r\r');
 process.env.VISUALVIM_TUI_FILES='1';
 const ui=openEditor(dir,a,{width:120,height:30});
 const {send,wait,row}=ui;
@@ -30,7 +37,7 @@ try{
   await visible('second_line');
   send('Itwo_'+esc);
   await visible('two_second_line');
-  send(key('s'));
+  send(saveAll);
   await wait('Guardar todo',()=>read(a)==='one_first_line' && read(b)==='two_second_line',5000);
   send(menu+down.repeat(3)+'\r');
   await visible('Nombre:');
@@ -51,16 +58,16 @@ try{
   send('\x13');
   await wait('Guardar',()=>read(copy)==='new_two_second_line',5000);
   assert.equal(read(b),'two_second_line');
-  send(key('n'));
+  send(newProject);
   await visible('Nuevo proyecto o solución');
   send('DemoNuevo\r');
   await wait('plantilla',()=>existsSync(join(root,'DemoNuevo','DemoNuevo.csproj')),20000);
   await visible('Program.cs',15000);
-  send(key('o',8));
+  send(openFolder);
   await visible('Carpeta:');
   send('..\r');
   await visible('copia ñ.txt',15000);
-  send(key('o'));
+  send(openProject);
   await visible('Abrir proyecto o solución');
   send('DemoNuevo/DemoNuevo.csproj\r');
   await visible('Program.cs',15000);
@@ -72,7 +79,7 @@ try{
   await visible('EjemploSolucion.sln',20000);
   send('iunnamed_text'+esc);
   await visible('unnamed_text');
-  send(key('s'));
+  send(saveAll);
   await visible('Nombre:');
   send('nota.txt\r');
   const note=join(root,'DemoNuevo','EjemploSolucion','nota.txt');

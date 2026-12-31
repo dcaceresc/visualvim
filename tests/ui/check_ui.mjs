@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openEditor } from '../support/terminal.mjs';
+import { openEditor, root as repo } from '../support/terminal.mjs';
 
 const esc = '\x1b';
-const sizes = [[52, 12], [80, 24], [100, 30], [140, 40]];
+const capture = process.argv.includes('--capture');
+const sizes = [[52, 12], [80, 24], [100, 30], [140, 40], [164, 38]];
 const themes = [
   ['Visual Studio TUI', '39;88;121'],
   ['Claro', '0;89;157'],
@@ -178,7 +179,8 @@ async function check(width, height, mono) {
 
 async function resizeSession(mono) {
   const folder = mkdtempSync(join(tmpdir(), 'VisualVim-resize-'));
-  const file = join(folder, 'Program.cs');
+  mkdirSync(join(folder, 'Demo'));
+  const file = join(folder, 'Demo', 'Program.cs');
   writeFileSync(file, 'class Demo {}\n');
   const ui = openEditor(folder, file, { width: 164, height: 38, noColor: mono ? '1' : '' });
   const { wait, row, send, resize } = ui;
@@ -190,6 +192,8 @@ async function resizeSession(mono) {
       send(esc);
       await wait('NORMAL', () => row(37).startsWith(' NORMAL '), 4000);
     }
+    // Treat rapid clicks on the same buffer position as individual clicks.
+    send(':set mousetime=0\r');
     send('A // persist\x1b');
     await wait('buffer modificado', () => row(3).includes('Clase  Demo') &&
       row(4).includes('// persist') && row(37).includes('NORMAL'), 4000);
@@ -198,7 +202,7 @@ async function resizeSession(mono) {
     await ui.expect('> Salida',4000);
     send(esc);
     await ui.expect(' NORMAL ',4000);
-    for (const [w, h] of [[100, 23], [100, 24], [99, 24], [52, 12], [120, 36], [164, 38]]) {
+    for (const [w, h] of [[140, 40], [100, 30], [100, 23], [100, 24], [99, 24], [80, 24], [52, 12], [120, 36], [164, 38]]) {
       resize(w, h);
       const dock = w >= 100;
       const framed = dock && h >= 24;
@@ -213,6 +217,22 @@ async function resizeSession(mono) {
       assert.equal(row(1).startsWith('╭'), framed);
       assert(!row(bottom + Number(framed)).includes('Terminal'));
       if (framed) assert(row(1).includes(w >= 120 ? '╮ ╭' : '╮╭'));
+      // Click the same character after every resize, starting from another column.
+      send('$');
+      await wait('fin de línea', () => /Ln 1, Col 24 | 1:24 /.test(row(h - 1)), 4000);
+      const x = row(tab + 2).indexOf('Demo');
+      assert(x > 0);
+      const click = esc + '[<0;' + (x + 1) + ';' + (tab + 3);
+      send(click + 'M' + click + 'm');
+      await wait('clic en Demo ' + w + 'x' + h, () => /Ln 1, Col 7 | 1:7 /.test(row(h - 1)), 4000);
+      if (capture && !mono && sizes.some(([x, y]) => w === x && h === y)) {
+        const dest = join(repo, 'target', 'ui-34', process.platform);
+        mkdirSync(dest, { recursive: true });
+        const lines = Array.from({ length: h }, (_, i) => row(i).trimEnd());
+        assert(lines[0].includes('Ctrl+P'), 'incomplete header after resize');
+        assert(!lines.some(line => /(?:38|48);2;\d+;/.test(line)), 'incomplete color sequence');
+        writeFileSync(join(dest, w + 'x' + h + '.txt'), lines.join('\n') + '\n');
+      }
     }
     const button = row(0).indexOf('Ctrl+P') + 1;
     assert(button > 0);
@@ -230,6 +250,8 @@ async function resizeSession(mono) {
 }
 
 await Promise.all([resizeSession(false), resizeSession(true)]);
-for (const [width, height] of sizes) {
-  await Promise.all([check(width, height, false), check(width, height, true)]);
+if (!capture) {
+  for (const [width, height] of sizes) {
+    await Promise.all([check(width, height, false), check(width, height, true)]);
+  }
 }

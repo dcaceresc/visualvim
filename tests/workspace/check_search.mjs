@@ -1,6 +1,7 @@
 // One selector, all four modes. --roslyn requires the real language server.
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openEditor} from '../support/terminal.mjs';
@@ -86,6 +87,7 @@ async function check(width,height,noColor) {
     send(clear+'missing_search_31\r\t');
     await visible('> Símbolos');
     send(clear+'account.save');
+    await visible('account.save▏');
     await visible('Account.Save');
     click('Account.Save');
     await focus('Editor');
@@ -114,7 +116,8 @@ async function check(width,height,noColor) {
     console.log(width+'x'+height,roslyn?'Roslyn':'local','búsqueda unificada OK');
   } finally {
     await ui.dispose();
-    rmSync(dir,{recursive:true,force:true,maxRetries:5});
+    // Roslyn may briefly retain the workspace after the editor exits on Windows.
+    await rm(dir,{recursive:true,force:true,maxRetries:roslyn ? 15 : 5});
   }
 }
 if(roslyn) await check(145,45,'');

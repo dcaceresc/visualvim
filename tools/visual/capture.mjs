@@ -99,7 +99,9 @@ async function capture(width,height) {
     await visible('UpdateInventoryAsync local');
     await wait('segunda sugerencia',()=>lines().some(s=>s.includes('UpdateStockAsync') && s.includes('local')),4000);
     assert(/⎇ main\* +\.NET 10\.0 *$/.test(row(height-1)) && !row(0).includes('main*'));
-    assert(row(0).includes('Ctrl+P') && !row(0).includes('…'));
+    assert(row(0).includes('Ctrl+P'));
+    if(width===100) assert(row(0).includes('F2 Check… / Debug'));
+    else assert(!row(0).includes('…'));
     assert(row(height-1).includes('.NET 10.0') && row(height-1).includes('INSERT'));
     if(width===52) assert(!/(?:38|48);2;/.test(stream));
     else assert(row(height-1).includes('UTF-8'));
@@ -159,5 +161,5 @@ try {
     DOTNET_CLI_UI_LANGUAGE:'en-US',ASPNETCORE_URLS:'http://127.0.0.1:0',DOTNET_NOLOGO:'1'});
   mkdirSync(dest,{recursive:true});
   execFileSync('cc',[join(import.meta.dirname,'render.c'),'-lvterm','-o',renderer]);
-  for(const [w,h] of [[164,38],[80,24],[52,12]]) await capture(w,h);
+  for(const [w,h] of [[164,38],[140,40],[100,30],[80,24],[52,12]]) await capture(w,h);
 } finally {rmSync(tmp,{recursive:true,force:true,maxRetries:5});}

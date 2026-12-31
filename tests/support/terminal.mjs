@@ -13,7 +13,7 @@ export const exe = join(
   process.platform === 'win32' ? 'visualvim.exe' : 'visualvim',
 );
 
-export function openEditor(folder, src, { width = 145, height = 45, noColor = process.env.NO_COLOR, executable = exe, onOutput } = {}) {
+export function openEditor(folder, src, { width = 145, height = 45, noColor = process.env.NO_COLOR, executable = exe, onOutput, pollMs = 40 } = {}) {
   accessSync(executable);
   // Keep the headless host processing PTY events while waiting for keystrokes.
   const input = join(folder, 'keys.txt');
@@ -27,7 +27,7 @@ local job = vim.fn.jobstart({vim.env.VV_EXE,vim.env.VV_SRC},{
 })
 assert(job>0)
 local pos, last=0, nil
-while vim.fn.jobwait({job},40)[1]==-1 do
+while vim.fn.jobwait({job},tonumber(vim.env.VV_POLL))[1]==-1 do
   local size=io.open("size.txt","rb")
   if size then
     local value=size:read("*a")
@@ -54,6 +54,7 @@ end
         ...process.env,
         VV_BRIDGE: bridge,
         VV_EXE: executable,
+        VV_POLL: String(pollMs),
         VV_SRC: src,
         VV_WIDTH: String(width),
         VV_HEIGHT: String(height),
@@ -160,5 +161,5 @@ end
     writeFileSync(join(folder, 'size.txt'), w + 'x' + h);
   };
   const resizeWidth = w => resize(w, height);
-  return { send, resize, resizeWidth, row: (y) => rows[y].join(''), wait, expect, screen, raw: () => output, exit, quit, dispose };
+  return { hostPid: editor.pid, send, resize, resizeWidth, row: (y) => rows[y].join(''), wait, expect, screen, raw: () => output, exit, quit, dispose };
 }

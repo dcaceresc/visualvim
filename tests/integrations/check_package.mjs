@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, unlinkSync, writeFileSync,
 } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createPackage, tar } from '../../tools/package.mjs';
@@ -55,9 +56,9 @@ try {
   writeFileSync(join(project, 'assets', 'nvim', 'init.lua'), "error('Unexpected project runtime')");
   await edit(executable, runtime);
 
-  rmSync(join(runtime, 'groups.lua'));
+  unlinkSync(join(runtime, 'groups.lua'));
   const broken = spawnSync(executable, ['--doctor'], { cwd: project, encoding: 'utf8' });
-  assert.notEqual(broken.status, 0);
+  assert.notEqual(broken.status, 0, broken.stdout);
   assert.match(broken.stderr, /groups\.lua/);
 
   const standalone = join(folder, binary);
@@ -65,5 +66,5 @@ try {
   await edit(standalone);
   console.log('Paquete, recursos, edición y ejecutable autónomo OK');
 } finally {
-  rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  await rm(folder, { recursive: true, force: true, maxRetries: 5 });
 }
