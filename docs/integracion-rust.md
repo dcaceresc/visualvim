@@ -40,7 +40,15 @@ visualvim/
 ├── assets/
 │   ├── nvim/                Lua y after/syntax del editor embebido
 │   └── colors/              Paletas de la interfaz y el editor
-├── tests/                   Pruebas de integración y utilidades de terminal
+├── tests/
+│   ├── run.mjs              Ejecución por grupo y plataforma
+│   ├── editor/              Edición, pestañas y símbolos
+│   ├── workspace/           Archivos, preferencias, sesiones y búsqueda
+│   ├── ui/                  Distribución, tamaños y foco
+│   ├── integrations/        Terminal, Lazygit y GitHub
+│   ├── dotnet/              Ejecución y depuración multiplataforma
+│   ├── linux/               PTY nativa y utilidades Python para .NET
+│   └── support/             Control compartido de terminal en Node.js
 ├── tools/visual/            Generador de capturas
 ├── docs/                    Manual, planes, decisiones y capturas
 └── .github/workflows/ci.yml
@@ -72,7 +80,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-06 | Separar aplicación y eventos | Completa |
 | INT-07 | Modularizar la interfaz | Completa |
 | INT-08 | Modularizar los servicios internos | Completa |
-| INT-09 | Organizar pruebas y utilidades | Pendiente |
+| INT-09 | Organizar pruebas y utilidades | Completa |
 | INT-10 | Actualizar la integración continua | Pendiente |
 | INT-11 | Preparar distribución e instalación | Pendiente |
 | INT-12 | Publicar el manual y las guías del proyecto | Pendiente |
@@ -95,7 +103,7 @@ Los archivos de Cargo y `src/` están en la raíz. El Lua interno se carga desde
 
 Las paletas se encuentran en `assets/colors/` y el editor embebido en `assets/nvim/`. El módulo [config](../src/config/mod.rs) reúne las rutas del estado, la persistencia JSON, los ajustes, las sesiones y las copias de recuperación. Las pantallas de opciones y recuperación se mantienen separadas de la persistencia.
 
-La [migración](../src/config/migration.rs) conserva las claves por proyecto, respeta las opciones de privacidad y da prioridad al destino. El [manual](manual.md#migración-desde-el-prototipo) detalla qué se copia y cuándo. Las pruebas [de sesión](../tests/check_session.mjs) y [de recuperación](../tests/check_recovery.mjs) simulan la actualización en carpetas temporales.
+La [migración](../src/config/migration.rs) conserva las claves por proyecto, respeta las opciones de privacidad y da prioridad al destino. El [manual](manual.md#migración-desde-el-prototipo) detalla qué se copia y cuándo. Las pruebas [de sesión](../tests/workspace/check_session.mjs) y [de recuperación](../tests/workspace/check_recovery.mjs) simulan la actualización en carpetas temporales.
 
 ### INT-06 · Aplicación y eventos
 
@@ -137,6 +145,12 @@ La [migración](../src/config/migration.rs) conserva las claves por proyecto, re
 | [github](../src/core/github.rs) | Consultas de issues y pull requests con GitHub CLI a petición del usuario |
 
 Lazygit mantiene en exclusiva las operaciones de control de versiones. La terminal del usuario conserva su proceso y sus dimensiones al ocultarse.
+
+### INT-09 · Pruebas y utilidades
+
+La [guía de pruebas](../tests/README.md) describe los seis grupos y sus requisitos. Desde la raíz, `node tests/run.mjs --list` enumera los casos de la plataforma. Tras compilar con `cargo build --release --locked`, `node tests/run.mjs` ejecuta la batería completa. Las pruebas unitarias se mantienen junto a cada módulo Rust.
+
+El [generador de capturas](../tools/visual/capture.mjs) y las pruebas de Node.js comparten el [control de la terminal](../tests/support/terminal.mjs). En Linux, las utilidades de [PTY](../tests/linux/terminal.py) y de [API temporal de .NET](../tests/linux/api.py) son independientes de los casos que las usan.
 
 ## Criterios de integración
 

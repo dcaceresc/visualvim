@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { openEditor } from './test_terminal.mjs';
+import { openEditor } from '../support/terminal.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'VisualVim API á '));
 const src = join(folder, 'Program.cs');

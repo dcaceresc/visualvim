@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { openEditor } from './test_terminal.mjs';
+import { openEditor } from '../support/terminal.mjs';
 
 // Each scenario starts with a fresh document list. check_session covers reopening.
 process.env.VISUALVIM_NO_SESSION = '1';

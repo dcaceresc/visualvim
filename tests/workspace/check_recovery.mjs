@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync, mkdtempSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {openEditor} from './test_terminal.mjs';
+import {openEditor} from '../support/terminal.mjs';
 
 // Neovim's native swap prompt is localized independently of the IDE.
 process.env.LC_ALL = 'C';

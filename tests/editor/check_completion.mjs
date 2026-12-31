@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openEditor } from './test_terminal.mjs';
+import { openEditor } from '../support/terminal.mjs';
 
 async function check(width, height, noColor) {
   const folder = mkdtempSync(join(tmpdir(), 'VisualVim-UI16-'));

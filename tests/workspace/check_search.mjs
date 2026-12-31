@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {openEditor} from './test_terminal.mjs';
+import {openEditor} from '../support/terminal.mjs';
 
 const esc='\x1b', files='\x10', clear='\x15', back=esc+'[Z';
 const roslyn=process.argv.includes('--roslyn');

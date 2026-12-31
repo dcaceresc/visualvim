@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {openEditor} from './test_terminal.mjs';
+import {openEditor} from '../support/terminal.mjs';
 
 const esc = '\x1b';
 const mouse = (x,y,code=0,end='M') => esc+'[<'+code+';'+(x+1)+';'+(y+1)+end;

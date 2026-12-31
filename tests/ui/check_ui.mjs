@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openEditor } from './test_terminal.mjs';
+import { openEditor } from '../support/terminal.mjs';
 
 const esc = '\x1b';
 const sizes = [[52, 12], [80, 24], [100, 30], [140, 40]];

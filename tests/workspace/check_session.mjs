@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {openEditor} from './test_terminal.mjs';
+import {openEditor} from '../support/terminal.mjs';
 
 const esc = '\x1b';
 async function check(width,height,noColor) {

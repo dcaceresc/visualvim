@@ -9,8 +9,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from check_runner import Terminal, exited, free_port, fixture, request, F6
-from check_selector import editor
+from api import exited, fixture, free_port, request, wait_for_api
+from terminal import Terminal, editor
+
+F6 = b"\x1b[17~"
 
 F5, F9, F10 = b"\x1b[15~", b"\x1b[20~", b"\x1b[21~"
 
@@ -72,7 +74,7 @@ app.Run();
                 ui.send(F5)
             else:
                 ui.send(F5)
-            ui.wait(lambda: request(port) == b"hello world-value", 15)
+            wait_for_api(ui, port, b"hello world-value")
             pid = (root / "work/pid.txt").read_text()
             print("API en ejecución", flush=True)
             pending = pool.submit(query, port)

@@ -1,41 +1,14 @@
 """Prueba de F2, selección y persistencia en Linux, sin restaurar proyectos."""
 import json
 import os
-import pty
 import shutil
-import subprocess
 import tempfile
 import time
-from contextlib import contextmanager
 from pathlib import Path
 
-from check import ROOT, read_until, resize
+from terminal import editor, read_until, resize
 
 F2 = b"\x1bOQ"
-
-
-@contextmanager
-def editor(folder, target, sdk=True):
-    master, slave = pty.openpty()
-    resize(master, 100, 26)
-    # Raw PTY assertions need complete styled labels. check_ui.mjs also tests NO_COLOR.
-    env = dict(os.environ, NO_COLOR="", TERM="xterm-256color", XDG_STATE_HOME=str(folder / "state"),
-               XDG_CACHE_HOME=str(folder / "cache"), XDG_DATA_HOME=str(folder / "data"),
-               XDG_CONFIG_HOME=str(folder / "config"))
-    if not sdk:
-        env["PATH"] = str(folder / "bin")
-    proc = subprocess.Popen([ROOT / "target/release/visualvim", target], env=env,
-                            stdin=slave, stdout=slave, stderr=slave)
-    os.close(slave)
-    try:
-        yield master
-        os.write(master, b":qa!\r")
-        assert proc.wait(timeout=7) == 0
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-            proc.wait()
-        os.close(master)
 
 
 def test(folder):

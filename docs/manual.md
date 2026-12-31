@@ -261,7 +261,7 @@ los colores de sintaxis de Neovim sobre un fondo cálido.
 3. Tras editar los valores RGB en Rust o el JSON compartido, recompila
    y reinicia el IDE. Ejecuta `cargo test --locked` para verificar
    contraste y estados. Con la compilación de lanzamiento actualizada,
-   `node tests/check_editor.mjs` consulta los grupos cargados en Neovim.
+   `node tests/editor/check_editor.mjs` consulta los grupos cargados en Neovim.
 
 El selector de temas guarda la preferencia del IDE.
 
@@ -311,7 +311,7 @@ la vista. La consulta permanece completa y se respetan los caracteres
 anchos y las marcas combinadas. Si no hay coincidencias, el pie del diálogo
 ofrece volver con Esc y oculta las acciones que requieren una fila.
 
-La prueba [check_ui.mjs](../tests/check_ui.mjs) recorre los cuatro tamaños, los
+La prueba [check_ui.mjs](../tests/ui/check_ui.mjs) recorre los cuatro tamaños, los
 cinco temas y dos modos de color en una pseudoterminal. Comprueba texto,
 posición del foco, respuestas a clics y teclas, y secuencias de color de
 la selección. Las capturas representan la salida de ConPTY y se revisan
@@ -628,7 +628,7 @@ reserva aproximadamente un cuarto de la altura y ocupa todo el ancho. En una pau
 La barra inferior concentra el modo y la posición del cursor. La línea de
 comandos de Neovim sigue disponible para mensajes y órdenes.
 
-`node tests/check_ui.mjs` comprueba los cambios de tamaño en la misma sesión con
+`node tests/ui/check_ui.mjs` comprueba los cambios de tamaño en la misma sesión con
 un documento modificado, el retorno del explorador y el clic en el buscador.
 Usa ConPTY en Windows y una pseudoterminal en Linux. Repite la secuencia
 con RGB y con `NO_COLOR=1`. La fuente, el tamaño en píxeles y la barra de
@@ -1078,29 +1078,14 @@ cargo fmt --check
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked
-node tests/check_editor.mjs
-# Linux, con el SDK de .NET
-node tests/check_files.mjs
-node tests/check_tabs.mjs
-node tests/check_groups.mjs
-node tests/check_session.mjs
-node tests/check_recovery.mjs
-node tests/check_settings.mjs
-node tests/check_symbols.mjs
-node tests/check_codemap.mjs
-node tests/check_search.mjs
-# Con roslyn-language-server y el SDK de .NET 10 instalados
-node tests/check_search.mjs --roslyn
-node tests/check_completion.mjs
-node tests/check_shell.mjs
-node tests/check_lazygit.mjs
-# Con Lazygit instalado, en un repositorio temporal sin remoto
-node tests/check_lazygit.mjs --real
-# En Linux, con GitHub CLI simulado
-node tests/check_github.mjs
-node tests/check_ui.mjs
-node tests/check_layout.mjs
-node tests/check_dotnet.mjs
+node tests/run.mjs
+```
+
+El [ejecutor de integración](../tests/README.md) selecciona los casos de la plataforma. Usa `node tests/run.mjs --list` para ver los comandos individuales o `node tests/run.mjs editor workspace` para comprobar solo esos grupos. Roslyn y Lazygit reales se prueban por separado cuando están instalados.
+
+```bash
+node tests/workspace/check_search.mjs --roslyn
+node tests/integrations/check_lazygit.mjs --real
 ```
 
 Las pruebas utilizan Node.js 22 o posterior sin paquetes adicionales y
@@ -1132,15 +1117,15 @@ cambie la respuesta HTTP sin cambiar el PID y que el editor libere el puerto
 al salir. En Windows, un carácter de consola que llegue con una codificación
 distinta de UTF-8 puede aparecer como `�` en el panel de salida.
 
-Pruebas adicionales en Linux desde la raíz del repositorio:
+El grupo `node tests/run.mjs linux` incluye los siguientes casos. También se pueden ejecutar por separado desde la raíz.
 
 ```bash
-python3 tests/check.py
-python3 tests/check_selector.py
-python3 tests/check_navigation.py
-python3 tests/check_runner.py
-python3 tests/check_debug.py
-python3 tests/check_debug.py --attach
+python3 tests/linux/check_terminal.py
+python3 tests/linux/check_selector.py
+python3 tests/linux/check_navigation.py
+python3 tests/linux/check_runner.py
+python3 tests/linux/check_debug.py
+python3 tests/linux/check_debug.py --attach
 ```
 
 La prueba de edición usa Python 3, una pseudoterminal y `/proc` en Linux. Prueba cambios de

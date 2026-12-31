@@ -3,8 +3,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from check_runner import Terminal
-from check_selector import editor, resize
+from terminal import Terminal, editor, resize
 
 F1, F3, F7 = b"\x1bOP", b"\x1bOR", b"\x1b[18~"
 

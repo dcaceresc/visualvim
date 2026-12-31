@@ -4,10 +4,10 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {openEditor} from './test_terminal.mjs';
+import {openEditor, root} from '../support/terminal.mjs';
 
 // Check nested LSP ranges, delayed results and stale jumps in a real Neovim.
-execFileSync('nvim',['--clean','--headless','-i','NONE','-l','-'],{cwd:join(import.meta.dirname, '..', 'assets', 'nvim'),input:`
+execFileSync('nvim',['--clean','--headless','-i','NONE','-l','-'],{cwd:join(root, 'assets', 'nvim'),input:`
 local api = vim.api
 local symbols = dofile("symbols.lua")
 vim.bo.filetype = "cs"

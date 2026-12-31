@@ -109,7 +109,7 @@ en Linux x64. Validar cada paso en los dos sistemas.
 **Validación local.** En Windows x64 se verificaron la compilación
 Release, las búsquedas con ripgrep, la apertura y el cierre del editor y la
 persistencia de la selección entre dos sesiones con una solución temporal.
-La prueba `node tests/check_dotnet.mjs` ejecutó una API .NET 10 con
+La prueba `node tests/dotnet/check_dotnet.mjs` ejecutó una API .NET 10 con
 perfil de lanzamiento, comprobó F8 tras un error de compilación y verificó
 la cancelación y el guardado. Con NetCoreDbg de EasyDotnet se comprobó el
 breakpoint en una petición HTTP, la variable local, el avance y la respuesta
@@ -164,6 +164,6 @@ Todas las acciones tendrán una alternativa en el menú. Comprobar los atajos de
 
 ## Verificación entre etapas
 
-Desde la raíz del repositorio, ejecutar `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`, `cargo build --release --locked`, `python3 tests/check.py`, `python3 tests/check_selector.py`, `python3 tests/check_navigation.py`, `python3 tests/check_runner.py`, `python3 tests/check_debug.py` y `python3 tests/check_debug.py --attach`. Añadir pruebas de cada etapa con ejemplos temporales que puedan ejecutarse sin la copia local de BuscaTuGunpla.
+Desde la raíz del repositorio, ejecutar `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`, `cargo build --release --locked` y [las pruebas de integración](tests/README.md) con `node tests/run.mjs`. Añadir pruebas de cada etapa con ejemplos temporales que puedan ejecutarse sin la copia local de BuscaTuGunpla.
 
 Comparar inicio, latencia p95 de teclado a salida de terminal, memoria por proceso y CPU en reposo con la misma carga. Registrar también sesiones con Roslyn, Angular y logs activos. Investigar cualquier regresión perceptible al escribir o cambiar de panel antes de ampliar la interfaz.

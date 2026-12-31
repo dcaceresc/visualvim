@@ -5,9 +5,9 @@ import { accessSync, appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+export const root = join(import.meta.dirname, '..', '..');
 const exe = join(
-  import.meta.dirname,
-  '..',
+  root,
   'target',
   'release',
   process.platform === 'win32' ? 'visualvim.exe' : 'visualvim',

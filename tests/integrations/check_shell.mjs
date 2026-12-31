@@ -4,7 +4,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openEditor } from './test_terminal.mjs';
+import { openEditor } from '../support/terminal.mjs';
 
 const windows = process.platform === 'win32';
 const toggle = '\x1bj';

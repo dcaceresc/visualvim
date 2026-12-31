@@ -1,30 +1,13 @@
 """Prueba de terminal y mediciones locales en Linux, sin dependencias de Python."""
-import fcntl
 import os
 import pty
-import select
 import statistics
-import struct
 import subprocess
 import tempfile
-import termios
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def resize(fd, width, height):
-    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
-
-
-def read_until(fd, token):
-    output = bytearray()
-    end = time.monotonic() + 3
-    while token not in output:
-        if not select.select([fd], [], [], max(0, end - time.monotonic()))[0]:
-            raise AssertionError((token, output[-200:]))
-        output.extend(os.read(fd, 65536))
+from terminal import ROOT, read_until, resize
 
 
 def test(folder, embedded):
