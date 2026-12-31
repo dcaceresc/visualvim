@@ -27,18 +27,18 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 | UI-9 | Tema compartido con Neovim | [Captura](docs/ui-9.png) |
 | UI-10 | Selector de temas | [Captura](docs/ui-10.png) |
 | UI-11 | Validación visual en terminal | [Captura](docs/ui-11.png) |
-| UI-12 | Distribución de la referencia | [Distribución](src/layout.rs) |
+| UI-12 | Distribución de la referencia | [Distribución](src/ui/layout/mod.rs) |
 | UI-13 | Tema inicial Visual Studio TUI | [Paleta](assets/colors/visualstudio-tui.json) |
-| UI-14 | Barra superior y acceso a búsqueda | [Barras](src/bars.rs) |
-| UI-15 | Explorador, dependencias y NuGet | [Explorador](src/tree.rs) |
+| UI-14 | Barra superior y acceso a búsqueda | [Barras](src/ui/bars/mod.rs) |
+| UI-15 | Explorador, dependencias y NuGet | [Explorador](src/ui/explorer/mod.rs) |
 | UI-16 | Editor y sugerencias | [Prueba de C#](tests/check_completion.mjs) |
 | UI-17 | Salida y terminal integrada | [Prueba de terminal](tests/check_shell.mjs) |
-| UI-18 | Estado de Git, proyecto y documento | [Estado](src/bars/status.rs) |
+| UI-18 | Estado de Git, proyecto y documento | [Estado](src/ui/bars/status.rs) |
 | UI-19 | Proporciones y adaptación al tamaño | [Prueba de interfaz](tests/check_ui.mjs) |
 | UI-20 | Iconos y resaltado de C# | [Prueba de sintaxis](tests/check_completion.mjs) |
 | UI-21 | Menús, búsqueda y vista previa | [Prueba de editor](tests/check_editor.mjs) |
 | UI-22 | Ajuste de paneles por arrastre | [Prueba de distribución](tests/check_layout.mjs) |
-| UI-23 | Acoplamiento, ocultación y maximización | [Acoplamiento](src/layout/dock.rs) |
+| UI-23 | Acoplamiento, ocultación y maximización | [Acoplamiento](src/ui/layout/dock.rs) |
 | UI-24 | Orden, fijación y cierre de pestañas | [Prueba de pestañas](tests/check_tabs.mjs) |
 | UI-25 | Grupos de edición | [Prueba de grupos](tests/check_groups.mjs) |
 | UI-26 | Restauración del espacio de trabajo | [Prueba de sesiones](tests/check_session.mjs) |

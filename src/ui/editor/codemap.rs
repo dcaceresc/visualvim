@@ -69,7 +69,7 @@ impl CodeMap {
             }
             let inside = visible.contains(&(offset as u16));
             let (symbol, mut style) = match *value {
-                0 if inside && crate::theme::tui() => (
+                0 if inside && crate::ui::theme::tui() => (
                     "█",
                     t.secondary.fg(ratatui::style::Color::from_u32(0x52677e)),
                 ),

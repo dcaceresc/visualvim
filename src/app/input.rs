@@ -1,11 +1,13 @@
 use super::{App, Update};
 use crate::{
-    bars,
+    app::tasks::Effect,
     event::{input, pointer},
-    guide, navigation, recovery,
-    tasks::Effect,
-    theme,
-    ui::Focus,
+    ui::{
+        Focus, bars,
+        dialogs::{guide, recovery},
+        editor::navigation,
+        theme,
+    },
 };
 use crossterm::event::{self, Event};
 use std::io;
@@ -228,7 +230,7 @@ impl App {
         } else if self.selector.is_open() {
             Effect::Editor
         } else if shell_allowed && !search_key && self.tasks.shell_input(&event) {
-            if self.tasks.shell.focused {
+            if self.tasks.view.shell.focused {
                 self.nav.tree.focus = false;
             }
             Effect::Draw

@@ -2,15 +2,20 @@
 mod input;
 mod render;
 mod rpc;
+pub mod tasks;
 
 use crate::{
-    bars, codemap, config,
+    app::tasks::{Effect, Tasks},
+    config,
     core::nvim::Nvim,
     event::{self, Message, pointer},
-    files, github, grid, guide, layout, navigation, recovery, selector, settings, shell, symbols,
-    tasks::{Effect, Tasks},
-    theme,
-    ui::Focus,
+    shell,
+    ui::{
+        Focus, bars,
+        dialogs::{files, github, guide, recovery, selector, settings},
+        editor::{codemap, grid, navigation, symbols},
+        layout, theme,
+    },
     workspace::Workspace,
 };
 use ratatui::{DefaultTerminal, layout::Rect};
@@ -184,7 +189,7 @@ impl App {
                 return Ok(Update::Exit);
             }
             Message::Shell(id, msg) => {
-                if !self.tasks.shell.update(id, msg) && !dirty {
+                if !self.tasks.view.shell.update(id, msg) && !dirty {
                     return Ok(Update::Idle);
                 }
             }

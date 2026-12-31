@@ -240,10 +240,10 @@ impl Guide {
             self.refresh_git();
         }
     }
-    pub fn controls(&self) -> impl Iterator<Item = (Rect, crate::bars::Hit)> + '_ {
+    pub fn controls(&self) -> impl Iterator<Item = (Rect, crate::ui::bars::Hit)> + '_ {
         self.links
             .iter()
-            .map(|&(rect, key)| (rect, crate::bars::Hit::Home(key)))
+            .map(|&(rect, key)| (rect, crate::ui::bars::Hit::Home(key)))
     }
     pub fn shortcut(key: Key) -> Event {
         let modifiers = if matches!(key, Key::Char('g' | 'h' | 't' | 'o')) {

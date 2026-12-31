@@ -1,8 +1,8 @@
 //! Pointer capture for the toolbar, status bar and welcome links.
 use crate::{
-    bars::Hit,
-    navigation::Button,
     runner::Session,
+    ui::bars::Hit,
+    ui::editor::navigation::Button,
     ui::{self, Focus},
 };
 use crossterm::event::{Event, MouseButton::Left, MouseEventKind as Mouse};

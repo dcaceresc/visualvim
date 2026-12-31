@@ -2,7 +2,9 @@
 pub mod input;
 pub mod pointer;
 use crate::{
-    files, github, platform, search,
+    platform, search,
+    ui::dialogs::files,
+    ui::dialogs::github,
     workspace::{Catalog, Kind},
 };
 use crossterm::event::{self, Event};

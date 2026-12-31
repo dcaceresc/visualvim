@@ -1,9 +1,9 @@
 mod menu;
 mod status;
 use crate::{
+    app::tasks::Tasks,
     runner::{Action, Session},
-    selector::Selector,
-    tasks::Tasks,
+    ui::dialogs::selector::Selector,
     ui::{self, Focus},
 };
 use crossterm::event::KeyCode;
@@ -21,20 +21,20 @@ use unicode_width::UnicodeWidthStr;
 pub enum Hit {
     Menu(usize),
     Item(usize, usize),
-    File(crate::files::Action),
+    File(crate::ui::dialogs::files::Action),
     Output,
     Shell,
     Lazygit,
-    Github(crate::github::View),
-    Layout(crate::layout::Action),
+    Github(crate::ui::dialogs::github::View),
+    Layout(crate::ui::layout::Action),
     Group(&'static str),
     Theme(usize),
-    Options(crate::settings::Action),
-    Symbols(crate::symbols::Action),
+    Options(crate::ui::dialogs::settings::Action),
+    Symbols(crate::ui::editor::symbols::Action),
     Search(KeyCode),
-    Mode(crate::navigation::Mode),
+    Mode(crate::ui::editor::navigation::Mode),
     Result(u64, usize),
-    Document(crate::navigation::Button),
+    Document(crate::ui::editor::navigation::Button),
     Home(KeyCode),
     Key(u8),
     Help,

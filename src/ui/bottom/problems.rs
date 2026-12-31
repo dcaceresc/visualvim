@@ -22,7 +22,7 @@ enum Filter {
 }
 
 #[derive(Default)]
-pub(super) struct Problems {
+pub struct Problems {
     pub open: Option<bool>,
     filter: Filter,
     selected: Option<usize>,

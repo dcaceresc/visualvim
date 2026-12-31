@@ -35,7 +35,7 @@ impl Pane {
 }
 
 #[derive(Default)]
-pub(super) struct Inspection {
+pub struct Inspection {
     panes: [Pane; 2],
     tabs: [Rect; 3],
     active: usize,

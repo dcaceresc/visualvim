@@ -1,5 +1,5 @@
 use super::{App, Update};
-use crate::{bars, config, files, navigation, recovery};
+use crate::{config, ui::bars, ui::dialogs::files, ui::dialogs::recovery, ui::editor::navigation};
 use rmpv::Value;
 use std::io;
 const DOCUMENT: u64 = 30;

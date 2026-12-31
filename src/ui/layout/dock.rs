@@ -1,5 +1,5 @@
 use super::{Panels, Sizes};
-use crate::{bars::Hit, tasks::Tasks, tree::Tree, ui};
+use crate::{app::tasks::Tasks, ui, ui::bars::Hit, ui::explorer::Tree};
 use ratatui::{Frame, layout::Rect, widgets::Paragraph};
 use serde_json_lenient::Value;
 

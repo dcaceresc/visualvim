@@ -1,12 +1,10 @@
 // Local search results use the same modal, selection and pointer revisions as rg.
-use super::{Control, Key, Navigation, Search, ui};
+use super::{Control, Key, Navigation, ui};
 use crate::{
-    bars::Menu, event::pointer::Outcome, layout::Panels, selector::Selector, symbols::Symbols,
-    tasks::Tasks,
+    app::tasks::Tasks, event::pointer::Outcome, ui::bars::Menu, ui::dialogs::selector::Selector,
+    ui::editor::symbols::Symbols, ui::layout::Panels,
 };
 use crossterm::event::{Event, KeyEventKind};
-use ratatui::{Frame, layout::Rect};
-use unicode_width::UnicodeWidthStr;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mode {
@@ -136,63 +134,12 @@ impl Navigation {
     }
 }
 
-impl Search {
-    pub fn len(&self) -> usize {
-        if self.mode.local() {
-            self.choices.len()
-        } else {
-            self.hits.len()
-        }
-    }
-
-    pub fn render_choices(&mut self, f: &mut Frame, revision: u64) {
-        let width = self.bounds.width.saturating_sub(2) as usize;
-        for (i, c) in self
-            .choices
-            .iter()
-            .enumerate()
-            .skip(self.offset)
-            .take(self.bounds.height as usize)
-        {
-            let rect = Rect::new(
-                self.bounds.x,
-                self.bounds.y + (i - self.offset) as u16,
-                self.bounds.width,
-                1,
-            );
-            let suffix = if c.enabled {
-                c.detail.clone()
-            } else {
-                format!("No disponible  {}", c.detail)
-            };
-            let suffix = ui::middle(&suffix, width.saturating_sub(8));
-            let name = ui::middle(&c.name, width.saturating_sub(suffix.width() + 1));
-            let gap = width.saturating_sub(name.width() + suffix.width());
-            let style = if c.enabled {
-                ui::theme().panel
-            } else {
-                ui::theme().secondary
-            };
-            ui::row(
-                f,
-                rect,
-                &format!("{name}{}{suffix}", " ".repeat(gap)),
-                style,
-                i == self.index,
-            );
-            if c.enabled {
-                self.controls.push((rect, Control::Result(revision, i)));
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
-        navigation::Button,
         search::{Hit, Preview, Results},
+        ui::editor::navigation::Button,
         workspace::Workspace,
     };
     use crossterm::event::{KeyEvent, KeyModifiers};

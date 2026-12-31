@@ -1,11 +1,11 @@
 use super::{Bars, Hit};
-use crate::files::Action as File;
-use crate::github::View;
+use crate::ui::dialogs::files::Action as File;
+use crate::ui::dialogs::github::View;
 use crate::{
+    app::tasks::Tasks,
     event::pointer::Outcome,
-    layout::{Action, Panels},
-    tasks::Tasks,
     ui,
+    ui::layout::{Action, Panels},
 };
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, KeyModifiers, MouseEventKind};
 use ratatui::{
@@ -37,17 +37,17 @@ const GROUPS: &[(&str, &[Entry]); ROOT] = &[
             (
                 "Ir al tipo",
                 "Alt+C",
-                Hit::Symbols(crate::symbols::Action::Types),
+                Hit::Symbols(crate::ui::editor::symbols::Action::Types),
             ),
             (
                 "Ir al miembro",
                 "Alt+N",
-                Hit::Symbols(crate::symbols::Action::Members),
+                Hit::Symbols(crate::ui::editor::symbols::Action::Members),
             ),
             (
                 "Opciones…",
                 "Alt+,",
-                Hit::Options(crate::settings::Action::Open),
+                Hit::Options(crate::ui::dialogs::settings::Action::Open),
             ),
         ],
     ),
@@ -180,9 +180,9 @@ impl Menu {
         &self,
         tasks: &Tasks,
         panels: &Panels,
-        selector: &crate::selector::Selector,
-        symbols: &crate::symbols::Symbols,
-    ) -> Vec<crate::navigation::Choice> {
+        selector: &crate::ui::dialogs::selector::Selector,
+        symbols: &crate::ui::editor::symbols::Symbols,
+    ) -> Vec<crate::ui::editor::navigation::Choice> {
         use crate::runner::Action as Run;
         let session = tasks.runner.session();
         GROUPS
@@ -213,7 +213,7 @@ impl Menu {
                             }
                             _ => true,
                         };
-                        crate::navigation::Choice {
+                        crate::ui::editor::navigation::Choice {
                             name: format!("{group} · {label}"),
                             detail: if key.is_empty() { "—" } else { key }.into(),
                             action,
@@ -273,9 +273,9 @@ impl Menu {
             && k.modifiers == KeyModifiers::ALT
         {
             let hit = match k.code {
-                Key::Char('c') => Some(Hit::Symbols(crate::symbols::Action::Types)),
-                Key::Char('n') => Some(Hit::Symbols(crate::symbols::Action::Members)),
-                Key::Char(',') => Some(Hit::Options(crate::settings::Action::Open)),
+                Key::Char('c') => Some(Hit::Symbols(crate::ui::editor::symbols::Action::Types)),
+                Key::Char('n') => Some(Hit::Symbols(crate::ui::editor::symbols::Action::Members)),
+                Key::Char(',') => Some(Hit::Options(crate::ui::dialogs::settings::Action::Open)),
                 Key::Char('z') => Some(Hit::Layout(Action::Zoom)),
                 Key::Char('v') => Some(Hit::Group("vertical")),
                 Key::Char('s') => Some(Hit::Group("horizontal")),

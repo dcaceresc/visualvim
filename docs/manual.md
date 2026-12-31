@@ -27,7 +27,7 @@ pasar al árbol y con Esc volver al editor. La cabecera activa lleva `>` y la
 selección ocupa toda la fila. En el árbol, `•` identifica el archivo abierto.
 El depurador usa `○` para puntos pendientes, `●` para confirmados y `▶` para la línea en pausa.
 
-La paleta activa de `src/theme.rs` se comparte con Neovim. Para usar los colores
+La paleta activa de `src/ui/theme/mod.rs` se comparte con Neovim. Para usar los colores
 predeterminados de la terminal, define `NO_COLOR=1` al iniciar VisualVim.
 La selección conserva el vídeo inverso y las marcas de foco siguen visibles.
 
@@ -251,7 +251,7 @@ los colores de sintaxis de Neovim sobre un fondo cálido.
 1. El tema clásico **Visual Studio oscuro** se define en [visualstudio.json](../assets/colors/visualstudio.json). Toma los
    colores de editor, sintaxis y controles de los recursos `EditorColors.pkgdef`
    y `Theme.Dark.pkgdef` de Visual Studio Community 2026 y los adapta a la terminal.
-   En [src/theme.rs](../src/theme.rs), `Palette` define los colores de
+   En [src/ui/theme/mod.rs](../src/ui/theme/mod.rs), `Palette` define los colores de
    `DARK`, `LIGHT` y `HIGH_CONTRAST`. `Theme::new` construye los estilos
    por función para las barras, paneles, controles y estados de interacción.
 2. Cada control usa un estilo de `ui::theme()`. Para añadir un grupo del editor,

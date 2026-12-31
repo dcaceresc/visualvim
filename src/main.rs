@@ -1,28 +1,13 @@
 mod app;
-mod bars;
-mod codemap;
 mod config;
 mod core;
 mod dap;
 mod event;
-mod files;
-mod github;
-mod grid;
-mod guide;
-mod layout;
-mod navigation;
 mod platform;
-mod recovery;
 mod runner;
 mod search;
-mod selector;
-mod settings;
 mod shell;
-mod symbols;
-mod tasks;
-mod theme;
 mod tools;
-mod tree;
 mod ui;
 mod workspace;
 use crossterm::{
@@ -50,7 +35,7 @@ fn main() -> io::Result<()> {
     if let Err(error) = config::migrate() {
         eprintln!("No se pudo completar la migración de preferencias · {error}");
     }
-    theme::Picker::restore();
+    ui::theme::Picker::restore();
     let input = event::keyboard()?;
     let mut terminal = ratatui::init();
     let result = (|| -> io::Result<()> {

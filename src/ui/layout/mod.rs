@@ -53,8 +53,8 @@ impl Ratios {
     fn sizes(self, (w, h): (u16, u16), visible: bool) -> Sizes {
         let scale = |length: u16, ratio| (u32::from(length) * ratio / SCALE) as u16;
         let mut sizes = Sizes::default();
-        if w >= crate::tree::DOCK_WIDTH {
-            sizes.tree = scale(w, self.tree).clamp(24, w - crate::tree::MIN_EDITOR);
+        if w >= crate::ui::explorer::DOCK_WIDTH {
+            sizes.tree = scale(w, self.tree).clamp(24, w - crate::ui::explorer::MIN_EDITOR);
         }
         if visible && h >= 5 {
             sizes.bottom = if h >= 24 {
@@ -78,7 +78,7 @@ struct Drag {
 #[derive(Default)]
 pub struct Panels {
     dock: dock::Dock,
-    buttons: Vec<(Rect, crate::bars::Hit)>,
+    buttons: Vec<(Rect, crate::ui::bars::Hit)>,
     ratios: Ratios,
     path: Option<PathBuf>,
     size: (u16, u16),
@@ -152,7 +152,14 @@ impl Panels {
         match drag.divider {
             Divider::Tree => {
                 let dx = if self.dock.tree_right { -dx } else { dx };
-                self.ratios.tree = ratio(s.tree, dx, 24, w - crate::tree::MIN_EDITOR, w, old.tree)
+                self.ratios.tree = ratio(
+                    s.tree,
+                    dx,
+                    24,
+                    w - crate::ui::explorer::MIN_EDITOR,
+                    w,
+                    old.tree,
+                )
             }
             Divider::Height => self.ratios.bottom = ratio(s.bottom, -dy, 6, h - 12, h, old.bottom),
         }
@@ -230,7 +237,7 @@ impl Panels {
         }
         let bottom = h - 1 - sizes.bottom;
         let gap = if w >= 120 { 3 } else { 2 };
-        if !tree.is_empty() && w > crate::tree::DOCK_WIDTH {
+        if !tree.is_empty() && w > crate::ui::explorer::DOCK_WIDTH {
             self.handles.push((
                 Divider::Tree,
                 Rect::new(
@@ -297,7 +304,7 @@ mod tests {
         let r = Ratios::read(&json!({"tree":9999,"bottom":9999,"output":1}));
         for width in 100..=200 {
             let size = r.sizes((width, 40), true);
-            assert_eq!(width - size.tree, crate::tree::MIN_EDITOR);
+            assert_eq!(width - size.tree, crate::ui::explorer::MIN_EDITOR);
             assert_eq!(size.bottom, 28);
         }
         assert_eq!(r.sizes((80, 12), true).bottom, 3);

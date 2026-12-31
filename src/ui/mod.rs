@@ -1,4 +1,12 @@
 //! Shared colors and focus cues for the terminal and embedded editor.
+pub mod bars;
+pub mod bottom;
+pub mod dialogs;
+pub mod editor;
+pub mod explorer;
+pub mod layout;
+pub mod theme;
+
 use ratatui::{
     Frame,
     layout::Rect,
@@ -7,7 +15,7 @@ use ratatui::{
     widgets::{Block, Paragraph},
 };
 
-pub use crate::theme::active as theme;
+pub use crate::ui::theme::active as theme;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Focus {
@@ -77,7 +85,7 @@ impl Focus {
 }
 
 pub fn framed(width: u16, height: u16) -> bool {
-    width >= crate::tree::DOCK_WIDTH && height >= 24
+    width >= crate::ui::explorer::DOCK_WIDTH && height >= 24
 }
 
 // Leave one column between adjoining frames when the dock has room.
@@ -93,7 +101,7 @@ pub fn inset(rect: Rect) -> Rect {
 }
 
 fn focus_border() -> Style {
-    if crate::theme::tui() {
+    if crate::ui::theme::tui() {
         theme().accent.fg(ratatui::style::Color::from_u32(0xa48ae8))
     } else {
         theme().accent
@@ -113,7 +121,7 @@ pub fn outline(f: &mut Frame, inner: Rect, focused: bool) {
     let mut style = theme().panel.patch(theme().secondary);
     if focused {
         style = style.patch(focus_border()).add_modifier(Modifier::BOLD);
-    } else if crate::theme::tui() {
+    } else if crate::ui::theme::tui() {
         style = style.fg(Color::from_u32(0x647188));
     }
     f.render_widget(
@@ -126,7 +134,7 @@ pub fn outline(f: &mut Frame, inner: Rect, focused: bool) {
 
 pub fn gradient(f: &mut Frame, area: Rect, reverse: bool) {
     use ratatui::style::Color;
-    if !crate::theme::tui() || area.is_empty() {
+    if !crate::ui::theme::tui() || area.is_empty() {
         return;
     }
     let end = u32::from(area.width.saturating_sub(1)).max(1);
@@ -272,6 +280,7 @@ pub fn fold(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     use ratatui::{Terminal, backend::TestBackend, style::Modifier};
 
     #[test]

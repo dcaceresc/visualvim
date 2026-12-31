@@ -537,7 +537,7 @@ mod tests {
         assert_eq!(buf[(0, 0)].symbol(), "▤");
     }
     fn tree_area(tree: &Tree, width: u16) -> Rect {
-        let sizes = crate::layout::Panels::default().sizes((width, 20), true);
+        let sizes = crate::ui::layout::Panels::default().sizes((width, 20), true);
         tree.layout(width, 20, sizes.tree)
     }
 

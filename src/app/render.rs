@@ -1,6 +1,6 @@
 use super::App;
 use crate::{
-    bars,
+    ui::bars,
     ui::{self, Focus},
 };
 use ratatui::{DefaultTerminal, Frame};
@@ -60,7 +60,7 @@ impl App {
                 ],
             )?;
         }
-        self.tasks.shell.sync(&self.root, &self.tx);
+        self.tasks.view.shell.sync(&self.root, &self.tx);
 
         Ok(())
     }
@@ -126,7 +126,7 @@ impl App {
         self.nav.render(frame, focus, self.guide.welcome);
         self.tasks.render(frame, focus, session, sizes);
         self.panels
-            .buttons(frame, self.nav.tree.area, self.tasks.bottom_area);
+            .buttons(frame, self.nav.tree.area, self.tasks.view.bottom_area);
         self.panels
             .render(frame, self.nav.tree.area, sizes, focus.modal());
         if self.guide.page().is_none() {

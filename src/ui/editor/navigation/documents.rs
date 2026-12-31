@@ -427,7 +427,7 @@ mod tests {
                 ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 3)).unwrap();
             nav.layout(
                 (width, 24),
-                crate::layout::Panels::default().sizes((width, 24), true),
+                crate::ui::layout::Panels::default().sizes((width, 24), true),
             );
             let mut previous = None;
             for focused in [true, false, true] {

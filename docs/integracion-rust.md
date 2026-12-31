@@ -70,7 +70,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-04 | Trasladar el paquete Rust a la raíz | Completa |
 | INT-05 | Organizar recursos y migrar la configuración sin perder datos | Completa |
 | INT-06 | Separar aplicación y eventos | Completa |
-| INT-07 | Modularizar la interfaz | Pendiente |
+| INT-07 | Modularizar la interfaz | Completa |
 | INT-08 | Modularizar los servicios internos | Pendiente |
 | INT-09 | Organizar pruebas y utilidades | Pendiente |
 | INT-10 | Actualizar la integración continua | Pendiente |
@@ -104,6 +104,24 @@ La [migración](../src/config/migration.rs) conserva las claves por proyecto, re
 [El lector de eventos](../src/event/mod.rs) se comparte entre proyectos y dirige el teclado, el ratón y los cambios de tamaño a la cola activa. Cuando hay una tarea en ejecución, el ciclo revisa su progreso cada 40 ms si no llegan mensajes. En reposo espera al siguiente mensaje.
 
 [core/nvim](../src/core/nvim/mod.rs) gestiona el proceso y el transporte MessagePack. La aplicación decide cómo aplicar las [respuestas y notificaciones](../src/app/rpc.rs), a qué control dirigir [la entrada](../src/app/input.rs) y cuándo [dibujar la interfaz](../src/app/render.rs).
+
+### INT-07 · Interfaz modular
+
+[La interfaz](../src/ui/mod.rs) comparte el foco y los componentes básicos entre siete módulos.
+
+| Módulo | Responsabilidad |
+|---|---|
+| [bars](../src/ui/bars/mod.rs) | Menús, herramientas y barra de estado |
+| [layout](../src/ui/layout/mod.rs) | Tamaño, acoplamiento y controles de los paneles |
+| [explorer](../src/ui/explorer/mod.rs) | Árbol de archivos, dependencias y NuGet |
+| [editor](../src/ui/editor/mod.rs) | Cuadrícula, pestañas, grupos, símbolos y mapa de código |
+| [bottom](../src/ui/bottom/mod.rs) | Salida, problemas, inspección y terminal en un panel compartido |
+| [dialogs](../src/ui/dialogs/mod.rs) | Archivo, proyectos, búsqueda, tareas, ayuda, GitHub, opciones y recuperación |
+| [theme](../src/ui/theme/mod.rs) | Paletas y selector de temas |
+
+[La aplicación](../src/app/render.rs) coordina el dibujo. [El controlador de tareas](../src/app/tasks.rs) gestiona la ejecución y las acciones disponibles. El panel inferior empieza oculto y conserva la sesión de terminal al cambiar a Salida. La búsqueda devuelve una solicitud de vista previa cuando hay espacio y cambia la selección.
+
+La extracción de servicios de archivos, Git, GitHub, .NET y terminal corresponde a INT-08.
 
 ## Criterios de integración
 

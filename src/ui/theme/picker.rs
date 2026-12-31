@@ -1,7 +1,7 @@
 use super::{CURRENT, Choice, active};
 use crate::{
-    bars::Hit,
     config,
+    ui::bars::Hit,
     ui::{self, Focus},
 };
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, KeyModifiers};

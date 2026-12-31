@@ -1,8 +1,8 @@
 use crate::{
-    bars::Hit,
     config::preferences::{self, ITEMS, SECONDS, normalized},
-    theme::Picker,
     ui,
+    ui::bars::Hit,
+    ui::theme::Picker,
 };
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, KeyModifiers as Mods, MouseEventKind};
 use ratatui::{

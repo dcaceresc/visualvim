@@ -1,4 +1,4 @@
-use crate::{bars::Hit, ui};
+use crate::{ui, ui::bars::Hit};
 use crossterm::event::{
     Event, KeyCode as Key, KeyEventKind, KeyModifiers, MouseEventKind as Mouse,
 };
@@ -86,7 +86,7 @@ impl Symbols {
     pub fn source(&self) -> &'static str {
         if self.server { "Roslyn" } else { "Local" }
     }
-    pub fn choices(&self) -> Vec<crate::navigation::Choice> {
+    pub fn choices(&self) -> Vec<crate::ui::editor::navigation::Choice> {
         self.entries
             .iter()
             .enumerate()
@@ -94,7 +94,7 @@ impl Symbols {
                 let owner = s.owner.checked_sub(1).and_then(|idx| self.entries.get(idx));
                 let name =
                     owner.map_or_else(|| s.name.clone(), |t| format!("{}.{}", t.name, s.name));
-                crate::navigation::Choice {
+                crate::ui::editor::navigation::Choice {
                     name,
                     detail: format!("{} · L{}", s.kind, s.jump),
                     action: Hit::Symbols(Action::Select(i)),

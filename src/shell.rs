@@ -1,13 +1,9 @@
 //! A separate, configuration-free Neovim owns the shell PTY and emulates ANSI.
 mod lazygit;
-use crate::{event::Message, event::input, grid::Grid, platform::Group, tools, ui};
+use crate::{event::Message, event::input, platform::Group, tools, ui, ui::editor::grid::Grid};
 use crossterm::event::{Event, KeyCode, KeyEventKind, MouseEventKind};
 pub use lazygit::Lazygit;
-use ratatui::{
-    Frame,
-    layout::Rect,
-    widgets::{Block, Paragraph},
-};
+use ratatui::layout::Rect;
 use rmpv::Value;
 use std::{
     io::{self, BufReader, Write},
@@ -95,7 +91,7 @@ struct Host {
     child: Child,
     group: Group,
     size: (u16, u16),
-    theme: &'static crate::theme::Theme,
+    theme: &'static crate::ui::theme::Theme,
     title: String,
 }
 
@@ -316,54 +312,11 @@ impl Shell {
         true
     }
 
-    pub fn render(&mut self, f: &mut Frame, area: Rect, focused: bool) {
-        self.area = area;
-        if area.is_empty() {
-            return;
-        }
-        f.render_widget(Block::default().style(ui::theme().panel), area);
-        let hint = if focused { "Esc volver" } else { "Alt+J" };
-        let title = self
-            .host
-            .as_ref()
-            .filter(|h| !h.title.is_empty())
-            .map_or_else(|| "Terminal".into(), |h| format!("Terminal · {}", h.title));
-        let width = if area.width >= 28 {
-            area.width - 3
-        } else {
-            area.width
-        };
-        let caption = if width >= 36 {
-            format!(
-                "{}   {hint}",
-                ui::middle(&title, width as usize - hint.len() - 5)
-            )
-        } else {
-            ui::middle(&title, width.saturating_sub(2) as usize)
-        };
-        ui::header(
-            f,
-            Rect::new(area.x, area.y, width, 1),
-            '›',
-            &caption,
-            focused,
-        );
-        let body = Rect::new(area.x, area.y + 1, area.width, area.height - 1);
-        if self.host.is_none() {
-            let label = if self.status.is_empty() {
-                "Clic o Alt+J para iniciar"
-            } else {
-                &self.status
-            };
-            f.render_widget(
-                Paragraph::new(format!("  {label}")).style(ui::theme().secondary),
-                body,
-            );
-        } else {
-            f.render_widget(&self.grid, body);
-            if focused && self.grid.cursor.0 < body.width && self.grid.cursor.1 < body.height {
-                f.set_cursor_position((body.x + self.grid.cursor.0, body.y + self.grid.cursor.1));
-            }
-        }
+    pub fn title(&self) -> Option<&str> {
+        self.host.as_ref().map(|host| host.title.as_str())
+    }
+
+    pub fn screen(&self) -> Result<&Grid, &str> {
+        self.host.as_ref().map(|_| &self.grid).ok_or(&self.status)
     }
 }
