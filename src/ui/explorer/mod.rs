@@ -1,5 +1,6 @@
 mod references;
-use crate::{ui, workspace::name};
+use crate::core::workspace::files::{children, modified};
+use crate::{core::workspace::name, ui};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -8,9 +9,10 @@ use ratatui::{
 };
 use references::References;
 pub use references::View;
+#[cfg(test)]
+use std::fs;
 use std::{
     collections::HashSet,
-    fs,
     path::{Path, PathBuf},
 };
 use unicode_width::UnicodeWidthStr;
@@ -42,10 +44,6 @@ pub struct Tree {
     pub focus: bool,
     pub visible: bool,
     pub area: Rect,
-}
-
-fn modified(dir: &Path) -> Option<std::time::SystemTime> {
-    dir.metadata().and_then(|m| m.modified()).ok()
 }
 
 fn file_icon(path: &Path) -> &'static str {
@@ -159,36 +157,7 @@ impl Tree {
     }
     fn folder(&mut self, path: PathBuf, depth: usize) {
         self.dirs.push((path.clone(), modified(&path)));
-        let mut items: Vec<_> = fs::read_dir(path)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| {
-                let ty = e.file_type().ok()?;
-                if !ty.is_file() && !ty.is_dir() {
-                    return None;
-                }
-                let path = e.path();
-                if ty.is_dir()
-                    && matches!(
-                        name(&path),
-                        ".git"
-                            | ".vs"
-                            | "node_modules"
-                            | "obj"
-                            | "bin"
-                            | "target"
-                            | ".angular"
-                            | "dist"
-                    )
-                {
-                    return None;
-                }
-                Some((!ty.is_dir(), path))
-            })
-            .collect();
-        items.sort();
-        for (file, path) in items {
+        for (file, path) in children(&path) {
             let label = name(&path).to_owned();
             self.add(path, label, !file, depth)
         }

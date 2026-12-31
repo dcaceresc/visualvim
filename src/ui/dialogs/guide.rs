@@ -1,7 +1,7 @@
 use crate::{
+    core::workspace::name,
     event::Message,
     ui::{self, Focus},
-    workspace::name,
 };
 use crossterm::event::{
     Event, KeyCode as Key, KeyEvent, KeyEventKind, KeyModifiers as Mods, MouseEventKind as Mouse,
@@ -12,13 +12,7 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Clear, Paragraph},
 };
-use std::{
-    io::{self, BufRead, BufReader},
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
-    sync::mpsc::SyncSender,
-    thread,
-};
+use std::{path::PathBuf, sync::mpsc::SyncSender};
 
 const START: &[(Key, &str, &str)] = &[
     (Key::F(3), "F3", "Abrir archivo"),
@@ -135,43 +129,6 @@ fn hints(focus: Focus) -> &'static [&'static str] {
 }
 
 // Read only the branch and dirty bit. Lazygit owns the changes view.
-fn status(root: &Path) -> io::Result<String> {
-    let mut child = Command::new(crate::tools::resolve("git")?)
-        .current_dir(root)
-        .args([
-            "--no-optional-locks",
-            "-c",
-            "core.fsmonitor=false",
-            "status",
-            "--porcelain=v2",
-            "--branch",
-            "--",
-            ".",
-        ])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    let mut branch = None;
-    let mut dirty = false;
-    for line in BufReader::new(child.stdout.take().unwrap())
-        .lines()
-        .map_while(Result::ok)
-    {
-        if let Some(name) = line.strip_prefix("# branch.head ") {
-            branch = Some(name.to_owned());
-        } else if !line.starts_with("# ") {
-            dirty = true;
-        }
-    }
-    if child.wait()?.success()
-        && let Some(name) = branch
-    {
-        return Ok(format!("{name}{}", if dirty { "*" } else { "" }));
-    }
-    Err(io::Error::other("Sin rama Git"))
-}
-
 pub struct Guide {
     root: PathBuf,
     tx: SyncSender<Message>,
@@ -220,15 +177,7 @@ impl Guide {
         }
         self.pending = true;
         self.generation += 1;
-        let id = self.generation;
-        let tx = self.tx.clone();
-        let root = self.root.clone();
-        thread::spawn(move || {
-            let result = status(&root);
-            let issue = crate::shell::Lazygit::issue(result.is_ok());
-            let lines = result.ok();
-            let _ = tx.send(Message::Git(id, lines, issue));
-        });
+        crate::core::git::refresh(self.root.clone(), self.generation, self.tx.clone());
     }
     pub fn result(&mut self, id: u64, branch: Option<String>) {
         if id != self.generation {

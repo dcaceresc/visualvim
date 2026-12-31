@@ -2,10 +2,11 @@
 pub mod input;
 pub mod pointer;
 use crate::{
-    platform, search,
-    ui::dialogs::files,
-    ui::dialogs::github,
-    workspace::{Catalog, Kind},
+    core::dotnet::{Catalog, Kind},
+    core::github,
+    core::platform,
+    core::workspace::files,
+    core::workspace::search,
 };
 use crossterm::event::{self, Event};
 use rmpv::Value;

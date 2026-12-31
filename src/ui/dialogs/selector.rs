@@ -1,8 +1,9 @@
 use crate::{
     config::{read_state, save, state_path},
+    core::dotnet::{self, Catalog, Kind, Selection, runner},
+    core::workspace::{Workspace, name},
     event::Message,
     ui,
-    workspace::*,
 };
 use crossterm::event::{Event, KeyCode as Key, KeyEventKind, MouseButton, MouseEventKind as Mouse};
 use ratatui::{
@@ -11,7 +12,7 @@ use ratatui::{
     text::Span,
     widgets::{Clear, List, ListItem, ListState},
 };
-use std::{path::PathBuf, sync::mpsc::SyncSender, thread};
+use std::{path::PathBuf, sync::mpsc::SyncSender};
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -51,12 +52,12 @@ impl Selector {
     pub fn is_open(&self) -> bool {
         self.open
     }
-    pub fn task(&self, action: crate::runner::Action) -> Result<crate::runner::Task, &'static str> {
+    pub fn task(&self, action: runner::Action) -> Result<runner::Task, &'static str> {
         if self.busy {
             return Err("Espera a que termine la consulta de .NET");
         }
         let app = self.selected.app.map(|i| &self.catalog.projects[i]);
-        let build = action == crate::runner::Action::Build;
+        let build = action == runner::Action::Build;
         let solution = self.solution.map(|i| &self.ws.solutions[i]);
         let target = if build {
             solution
@@ -66,7 +67,7 @@ impl Selector {
             app.map(|p| &p.path)
         }
         .ok_or("Elige un proyecto .NET en F2")?;
-        Ok(crate::runner::Task {
+        Ok(runner::Task {
             target: target.clone(),
             configuration: self.selected.config(),
             profile: app
@@ -103,10 +104,7 @@ impl Selector {
         let sln = index.map(|i| self.ws.solutions[i].clone());
         self.state = state_path(sln.as_deref().unwrap_or(&self.ws.root));
         self.busy = true;
-        let (tx, root, local) = (self.tx.clone(), self.ws.root.clone(), self.ws.local.clone());
-        thread::spawn(move || {
-            let _ = tx.send(Message::Loaded(Catalog::load(&root, sln.as_deref(), local)));
-        });
+        dotnet::load_catalog(&self.ws, sln, self.tx.clone());
     }
     pub fn loaded(&mut self, catalog: Catalog) {
         self.busy = false;
@@ -233,11 +231,8 @@ impl Selector {
             if key == Some(Key::Char('s')) {
                 let path = self.catalog.projects[i].path.clone();
                 let config = self.selected.config();
-                let tx = self.tx.clone();
                 self.busy = true;
-                thread::spawn(move || {
-                    let _ = tx.send(Message::Evaluated(i, evaluate(&path, config)));
-                });
+                dotnet::evaluate_project(i, path, config, self.tx.clone());
             }
             if key.is_some() {
                 self.confirm = None;

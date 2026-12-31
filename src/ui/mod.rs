@@ -5,6 +5,7 @@ pub mod dialogs;
 pub mod editor;
 pub mod explorer;
 pub mod layout;
+pub mod lazygit;
 pub mod theme;
 
 use ratatui::{
@@ -16,6 +17,11 @@ use ratatui::{
 };
 
 pub use crate::ui::theme::active as theme;
+
+fn terminal_colors() -> crate::core::terminal::Colors {
+    let panel = theme().panel;
+    [panel.fg, panel.bg].map(|c| c.map(|v| v.to_string()))
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Focus {

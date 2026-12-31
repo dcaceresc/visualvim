@@ -1,7 +1,7 @@
 use crate::{
-    runner::{Diagnostic, Location, Output},
+    core::dotnet::runner::{Diagnostic, Location, Output},
+    core::workspace::name,
     ui::{self, Focus},
-    workspace::name,
 };
 use crossterm::event::{KeyCode as Key, MouseButton, MouseEvent, MouseEventKind as Mouse};
 use ratatui::{

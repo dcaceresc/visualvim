@@ -34,10 +34,12 @@ def test(folder):
         ui.send(F7 + b"uniqueNeedle")
         ui.expect(b"alpha.txt:2")
         ui.send(b"\r")
+        # The preview also contains the match. Wait for the editor cursor.
         ui.expect(b"uniqueNeedle")
-        ui.send(b":call writefile([string(line('.'))], 'position')\r")
-        ui.wait(lambda: (root / "position").exists())
-        assert (root / "position").read_text().strip() == "2"
+        ui.expect(b"\x1b[?25h")
+        ui.send(b":call writefile([expand('%:t'), string(line('.'))], 'position')\r")
+        ui.wait(lambda: (root / "position").exists() and (root / "position").stat().st_size > 0)
+        assert (root / "position").read_text().splitlines() == ["alpha.txt", "2"]
         ui.send(click(44, 3))
         ui.expect(b"SECOND_LINE")
         ui.send(click(29, 3))
@@ -45,7 +47,10 @@ def test(folder):
         first.write_text("EXTERNAL_VERSION\n")
         ui.expect(b"EXTERNAL_VERSION")
         ui.send(b"ggIlocal_change \x1b")
-        ui.expect(b"local_change")
+        # A PTY may deliver the inserted text in several incremental redraws.
+        ui.send(b":call writefile([getline(1)], 'edited')\r")
+        ui.wait(lambda: (root / "edited").exists() and (root / "edited").stat().st_size > 0)
+        assert (root / "edited").read_text() == "local_change EXTERNAL_VERSION\n"
         time.sleep(.2)
         first.write_text("ON_DISK\n")
         ui.expect(b"! Comparar")
@@ -56,7 +61,7 @@ def test(folder):
         ui.send(click(51, 3))
         ui.expect(b"Guarda los cambios")
         ui.send(b":call writefile(getline(1, '$'), 'copy')\r")
-        ui.wait(lambda: (root / "copy").exists())
+        ui.wait(lambda: (root / "copy").exists() and (root / "copy").stat().st_size > 0)
         assert (root / "copy").read_text() == "local_change EXTERNAL_VERSION\n"
         assert first.read_text() == "ON_DISK\n"
         resize(fd, 55, 16)

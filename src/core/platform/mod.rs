@@ -1,3 +1,5 @@
+pub mod native;
+pub mod tools;
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]

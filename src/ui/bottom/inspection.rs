@@ -1,7 +1,7 @@
 use crate::{
-    dap::{StackFrame, View},
+    core::dap::{StackFrame, View},
+    core::workspace::name,
     ui::{self, Focus},
-    workspace::name,
 };
 use crossterm::event::{KeyCode as Key, MouseButton, MouseEvent, MouseEventKind as Mouse};
 use ratatui::{
@@ -320,7 +320,7 @@ impl Inspection {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dap::Local;
+    use crate::core::dap::Local;
     use ratatui::{Terminal, backend::TestBackend};
 
     #[test]

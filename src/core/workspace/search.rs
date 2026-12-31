@@ -122,7 +122,7 @@ fn matched(root: &Path, raw: &str) -> Option<Hit> {
 }
 
 fn search(root: &Path, q: &Query) -> io::Result<Vec<Hit>> {
-    let mut cmd = Command::new(crate::tools::resolve("rg")?);
+    let mut cmd = Command::new(crate::core::platform::tools::resolve("rg")?);
     cmd.current_dir(root).args([
         "--no-config",
         "--path-separator",
@@ -224,7 +224,7 @@ mod tests {
     }
     #[test]
     fn searches_with_both_separators_and_unicode() {
-        if crate::tools::resolve("rg").is_err() {
+        if crate::core::platform::tools::resolve("rg").is_err() {
             return;
         }
         let tmp = tempfile::tempdir().unwrap();

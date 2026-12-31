@@ -71,7 +71,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-05 | Organizar recursos y migrar la configuración sin perder datos | Completa |
 | INT-06 | Separar aplicación y eventos | Completa |
 | INT-07 | Modularizar la interfaz | Completa |
-| INT-08 | Modularizar los servicios internos | Pendiente |
+| INT-08 | Modularizar los servicios internos | Completa |
 | INT-09 | Organizar pruebas y utilidades | Pendiente |
 | INT-10 | Actualizar la integración continua | Pendiente |
 | INT-11 | Preparar distribución e instalación | Pendiente |
@@ -121,7 +121,22 @@ La [migración](../src/config/migration.rs) conserva las claves por proyecto, re
 
 [La aplicación](../src/app/render.rs) coordina el dibujo. [El controlador de tareas](../src/app/tasks.rs) gestiona la ejecución y las acciones disponibles. El panel inferior empieza oculto y conserva la sesión de terminal al cambiar a Salida. La búsqueda devuelve una solicitud de vista previa cuando hay espacio y cambia la selección.
 
-La extracción de servicios de archivos, Git, GitHub, .NET y terminal corresponde a INT-08.
+### INT-08 · Servicios internos
+
+[El núcleo](../src/core/mod.rs) agrupa los servicios del IDE. Los módulos de `core/` no importan Ratatui ni Crossterm. La interfaz conserva el dibujo, el foco y los controles. Los trabajos en segundo plano entregan sus resultados por la [cola de eventos](../src/event/mod.rs).
+
+| Servicio | Responsabilidad |
+|---|---|
+| [nvim](../src/core/nvim/mod.rs) | Ciclo del editor, transporte RPC y [lectura de eventos de redibujado](../src/core/nvim/redraw.rs) |
+| [terminal](../src/core/terminal/mod.rs) | Arranque, redimensionamiento y cierre de las sesiones independientes de Terminal y Lazygit |
+| [platform](../src/core/platform/mod.rs) | Grupos de procesos, señales, detección de herramientas y diálogo nativo de guardado |
+| [workspace](../src/core/workspace/mod.rs) | Rutas, descubrimiento del proyecto, listado de archivos, búsqueda con ripgrep y vistas previas |
+| [dotnet](../src/core/dotnet/mod.rs) | Soluciones, perfiles, referencias, plantillas, evaluación MSBuild y [ejecución](../src/core/dotnet/runner.rs) |
+| [dap](../src/core/dap/mod.rs) | Cliente NetCoreDbg, sesiones de depuración y puntos de interrupción |
+| [git](../src/core/git.rs) | Consulta de rama y cambios locales, y disponibilidad de Lazygit |
+| [github](../src/core/github.rs) | Consultas de issues y pull requests con GitHub CLI a petición del usuario |
+
+Lazygit mantiene en exclusiva las operaciones de control de versiones. La terminal del usuario conserva su proceso y sus dimensiones al ocultarse.
 
 ## Criterios de integración
 

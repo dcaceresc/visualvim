@@ -1,15 +1,12 @@
 mod app;
 mod config;
 mod core;
-mod dap;
 mod event;
-mod platform;
-mod runner;
-mod search;
-mod shell;
-mod tools;
 mod ui;
-mod workspace;
+use crate::core::{
+    platform::{self, tools},
+    workspace::Workspace,
+};
 use crossterm::{
     event::{
         self as terminal_event, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste,
@@ -18,7 +15,6 @@ use crossterm::{
     execute,
 };
 use std::io;
-use workspace::Workspace;
 
 fn main() -> io::Result<()> {
     let mut args = std::env::args_os().skip(1);

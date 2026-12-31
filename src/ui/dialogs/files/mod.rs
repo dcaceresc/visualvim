@@ -1,10 +1,16 @@
 //! File operations use the editor for buffers and a new workspace for project changes.
-mod native;
+use crate::core::{
+    dotnet::templates::{TEMPLATES, create_project},
+    platform::native,
+    workspace::files::{Filter, ResultMessage, browse},
+};
+#[cfg(test)]
+use std::fs;
 
 use crate::{
+    core::workspace::{self, Workspace},
     event::Message,
-    tools, ui,
-    workspace::{self, Workspace},
+    ui,
 };
 use crossterm::event::{
     Event, KeyCode as Key, KeyEvent, KeyEventKind, KeyModifiers as Mods, MouseButton,
@@ -16,11 +22,9 @@ use ratatui::{
     widgets::{Clear, Paragraph},
 };
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     sync::mpsc::SyncSender,
-    thread,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,22 +70,10 @@ impl Action {
     }
 }
 
-const TEMPLATES: &[(&str, &str)] = &[
-    ("Consola", "console"),
-    ("Biblioteca", "classlib"),
-    ("API web", "webapi"),
-    ("Solución vacía", "sln"),
-];
-
 pub enum Request {
     Editor(&'static str, PathBuf),
     Switch(Workspace),
     Create(PathBuf, usize),
-}
-
-pub enum ResultMessage {
-    Native(io::Result<Option<PathBuf>>),
-    Created(io::Result<Workspace>),
 }
 
 #[derive(Default)]
@@ -120,24 +112,15 @@ impl Dialog {
         let mut dir = root;
         if action == Action::SaveAs {
             dir = current.and_then(Path::parent).unwrap_or(root);
-            if let Some(mut command) = native::save(dir, current) {
-                let tx = tx.clone();
+            if native::request_save(dir, current, tx) {
                 self.waiting = Some("Guardar como · Elige el destino en el gestor de archivos");
-                thread::spawn(move || {
-                    let result = native::choose(&mut command);
-                    let _ = tx.send(Message::Files(ResultMessage::Native(result)));
-                });
             }
         }
         self.browser = Some(Browser::new(action, dir));
     }
     pub fn create(&mut self, path: PathBuf, template: usize, tx: &SyncSender<Message>) {
         self.waiting = Some("Creando proyecto o solución…");
-        let tx = tx.clone();
-        thread::spawn(move || {
-            let result = create(&path, template);
-            let _ = tx.send(Message::Files(ResultMessage::Created(result)));
-        });
+        create_project(path, template, tx.clone());
     }
     pub fn finish(&mut self, result: ResultMessage, warning: &mut Option<String>) {
         self.waiting = None;
@@ -194,40 +177,6 @@ impl Dialog {
     }
 }
 
-fn create(path: &Path, template: usize) -> io::Result<Workspace> {
-    let exe = tools::resolve("dotnet")?;
-    let name = path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| io::Error::other("Nombre no válido"))?;
-    if name.starts_with('-') || name.contains(['\\', '/', ':']) {
-        return Err(io::Error::other("Nombre no válido"));
-    }
-    let kind = TEMPLATES[template].1;
-    // Reserve an empty directory atomically. Never run dotnet new over an existing project.
-    fs::create_dir(path)?;
-    let mut command = Command::new(exe);
-    command
-        .current_dir(path)
-        .stdin(Stdio::null())
-        .args(["new", kind, "--name", name, "--output", "."]);
-    if kind != "sln" {
-        command.arg("--no-restore");
-    }
-    let out = command.output()?;
-    if !out.status.success() {
-        let reason = String::from_utf8_lossy(&out.stderr);
-        return Err(io::Error::other(format!(
-            "dotnet new: {}",
-            reason
-                .lines()
-                .next()
-                .unwrap_or("Error al crear el proyecto")
-        )));
-    }
-    Workspace::folder(path)
-}
-
 struct Browser {
     action: Action,
     dir: PathBuf,
@@ -261,23 +210,12 @@ impl Browser {
         b
     }
     fn browse(&mut self, dir: &Path) -> io::Result<()> {
-        let dir = dunce::canonicalize(dir)?;
-        let mut entries: Vec<_> = fs::read_dir(&dir)?
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| {
-                p.is_dir()
-                    || match self.action {
-                        Action::Project => workspace::solution(p) || workspace::project(p),
-                        Action::Open | Action::SaveAs => p.is_file(),
-                        _ => false,
-                    }
-            })
-            .collect();
-        entries.sort_by_cached_key(|p| (!p.is_dir(), workspace::name(p).to_lowercase()));
-        if let Some(parent) = dir.parent() {
-            entries.insert(0, parent.to_owned());
-        }
+        let filter = match self.action {
+            Action::Project => Filter::Projects,
+            Action::Open | Action::SaveAs => Filter::Files,
+            _ => Filter::Directories,
+        };
+        let (dir, entries) = browse(dir, filter)?;
         self.entries = entries;
         self.dir = dir;
         self.text.clear();

@@ -1,7 +1,7 @@
 // Minimal DAP client. The adapter owns launch and attach. Neovim never spawns a debuggee.
 mod breakpoints;
-use crate::platform::Group;
-use crate::runner::{Action, Shared, Task};
+use crate::core::dotnet::runner::{Action, Shared, Task};
+use crate::core::platform::Group;
 use serde_json_lenient::{Value, from_str_lenient, json};
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -76,7 +76,7 @@ pub struct View {
 
 fn launch(task: &Task) -> io::Result<Value> {
     let dir = task.target.parent().unwrap();
-    let result = Command::new(crate::tools::resolve("dotnet")?)
+    let result = Command::new(crate::core::platform::tools::resolve("dotnet")?)
         .current_dir(dir)
         .arg("msbuild")
         .arg(&task.target)
@@ -93,7 +93,7 @@ fn launch(task: &Task) -> io::Result<Value> {
         .as_str()
         .filter(|s| !s.is_empty())
         .ok_or_else(|| io::Error::other("Falta TargetPath"))?;
-    let assembly = crate::workspace::project_path(dir, file);
+    let assembly = crate::core::workspace::project_path(dir, file);
     if !result.status.success() || !assembly.is_file() {
         return Err(io::Error::other(
             "Ensamblado no encontrado para la configuración elegida",
@@ -123,7 +123,7 @@ fn launch(task: &Task) -> io::Result<Value> {
             }
         }
     }
-    let cwd = crate::workspace::project_path(
+    let cwd = crate::core::workspace::project_path(
         dir,
         profile["workingDirectory"]
             .as_str()
@@ -416,7 +416,7 @@ pub fn run(task: &Task, out: &Shared, stop: &AtomicBool) -> io::Result<ExitStatu
         return Err(io::ErrorKind::Interrupted.into());
     }
     let (mut child, group) = Group::spawn(
-        Command::new(crate::tools::resolve("netcoredbg")?)
+        Command::new(crate::core::platform::tools::resolve("netcoredbg")?)
             .arg("--interpreter=vscode")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

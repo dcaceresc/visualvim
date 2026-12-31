@@ -183,7 +183,7 @@ impl Menu {
         selector: &crate::ui::dialogs::selector::Selector,
         symbols: &crate::ui::editor::symbols::Symbols,
     ) -> Vec<crate::ui::editor::navigation::Choice> {
-        use crate::runner::Action as Run;
+        use crate::core::dotnet::runner::Action as Run;
         let session = tasks.runner.session();
         GROUPS
             .iter()

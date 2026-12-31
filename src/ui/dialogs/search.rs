@@ -1,6 +1,6 @@
 //! Unified file, text, symbol and command search.
 use crate::{
-    search::{self, Hit},
+    core::workspace::search::{self, Hit},
     ui::{
         self,
         bars::Hit as Control,
@@ -46,7 +46,7 @@ impl Search {
         let height = f.area().height.saturating_sub(2).min(18);
         let w = width.min(132);
         let rect = Rect::new((width - w) / 2, 1, w, height);
-        let scope = crate::workspace::name(root);
+        let scope = crate::core::workspace::name(root);
         let title = match self.mode {
             Mode::Symbols => format!(" Símbolos · {} ", symbols.source()),
             Mode::Commands => " Comandos ".into(),
@@ -115,7 +115,7 @@ impl Search {
             }
             let title = format!(
                 " Vista previa · {}",
-                label(crate::workspace::name(&hit.path))
+                label(crate::core::workspace::name(&hit.path))
             );
             f.render_widget(
                 Span::styled(ui::middle(&title, width as usize), ui::theme().accent),
@@ -160,7 +160,7 @@ impl Search {
             return request;
         }
         for (i, h) in self.hits.iter().enumerate().skip(self.offset).take(count) {
-            let mut line = label(crate::workspace::name(&h.path));
+            let mut line = label(crate::core::workspace::name(&h.path));
             if self.mode == Mode::Text {
                 line.push_str(&format!(":{}", h.line));
             }

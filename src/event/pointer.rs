@@ -1,6 +1,6 @@
 //! Pointer capture for the toolbar, status bar and welcome links.
 use crate::{
-    runner::Session,
+    core::dotnet::runner::Session,
     ui::bars::Hit,
     ui::editor::navigation::Button,
     ui::{self, Focus},

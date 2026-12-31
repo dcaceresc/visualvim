@@ -1,12 +1,12 @@
 // Native dialogs perform their own overwrite confirmation. Keep paths out of scripts.
-use crate::tools;
+use crate::core::platform::tools;
 use std::{
     io,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 
-pub fn save(dir: &Path, current: Option<&Path>) -> Option<Command> {
+fn save(dir: &Path, current: Option<&Path>) -> Option<Command> {
     if std::env::var_os("VISUALVIM_TUI_FILES").is_some() {
         return None;
     }
@@ -78,7 +78,7 @@ if ($d.ShowDialog() -eq 'OK') { [Console]::WriteLine($d.FileName) }
     Some(cmd)
 }
 
-pub fn choose(cmd: &mut Command) -> io::Result<Option<PathBuf>> {
+fn choose(cmd: &mut Command) -> io::Result<Option<PathBuf>> {
     let out = cmd.output()?;
     if !out.status.success() {
         if out.status.code() == Some(1) && out.stderr.is_empty() {
@@ -95,4 +95,17 @@ pub fn choose(cmd: &mut Command) -> io::Result<Option<PathBuf>> {
         return Err(io::Error::other("Destino no válido"));
     }
     Ok(Some(path.into()))
+}
+
+pub fn request_save(dir: &Path, current: Option<&Path>, tx: &crate::event::Sender) -> bool {
+    use crate::{core::workspace::files::ResultMessage, event::Message};
+    let Some(mut command) = save(dir, current) else {
+        return false;
+    };
+    let tx = tx.clone();
+    std::thread::spawn(move || {
+        let result = choose(&mut command);
+        let _ = tx.send(Message::Files(ResultMessage::Native(result)));
+    });
+    true
 }

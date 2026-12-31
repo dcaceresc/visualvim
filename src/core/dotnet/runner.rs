@@ -1,4 +1,8 @@
-use crate::platform::Group;
+use crate::core::{
+    dap,
+    platform::{Group, tools},
+    workspace,
+};
 use std::{
     collections::{HashSet, VecDeque},
     io::{self, BufRead, BufReader, Read},
@@ -122,7 +126,7 @@ fn diagnostic(root: &Path, text: &str) -> Option<Diagnostic> {
             let mut fields = coords.split(',');
             let line = fields.next()?.trim().parse().ok()?;
             let column = fields.next().unwrap_or("1").trim().parse().ok()?;
-            let file = crate::workspace::project_path(root, file.trim());
+            let file = workspace::project_path(root, file.trim());
             (line > 0 && file.is_file()).then_some(Location { file, line, column })
         });
         let detail = text[index + 1..].trim();
@@ -150,7 +154,7 @@ pub struct Entry {
 
 #[derive(Default)]
 pub struct Output {
-    pub debug: crate::dap::View,
+    pub debug: dap::View,
     pub lines: VecDeque<Entry>,
     pub problems: Vec<Arc<Diagnostic>>,
     seen: HashSet<Arc<Diagnostic>>,
@@ -312,7 +316,7 @@ pub struct Runner {
     pub last: Option<Task>,
     job: Option<Job>,
     next: Option<Task>,
-    pub points: crate::dap::Points,
+    pub points: dap::Points,
 }
 
 impl Runner {
@@ -323,7 +327,7 @@ impl Runner {
                 .as_ref()
                 .is_some_and(|t| matches!(t.action, Action::Debug | Action::Attach(_)))
     }
-    pub fn control(&mut self, control: crate::dap::Control) {
+    pub fn control(&mut self, control: dap::Control) {
         if self.debugging() {
             self.output
                 .lock()
@@ -370,13 +374,13 @@ impl Runner {
                 .unwrap()
                 .debug
                 .commands
-                .push_back(crate::dap::Control::Breakpoints(self.points.clone()));
+                .push_back(dap::Control::Breakpoints(self.points.clone()));
         }
         let worker = thread::spawn(move || {
             let result = if matches!(task.action, Action::Attach(_)) {
-                crate::dap::run(&task, &out, &cancel)
+                dap::run(&task, &out, &cancel)
             } else {
-                crate::tools::resolve("dotnet").and_then(|dotnet| {
+                tools::resolve("dotnet").and_then(|dotnet| {
                     let status = execute(task.command(&dotnet, true), true, &out, &cancel)?;
                     if !status.success()
                         || cancel.load(Ordering::Relaxed)
@@ -385,7 +389,7 @@ impl Runner {
                         return Ok(status);
                     }
                     if debugging {
-                        crate::dap::run(&task, &out, &cancel)
+                        dap::run(&task, &out, &cancel)
                     } else {
                         execute(task.command(&dotnet, false), false, &out, &cancel)
                     }
@@ -394,7 +398,7 @@ impl Runner {
             let mut log = out.lock().unwrap();
             if debugging {
                 log.debug.paused = false;
-                log.debug.cursor = Some(crate::dap::Cursor::Restore);
+                log.debug.cursor = Some(dap::Cursor::Restore);
                 log.debug.verified = Some(Default::default());
             }
             let summary = if cancel.load(Ordering::Relaxed) {

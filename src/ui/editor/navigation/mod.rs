@@ -3,8 +3,8 @@ use crate::ui::dialogs::search::Search;
 mod palette;
 use crate::{
     app::tasks::{Effect, Tasks},
+    core::workspace::search::{self, Query, Results},
     event::Message,
-    search::{self, Query, Results},
     ui::bars::Hit as Control,
     ui::explorer::Tree,
     ui::{self, Focus},

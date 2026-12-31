@@ -1,9 +1,15 @@
 // Lazygit owns its own Neovim terminal. The bottom panel stays alive, even
 // when a resize would normally hide it or move focus back to the editor.
-use super::{Grid, Host, Message, SyncSender, Value, input, io, tools};
+use crate::{
+    core::terminal::{Host, Program},
+    event::{Message, input},
+    ui::editor::grid::Grid,
+};
 use crossterm::event::Event;
 use ratatui::{Frame, layout::Rect};
+use rmpv::Value;
 use std::path::Path;
+use std::{io, sync::mpsc::SyncSender};
 
 #[derive(Default)]
 pub struct Lazygit {
@@ -13,18 +19,6 @@ pub struct Lazygit {
 }
 
 impl Lazygit {
-    pub fn issue(repository: bool) -> Option<&'static str> {
-        if tools::resolve("git").is_err() {
-            Some("Lazygit · Falta Git en PATH")
-        } else if !repository {
-            Some("Lazygit · Sin repositorio Git disponible")
-        } else if tools::resolve("lazygit").is_err() {
-            Some("Lazygit · Falta lazygit en PATH")
-        } else {
-            None
-        }
-    }
-
     pub fn active(&self) -> bool {
         self.host.is_some()
     }
@@ -35,9 +29,6 @@ impl Lazygit {
         tx: &SyncSender<Message>,
         size: (u16, u16),
     ) -> io::Result<()> {
-        let path = tools::resolve("lazygit")?;
-        let command = Value::Array(vec![path.to_string_lossy().as_ref().into()]);
-        let candidates = vec![Value::Array(vec!["Lazygit".into(), command])];
         self.generation += 1;
         self.grid = Grid::default();
         self.host = Some(Host::start(
@@ -45,8 +36,8 @@ impl Lazygit {
             tx.clone(),
             self.generation,
             size,
-            candidates,
-            Message::Lazygit,
+            Program::Lazygit,
+            super::terminal_colors(),
         )?);
         Ok(())
     }

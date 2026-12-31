@@ -8,15 +8,15 @@ use crate::{
     app::tasks::{Effect, Tasks},
     config,
     core::nvim::Nvim,
+    core::workspace::Workspace,
     event::{self, Message, pointer},
-    shell,
+    ui::lazygit::Lazygit,
     ui::{
         Focus, bars,
         dialogs::{files, github, guide, recovery, selector, settings},
         editor::{codemap, grid, navigation, symbols},
         layout, theme,
     },
-    workspace::Workspace,
 };
 use ratatui::{DefaultTerminal, layout::Rect};
 use serde_json_lenient::Value as Json;
@@ -45,7 +45,7 @@ struct App {
     document: Option<bars::Document>,
     menu: bars::Menu,
     github: github::Browser,
-    lazygit: shell::Lazygit,
+    lazygit: Lazygit,
     pointer: pointer::Pointer,
     picker: theme::Picker,
     grid: grid::Grid,
@@ -140,7 +140,7 @@ impl App {
             document: None,
             menu,
             github: github::Browser::default(),
-            lazygit: shell::Lazygit::default(),
+            lazygit: Lazygit::default(),
             pointer: pointer::Pointer::default(),
             picker: theme::Picker::default(),
             grid: grid::Grid::default(),

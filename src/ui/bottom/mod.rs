@@ -1,6 +1,7 @@
 //! Output, problems, debugger and terminal share a single panel.
 mod inspection;
 mod problems;
+mod shell;
 mod terminal;
 use crate::ui::{self, Focus};
 use inspection::Inspection;
@@ -12,7 +13,7 @@ use ratatui::{
     widgets::{Block, Paragraph},
 };
 
-fn build_summary(out: &crate::runner::Output) -> Line<'static> {
+fn build_summary(out: &crate::core::dotnet::runner::Output) -> Line<'static> {
     let theme = ui::theme();
     let warnings = out.problems.len().saturating_sub(out.errors);
     let errors = if out.errors == 1 { "error" } else { "errores" };
@@ -55,7 +56,7 @@ pub struct Panel {
     pub panel: Rect,
     pub show_logs: bool,
     pub inspection: Inspection,
-    pub shell: crate::shell::Shell,
+    pub shell: shell::Shell,
 }
 
 impl Panel {
@@ -66,7 +67,7 @@ impl Panel {
         &mut self,
         frame: &mut Frame,
         focus: Focus,
-        output: &crate::runner::Shared,
+        output: &crate::core::dotnet::runner::Shared,
         sizes: crate::ui::layout::Sizes,
     ) {
         let area = frame.area();

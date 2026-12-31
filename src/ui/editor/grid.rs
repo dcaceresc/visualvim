@@ -52,41 +52,32 @@ impl Grid {
     // ext_linegrid uses a single composed grid, including floating windows.
     pub fn update(&mut self, events: &Value) -> bool {
         let mut flush = false;
-        for event in array(events) {
-            let Some((name, calls)) = array(event).split_first() else {
-                continue;
-            };
-            for call in calls {
-                let args = array(call);
-                match name.as_str().unwrap_or_default() {
-                    "grid_resize" => {
-                        self.width = number(&args[1]);
-                        self.cells = vec![Cell::default(); self.width * number(&args[2])];
-                    }
-                    "default_colors_set" => {
-                        self.base = Style::default();
-                        if let Some(rgb) = args[0].as_u64() {
-                            self.base = self.base.fg(Color::from_u32(rgb as u32));
-                        }
-                        if let Some(rgb) = args[1].as_u64() {
-                            self.base = self.base.bg(Color::from_u32(rgb as u32));
-                        }
-                    }
-                    "grid_clear" => self.cells.fill(Cell::default()),
-                    "grid_line" => self.line(args),
-                    "grid_scroll" => self.scroll(args),
-                    "grid_cursor_goto" => {
-                        self.cursor = (number(&args[2]) as u16, number(&args[1]) as u16)
-                    }
-                    "hl_attr_define" => {
-                        self.styles.insert(number(&args[0]) as u64, style(&args[1]));
-                    }
-                    "mode_change" => self.mode = args[0].as_str().unwrap_or_default().to_owned(),
-                    "busy_start" => self.busy = true,
-                    "busy_stop" => self.busy = false,
-                    "flush" => flush = true,
-                    _ => {}
+        use crate::core::nvim::redraw::{self, Redraw};
+        for event in redraw::events(events) {
+            match event {
+                Redraw::Resize(width, height) => {
+                    self.width = width;
+                    self.cells = vec![Cell::default(); width * height];
                 }
+                Redraw::Colors(fg, bg) => {
+                    self.base = Style::default();
+                    if let Some(rgb) = fg {
+                        self.base = self.base.fg(Color::from_u32(rgb));
+                    }
+                    if let Some(rgb) = bg {
+                        self.base = self.base.bg(Color::from_u32(rgb));
+                    }
+                }
+                Redraw::Clear => self.cells.fill(Cell::default()),
+                Redraw::Line(args) => self.line(args),
+                Redraw::Scroll(args) => self.scroll(args),
+                Redraw::Cursor(x, y) => self.cursor = (x, y),
+                Redraw::Highlight(id, attrs) => {
+                    self.styles.insert(id, style(attrs));
+                }
+                Redraw::Mode(mode) => self.mode = mode.to_owned(),
+                Redraw::Busy(busy) => self.busy = busy,
+                Redraw::Flush => flush = true,
             }
         }
         flush

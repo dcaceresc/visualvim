@@ -1,6 +1,6 @@
 use crate::{
-    dap::{Control, Cursor, Points},
-    runner::{Action, Location, Runner, Session, Task},
+    core::dap::{Control, Cursor, Points},
+    core::dotnet::runner::{Action, Location, Runner, Session, Task},
     ui::dialogs::selector::Selector,
     ui::{
         Focus,

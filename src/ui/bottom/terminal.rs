@@ -1,4 +1,5 @@
-use crate::{shell::Shell, ui};
+use super::shell::Shell;
+use crate::ui;
 use ratatui::{
     Frame,
     layout::Rect,

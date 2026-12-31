@@ -138,9 +138,9 @@ impl Navigation {
 mod tests {
     use super::*;
     use crate::{
-        search::{Hit, Preview, Results},
+        core::workspace::Workspace,
+        core::workspace::search::{Hit, Preview, Results},
         ui::editor::navigation::Button,
-        workspace::Workspace,
     };
     use crossterm::event::{KeyEvent, KeyModifiers};
     use rmpv::Value;

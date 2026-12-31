@@ -2,7 +2,7 @@ mod menu;
 mod status;
 use crate::{
     app::tasks::Tasks,
-    runner::{Action, Session},
+    core::dotnet::runner::{Action, Session},
     ui::dialogs::selector::Selector,
     ui::{self, Focus},
 };

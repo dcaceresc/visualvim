@@ -1,9 +1,10 @@
 //! Process and MessagePack transport for one embedded editor.
+pub mod redraw;
 use crate::{
     config,
+    core::platform::tools,
+    core::workspace::Workspace,
     event::{Message, Sender},
-    tools,
-    workspace::Workspace,
 };
 use rmpv::Value;
 use std::{
