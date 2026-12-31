@@ -4,8 +4,6 @@ IDE de terminal para Linux y Windows escrito en Rust con Ratatui. Usa Neovim emb
 
 [Instalación](INSTALL.md) · [Manual del IDE](docs/manual.md) · [Guías del proyecto](docs/README.md) · [Diagnóstico](docs/diagnostico.md) · [Desarrollo y pruebas](docs/desarrollo.md)
 
-![VisualVim con una solución .NET abierta](docs/ui-33/despues/inicio.png)
-
 ## Inicio
 
 Para usar el IDE instala Neovim 0.12 o posterior y asegúrate de que `nvim` esté en el PATH. Si ya tienes un [paquete portátil](INSTALL.md), extrae su contenido y ejecuta `visualvim .`.

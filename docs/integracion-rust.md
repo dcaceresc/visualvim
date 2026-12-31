@@ -4,7 +4,7 @@ Propuesta de integración en `main` desde `feat/visualvim-rust`. El único punto
 
 ## Punto de partida
 
-La [estructura original](propuesta-original.md#3-estructura-del-proyecto) separa el estado, los eventos, la presentación y los servicios. La [revisión de arquitectura](../propuesta.md#3-arquitectura-que-se-mantiene) documenta las decisiones probadas con Neovim. Esta propuesta retoma la separación original y da por terminada la etapa en que se aplazó el traslado a la raíz.
+La estructura del proyecto separa el estado, los eventos, la presentación y los servicios. La [revisión de arquitectura](../propuesta.md#3-arquitectura-que-se-mantiene) documenta las decisiones probadas con Neovim. Esta propuesta retoma la separación original y da por terminada la etapa en que se aplazó el traslado a la raíz.
 
 El paquete de Cargo ya se llama `visualvim`. Se mantendrá un solo paquete y un solo binario Rust. El editor seguirá usando Neovim embebido por MessagePack-RPC. La terminal y Lazygit conservarán procesos independientes. El cambio de estructura mantiene Ratatui, los hilos y los canales actuales.
 
@@ -52,7 +52,7 @@ visualvim/
 ├── tools/package.mjs        Paquete nativo y suma SHA-256
 ├── tools/visual/            Generador de capturas
 ├── INSTALL.md               Instalación y actualización
-├── docs/                    Manual, planes, decisiones y capturas
+├── docs/                    Manual y guías del proyecto
 └── .github/workflows/ci.yml
 ```
 
@@ -91,7 +91,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 
 ### Evidencia de INT-03
 
-El commit `dea2975` reúne los cambios del IDE desde UI-29 y las [capturas de UI-33](ui-33/index.html). El directorio de compilación, la caché de Python y el registro de Neovim quedan excluidos de Git.
+El commit `dea2975` reúne los cambios del IDE desde UI-29 y las capturas de UI-33. El directorio de compilación, la caché de Python y el registro de Neovim quedan excluidos de Git.
 
 En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas unitarias, la compilación de lanzamiento y el diagnóstico. Se ejecutaron las pruebas Node y Python del [flujo de CI](../.github/workflows/ci.yml), incluida la conexión del depurador por PID. Se probó Lazygit real y se simularon GitHub CLI y el selector gráfico de guardado. La ejecución nativa en Windows se registró en INT-13.
 
@@ -172,7 +172,7 @@ El [índice de guías](README.md) reúne el [manual del IDE](manual.md), la [edi
 
 ### INT-13 · Validación nativa de UI-34
 
-El [informe de cierre](ui-34/README.md) detalla las pruebas de `c360eb8` en [Linux](ui-34/linux.txt) y [Windows 11](ui-34/windows.txt), la comparación con UI-29 y las capturas en cinco tamaños. En ambos sistemas se verificaron edición, recuperación, compilación, depuración, Hot Reload, terminal y distribución. Se usaron Roslyn y Lazygit reales. GitHub CLI se simuló localmente.
+El [registro de cierre](../PLAN-UI.md#registro-de-cierre) resume las pruebas de `c360eb8` en Linux y Windows 11. El commit `462df2a` conserva los registros, las mediciones y las capturas en cinco tamaños. En ambos sistemas se verificaron edición, recuperación, compilación, depuración, Hot Reload, terminal y distribución. Se usaron Roslyn y Lazygit reales. GitHub CLI se simuló localmente.
 
 ## Criterios de integración
 

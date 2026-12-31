@@ -164,36 +164,7 @@ combinaciones de texto verificadas de los temas oscuros y Claro y de 7 a 1 en Al
 contraste. Los colores de sintaxis propios de cada lenguaje quedan fuera
 de esa medición.
 
-## Historial de revisión visual
-
-Estas imágenes documentan etapas anteriores. Los controles actuales se describen en el [manual](manual.md).
-
-[Vista previa del árbol con foco](ui-1.png)
-
-[Vista previa del proyecto y de una pausa en un proceso externo](ui-2.png)
-
-[Vista previa de las pestañas y de la lista de documentos](ui-3.png)
-
-[Vista previa de Problemas y del filtro de avisos a 80 columnas](ui-4.png)
-
-[Vista previa de la pila y de las variables después de F10](ui-5.png)
-
-[Ver Inicio, el menú de tareas y la vista previa de búsqueda](ui-6.png)
-
-[Estados del botón Compilar](ui-7.png) ·
-[Estados con NO_COLOR](ui-7-mono.png)
-
-[Ver cambios de foco](ui-8.png) ·
-[Ver con NO_COLOR](ui-8-mono.png)
-
-[Ver selección, búsqueda y pausa](ui-9.png) ·
-[Ver con NO_COLOR](ui-9-mono.png)
-
-[Ver Visual Studio oscuro y el selector](visualstudio.png)
-
 ## Validación visual en terminal
-
-[Ver las cuatro capturas de Windows](ui-11.png)
 
 | Tamaño | Aspecto revisado |
 | --- | --- |
@@ -222,14 +193,11 @@ título dependen del emulador de terminal.
 
 ## UI-33 · Ajuste visual y capturas
 
-[Comparar las tres vistas con la referencia](ui-33/index.html).
-Abre el HTML localmente en un navegador para cambiar de tamaño y versión.
-
-| Terminal | Antes | Después | Qué comprobar |
-|---|---|---|---|
-| 164 × 38 | [Inicial](ui-33/antes/164x38.png) | [Ajustada](ui-33/despues/164x38.png) | El asterisco aparece durante el completado. El mapa usa un tono más discreto. |
-| 80 × 24 | [Inicial](ui-33/antes/80x24.png) | [Ajustada](ui-33/despues/80x24.png) | El buscador deja espacio para el perfil. La barra conserva la codificación y el fin de línea. |
-| 52 × 12 sin color | [Inicial](ui-33/antes/52x12.png) | [Ajustada](ui-33/despues/52x12.png) | Las sugerencias ocupan las filas del borde. La posición del cursor se expresa como línea y columna, por ejemplo `13:26`. |
+| Terminal | Qué comprobar |
+|---|---|
+| 164 × 38 | El asterisco aparece durante el completado. El mapa usa un tono más discreto. |
+| 80 × 24 | El buscador deja espacio para el perfil. La barra conserva la codificación y el fin de línea. |
+| 52 × 12 sin color | Las sugerencias ocupan las filas del borde. La posición del cursor se expresa como línea y columna, por ejemplo `13:26`. |
 
 El foco y el modo tienen espacio reservado. Al reducir el ancho se abrevia
 la posición. El formato del archivo tiene prioridad
@@ -249,5 +217,4 @@ Usa el completado local para mantener las mismas sugerencias en cada tamaño.
 La prueba de Roslyn se ejecuta por separado. El renderizador reproduce la
 salida de la PTY con libvterm y dibuja un cursor vertical en la posición
 registrada. Los colores sin configurar, la forma del cursor y los glifos
-pueden variar según el emulador. Las capturas iniciales documentan el
-estado local de UI-32 antes de los cambios.
+pueden variar según el emulador.

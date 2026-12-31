@@ -207,8 +207,6 @@ completo. Mostrar una vista oculta la otra. Compilar, ejecutar o depurar
 abre Salida automáticamente. Los errores pueden activar Problemas y una
 pausa del depurador muestra el inspector.
 
-[Inicio](ui-33/despues/inicio.png) · [Salida](ui-33/despues/164x38.png) · [Terminal](ui-33/despues/terminal.png)
-
 Salida muestra los comandos de .NET y su registro. En la
 vista Salida, con espacio suficiente, el pie muestra los errores y avisos
 únicos detectados y el número de líneas conservadas. Pulsa **F4** para

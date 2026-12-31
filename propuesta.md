@@ -12,7 +12,6 @@ VisualVim permite abrir una solución, editar código, compilar, ejecutar y depu
 | Historial de UI-1 a UI-29, tareas pendientes y registro de pruebas | [PLAN-UI.md](PLAN-UI.md) |
 | Angular, proyectos de pruebas, publicación y otros lenguajes | [PLAN.md](PLAN.md) |
 | Uso actual, requisitos y controles | [Manual del IDE](docs/manual.md) |
-| Diseño inicial, dependencias sugeridas y estimaciones originales | [Propuesta original sin cambios](docs/propuesta-original.md) |
 
 ## 1. Qué conservaría
 
@@ -27,7 +26,7 @@ VisualVim permite abrir una solución, editar código, compilar, ejecutar y depu
 
 ## 2. Qué cambiaría y qué descartaría
 
-Estas decisiones revisan la [propuesta inicial](docs/propuesta-original.md) frente al código que ya existe.
+Estas decisiones revisan la propuesta inicial frente al código que ya existe.
 
 | Idea original | Decisión | Motivo y alternativa |
 |---|---|---|
@@ -70,7 +69,7 @@ Terminal de Windows o Linux
 | Intérprete integrado | `pwsh`, después Windows PowerShell | Ruta absoluta válida de `$SHELL`, después `/bin/sh` |
 | Estado de usuario | `%LOCALAPPDATA%\visualvim` | `$XDG_STATE_HOME/visualvim` o `~/.local/state/visualvim` |
 | Control de procesos | Job Objects | Grupos de procesos y señales |
-| Evidencia disponible | [Ejecución nativa en Windows 11](docs/ui-34/windows.txt) | [Ejecución nativa en Linux](docs/ui-34/linux.txt) |
+| Evidencia disponible | [Validación en Windows 11](PLAN-UI.md#registro-de-cierre) | [Validación en Linux](PLAN-UI.md#registro-de-cierre) |
 
 Los cambios de UI deben respetar la separación entre documentos, preferencias y copias de recuperación. Las copias de UI-27 contienen texto local sin cifrar. Las pruebas y capturas utilizarán datos de ejemplo.
 
@@ -108,7 +107,7 @@ El alcance propuesto termina en UI-34. Los criterios que siguen definen el traba
 <a id="ui-33"></a>
 ### UI-33 · Ajuste visual contra la referencia
 
-**Objetivo.** Comprobar la composición de [UI.jpeg](UI.jpeg) con una captura actual del prototipo en el mismo escenario. Las [revisiones iniciales](docs/revision-ui.html) y la [auditoría de controles](docs/auditoria-tema-controles.html) son antecedentes históricos.
+**Objetivo.** Comprobar la composición de [UI.jpeg](UI.jpeg) con una captura actual del prototipo en el mismo escenario.
 
 | Zona | Qué comparar y corregir |
 |---|---|

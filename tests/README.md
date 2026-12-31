@@ -58,7 +58,7 @@ cargo build --release --locked --manifest-path target/ui29/prototype/Cargo.toml
 node tests/support/benchmark.mjs target/ui29/prototype/target/release/visualvim target/release/visualvim
 ```
 
-En Windows añade `.exe` a las dos rutas de ejecutables. En ambos sistemas conserva la carpeta de UI-29 durante la medición. El [comparador](support/benchmark.mjs) alterna tres veces los ejecutables, escribe 60 caracteres por sesión y verifica el archivo guardado. En Linux necesita `/proc` y `getconf`. En Windows consulta el conjunto de trabajo y los tiempos de CPU con PowerShell y CIM. Consulta el [registro de UI-34](../docs/ui-34/README.md) para interpretar las cifras.
+En Windows añade `.exe` a las dos rutas de ejecutables. En ambos sistemas conserva la carpeta de UI-29 durante la medición. El [comparador](support/benchmark.mjs) alterna tres veces los ejecutables, escribe 60 caracteres por sesión y verifica el archivo guardado. En Linux necesita `/proc` y `getconf`. En Windows consulta el conjunto de trabajo y los tiempos de CPU con PowerShell y CIM. Consulta el [registro de UI-34](../PLAN-UI.md#registro-de-cierre) para ver los resultados de la validación.
 
 ## Añadir un caso
 

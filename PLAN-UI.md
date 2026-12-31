@@ -6,7 +6,7 @@ La [propuesta integrada](propuesta.md) explica el diseño, las decisiones técni
 
 ## Cierre multiplataforma
 
-- [x] [UI-34 · Cierre multiplataforma](propuesta.md#ui-34) — [Resultados nativos y mediciones](docs/ui-34/README.md) de Linux y Windows 11.
+- [x] [UI-34 · Cierre multiplataforma](propuesta.md#ui-34) — [Resultados nativos](#registro-de-cierre) de Linux y Windows 11.
 
 ## Historial implementado
 
@@ -14,17 +14,17 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 
 | Etapa | Resultado | Referencia |
 |---|---|---|
-| UI-1 | Contraste y foco de paneles | [Captura](docs/ui-1.png) |
-| UI-2 | Acciones según el estado de ejecución | [Captura](docs/ui-2.png) |
-| UI-3 | Pestañas y árbol de la solución | [Captura](docs/ui-3.png) |
-| UI-4 | Problemas y salida de compilación | [Captura](docs/ui-4.png) |
-| UI-5 | Inspección durante una pausa | [Captura](docs/ui-5.png) |
-| UI-6 | Inicio, ayuda y comandos | [Captura](docs/ui-6.png) |
-| UI-7 | Botones y enlaces de Inicio | [Captura](docs/ui-7.png) |
-| UI-8 | Foco, selección y pestañas | [Captura](docs/ui-8.png) |
-| UI-9 | Tema compartido con Neovim | [Captura](docs/ui-9.png) |
-| UI-10 | Selector de temas | [Captura](docs/ui-10.png) |
-| UI-11 | Validación visual en terminal | [Captura](docs/ui-11.png) |
+| UI-1 | Contraste y foco de paneles | [Guía](docs/manual.md#contraste-y-foco) |
+| UI-2 | Acciones según el estado de ejecución | [Guía](docs/dotnet.md#acciones-según-la-sesión) |
+| UI-3 | Pestañas y árbol de la solución | [Guía](docs/editor.md) |
+| UI-4 | Problemas y salida de compilación | [Guía](docs/dotnet.md#problemas-y-salida) |
+| UI-5 | Inspección durante una pausa | [Guía](docs/dotnet.md#inspección-durante-una-pausa) |
+| UI-6 | Inicio, ayuda y comandos | [Guía](docs/manual.md#inicio-ayuda-y-comandos) |
+| UI-7 | Botones y enlaces de Inicio | [Guía](docs/configuracion.md#botones-y-enlaces-de-inicio) |
+| UI-8 | Foco, selección y pestañas | [Guía](docs/configuracion.md#foco-selección-y-pestañas) |
+| UI-9 | Tema compartido con Neovim | [Guía](docs/configuracion.md#tema-compartido-con-neovim) |
+| UI-10 | Selector de temas | [Guía](docs/configuracion.md#selector-de-tema) |
+| UI-11 | Validación visual en terminal | [Guía](docs/desarrollo.md#validación-visual-en-terminal) |
 | UI-12 | Distribución de la referencia | [Distribución](src/ui/layout/mod.rs) |
 | UI-13 | Tema inicial Visual Studio TUI | [Paleta](assets/colors/visualstudio-tui.json) |
 | UI-14 | Barra superior y acceso a búsqueda | [Barras](src/ui/bars/mod.rs) |
@@ -46,7 +46,7 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 | UI-30 | Mapa de código y desplazamiento en la vista activa | [Prueba del mapa](tests/editor/check_codemap.mjs) |
 | UI-31 | Búsqueda unificada de archivos, texto, símbolos y comandos | [Prueba del buscador](tests/workspace/check_search.mjs) |
 | UI-32 | Git y Lazygit en una terminal independiente | [Prueba de Lazygit](tests/integrations/check_lazygit.mjs) |
-| UI-33 | Ajuste visual en tres tamaños | [Comparación interactiva](docs/ui-33/index.html) |
+| UI-33 | Ajuste visual en tres tamaños | [Generación de capturas](docs/desarrollo.md#ui-33--ajuste-visual-y-capturas) |
 
 <a id="verificacion"></a>
 ## Matriz de verificación
@@ -70,8 +70,8 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 | UI-30 | Aprobado | Aprobado | [Mapa y desplazamiento](tests/editor/check_codemap.mjs) en RGB y NO_COLOR |
 | UI-31 | Aprobado | Aprobado | [Búsqueda, comandos y foco](tests/workspace/check_search.mjs) con análisis local y Roslyn real |
 | UI-32 | Aprobado | Aprobado | [Git, Lazygit y continuidad de la terminal](tests/integrations/check_lazygit.mjs) |
-| UI-33 | Aprobado | Aprobado | [Seis capturas y reproducción](docs/desarrollo.md#ui-33--ajuste-visual-y-capturas) |
-| UI-34 | Aprobado | Aprobado | [Matriz local, Roslyn y rendimiento](docs/ui-34/README.md) |
+| UI-33 | Aprobado | Aprobado | [Reproducir capturas](docs/desarrollo.md#ui-33--ajuste-visual-y-capturas) |
+| UI-34 | Aprobado | Aprobado | [Repetir las mediciones](tests/README.md#repetir-la-comparación-de-ui-34) |
 
 **UI-30 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
 Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Desde la raíz del repositorio,
@@ -79,7 +79,7 @@ ejecutar `cargo build --release` y `node tests/editor/check_codemap.mjs`. Pasaro
 saltos y el arrastre en 1 000 líneas (145 × 45 y 88 × 25), la ocultación
 a 52 × 12, las altas y bajas de diagnósticos de prueba y breakpoints,
 los grupos, los archivos cortos y vacíos y la desactivación desde Opciones.
-El [registro de Windows](docs/ui-34/windows.txt) recoge la ejecución nativa posterior.
+El registro de UI-34 recoge la ejecución nativa posterior.
 
 **UI-31 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
 Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Tras compilar en Release,
@@ -103,7 +103,7 @@ También pasaron los casos sin repositorio, sin Git, sin Lazygit y con una
 salida simulada de código 17. CI ejecuta la variante sin `--real`.
 
 **UI-33 · 30 de diciembre de 2026.** Linux, PTY de Neovim 0.12.6,
-`xterm-256color`, tema Visual Studio TUI. [Antes y después](docs/ui-33/index.html)
+`xterm-256color`, tema Visual Studio TUI. Las capturas de antes y después
 corresponden a UI-32 y UI-33 locales sobre `7f515b0`. La prueba
 [visual/capture.mjs](tools/visual/capture.mjs) recrea la vista ajustada.
 Se usaron una solución Checkout temporal y sugerencias locales de C#.
@@ -113,7 +113,7 @@ Se usaron una solución Checkout temporal y sugerencias locales de C#.
 | Cabecera | Se mantienen la identidad de VisualVim y nueve menús en español. F2 identifica el destino y el buscador se adapta al espacio libre. |
 | Explorador | 37 de 164 columnas (22,6 %). La sangría y el degradado señalan el archivo activo. Se comprobaron los clics en Dependencias y NuGet. |
 | Editor | Se conservan la pestaña, el lenguaje, los números, el resaltado de C# y la línea activa. El asterisco se actualiza al editar. El mapa de UI-30 sigue visible en vistas amplias. En 52 × 12 el menú sin borde muestra dos sugerencias en vídeo inverso. |
-| Panel inferior | [Oculto al iniciar](docs/ui-33/despues/inicio.png). Salida y [Terminal](docs/ui-33/despues/terminal.png) se alternan a ancho completo y comparten la altura elegida. La captura de compilación ocupa 9 de 38 filas (23,7 %). |
+| Panel inferior | Oculto al iniciar. Salida y Terminal se alternan a ancho completo y comparten la altura elegida. La captura de compilación ocupa 9 de 38 filas (23,7 %). |
 | Estado | El modo se distingue por color a la izquierda. A la derecha, la rama abre Lazygit y se agrupa con la versión de .NET. En 80 × 24 se ven UTF-8 y LF. En 52 × 12 se conserva la posición. |
 
 Pasaron los clics en el texto, el buscador, F2 y Salida
@@ -125,6 +125,6 @@ abre Lazygit, al igual que un clic en la rama de la última fila. En Linux
 pasaron las pruebas con Lazygit real y las [consultas de GitHub](tests/integrations/check_github.mjs)
 con un ejecutable simulado. La integración con una cuenta real queda sin validar.
 
-**UI-34 · 31 de diciembre de 2026.** Se verificó el código de `c360eb8` en Linux con PTY y en Windows 11 con ConPTY. Se aprobaron 102 pruebas unitarias por sistema, 24 casos de integración en Linux y 18 en Windows. Las [cuadrículas de texto](docs/ui-34/cuadriculas.md) coincidieron tras redimensionar el editor con cambios pendientes. El [registro de cierre](docs/ui-34/README.md) distingue herramientas reales, simulaciones, incidencias y mediciones contra UI-29.
+**UI-34 · 31 de diciembre de 2026.** Se verificó el código de `c360eb8` en Linux con PTY y en Windows 11 con ConPTY. Se aprobaron 102 pruebas unitarias por sistema, 24 casos de integración en Linux y 18 en Windows. Las cuadrículas de texto coincidieron tras redimensionar el editor con cambios pendientes. El commit `462df2a` conserva el informe, las capturas y las mediciones frente a UI-29.
 
 Al incorporar un resultado, anotar la fecha, la revisión del código, la terminal, el escenario, el resultado y la ruta de la evidencia. Si una validación falla, registrar el fallo y mantener abierta la etapa afectada.
