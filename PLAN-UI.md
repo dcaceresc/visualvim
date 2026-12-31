@@ -57,7 +57,7 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 
 | Comprobación | Criterio | Evidencia que registrar |
 |---|---|---|
-| Compilación | Ejecutar desde la raíz del repositorio los comandos del [manual](docs/manual.md#verificación) y la [matriz de CI](.github/workflows/prototype.yml) | Revisión de código, sistema, versión de herramientas, resultado y enlace al registro |
+| Compilación | Ejecutar desde la raíz del repositorio los comandos del [manual](docs/manual.md#verificación) y la [matriz de CI](.github/workflows/ci.yml) | Revisión de código, sistema, versión de herramientas, resultado y enlace al registro |
 | Distribución | 52×12, 80×24, 100×30, 140×40 y 164×38. Reducir y ampliar con un búfer modificado | Capturas y prueba de clic en la misma línea después del cambio de tamaño |
 | Legibilidad | Cinco temas en color y con `NO_COLOR=1`. Foco y selección distinguibles mediante teclado y ratón | Tema, tamaño, contraste observado y controles recortados |
 | Edición y navegación | Abrir una solución, buscar, saltar a un símbolo, dividir, editar, guardar y reabrir | Resultado con Roslyn y sin él. Distinguir respuestas simuladas de un servidor real |

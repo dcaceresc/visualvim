@@ -98,7 +98,7 @@ en Linux x64. Validar cada paso en los dos sistemas.
    forzar el cierre del árbol propio solo tras agotar el plazo. Al desconectar
    una sesión adjunta, comprobar que el proceso externo sigue vivo.
 4. **Automatizar la validación (implementado, pendiente de ejecución en GitHub).**
-   [VisualVim](.github/workflows/prototype.yml) comprueba formato, Clippy,
+   [VisualVim](.github/workflows/ci.yml) comprueba formato, Clippy,
    pruebas unitarias y compilación Release en Windows y Linux. Las pruebas
    compartidas utilizan la pseudoterminal de Neovim para comprobar selección,
    búsqueda, edición, cancelación de MSBuild, depuración y Hot Reload.

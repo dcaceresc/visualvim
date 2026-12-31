@@ -81,7 +81,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-07 | Modularizar la interfaz | Completa |
 | INT-08 | Modularizar los servicios internos | Completa |
 | INT-09 | Organizar pruebas y utilidades | Completa |
-| INT-10 | Actualizar la integración continua | Pendiente |
+| INT-10 | Actualizar la integración continua | Completa |
 | INT-11 | Preparar distribución e instalación | Pendiente |
 | INT-12 | Publicar el manual y las guías del proyecto | Pendiente |
 | INT-13 | Completar UI-34 en Linux y Windows nativos | Pendiente |
@@ -91,7 +91,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 
 El commit `dea2975` reúne los cambios del IDE desde UI-29 y las [capturas de UI-33](ui-33/index.html). El directorio de compilación, la caché de Python y el registro de Neovim quedan excluidos de Git.
 
-En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas unitarias, la compilación de lanzamiento y el diagnóstico. Se ejecutaron las pruebas Node y Python del [flujo de CI](../.github/workflows/prototype.yml), incluida la conexión del depurador por PID. Se probó Lazygit real y se simularon GitHub CLI y el selector gráfico de guardado. La ejecución nativa en Windows queda para INT-13.
+En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas unitarias, la compilación de lanzamiento y el diagnóstico. Se ejecutaron las pruebas Node y Python del [flujo de CI](../.github/workflows/ci.yml), incluida la conexión del depurador por PID. Se probó Lazygit real y se simularon GitHub CLI y el selector gráfico de guardado. La ejecución nativa en Windows queda para INT-13.
 
 ### INT-04 · Paquete en la raíz
 
@@ -151,6 +151,12 @@ Lazygit mantiene en exclusiva las operaciones de control de versiones. La termin
 La [guía de pruebas](../tests/README.md) describe los seis grupos y sus requisitos. Desde la raíz, `node tests/run.mjs --list` enumera los casos de la plataforma. Tras compilar con `cargo build --release --locked`, `node tests/run.mjs` ejecuta la batería completa. Las pruebas unitarias se mantienen junto a cada módulo Rust.
 
 El [generador de capturas](../tools/visual/capture.mjs) y las pruebas de Node.js comparten el [control de la terminal](../tests/support/terminal.mjs). En Linux, las utilidades de [PTY](../tests/linux/terminal.py) y de [API temporal de .NET](../tests/linux/api.py) son independientes de los casos que las usan.
+
+### INT-10 · Integración continua
+
+[VisualVim](../.github/workflows/ci.yml) ejecuta la misma verificación de Rust desde la raíz en Ubuntu 24.04 y Windows Server 2025. Comprueba formato, Clippy, pruebas unitarias y compilación Release. Después verifica las herramientas y ejecuta el diagnóstico del IDE.
+
+Cada paso de integración llama a [tests/run.mjs](../tests/run.mjs) con un grupo. El ejecutor selecciona los casos de la plataforma y muestra el comando de cada prueba. Linux añade el grupo de Python. Las comprobaciones opcionales con Roslyn y Lazygit reales siguen disponibles en la [guía de pruebas](../tests/README.md).
 
 ## Criterios de integración
 

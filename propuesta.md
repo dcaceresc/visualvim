@@ -23,7 +23,7 @@ VisualVim permite abrir una solución, editar código, compilar, ejecutar y depu
 | Explorador a la izquierda y editor central | [El explorador](src/ui/explorer/mod.rs) y [la distribución](src/ui/layout/mod.rs) ya permiten seleccionar archivos, mover paneles y recuperar espacio en terminales estrechas. |
 | Salida y terminal independientes | La salida de compilación se conserva mientras el usuario trabaja en su [terminal](src/ui/bottom/terminal.rs). F4 enfoca la salida, Alt+J la terminal y F6 abre las tareas. |
 | Estado útil y navegación con teclado y ratón | [La barra de estado](src/ui/bars/status.rs) muestra información del documento. [Alt+G](src/app/input.rs) abre Lazygit. |
-| Windows y Linux como destinos | El proyecto separa la gestión de procesos por sistema. [La integración continua](.github/workflows/prototype.yml) define trabajos para Windows y Ubuntu. Falta registrar la ejecución nativa completa en Linux. |
+| Windows y Linux como destinos | El proyecto separa la gestión de procesos por sistema. [La integración continua](.github/workflows/ci.yml) define trabajos para Windows y Ubuntu. Falta registrar la ejecución nativa completa en Linux. |
 
 ## 2. Qué cambiaría y qué descartaría
 

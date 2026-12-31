@@ -41,7 +41,7 @@ En Linux, `node tools/visual/capture.mjs` genera capturas y verifica los clics e
 
 ## Añadir un caso
 
-Crea un archivo `check_*.mjs` en su grupo o `check_*.py` en `linux/`. Usa proyectos temporales y aísla el estado del usuario. El ejecutor descubre los archivos por nombre. Si una prueba Node requiere Linux, inclúyela en `linuxOnly` de [run.mjs](run.mjs). Añade el comando al [flujo de CI](../.github/workflows/prototype.yml) y comprueba la lista con `node tests/run.mjs --list`.
+Crea un archivo `check_*.mjs` en su grupo o `check_*.py` en `linux/`. Usa proyectos temporales y aísla el estado del usuario. El ejecutor descubre los archivos por nombre. Si una prueba Node requiere Linux, inclúyela en `linuxOnly` de [run.mjs](run.mjs). Comprueba la lista con `node tests/run.mjs --list`. El [flujo de CI](../.github/workflows/ci.yml) ejecuta los grupos y recoge automáticamente los casos nuevos. Si creas un grupo, regístralo en el ejecutor y añade su paso en CI.
 
 - [support/terminal.mjs](support/terminal.mjs) controla la pseudoterminal de Neovim y reconstruye la pantalla para las pruebas Node y las capturas.
 - [linux/terminal.py](linux/terminal.py) abre la PTY nativa, aísla el estado y espera las respuestas del IDE.

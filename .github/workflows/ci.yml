@@ -1,0 +1,75 @@
+name: VisualVim
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visualvim-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: VisualVim (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    env:
+      CARGO_TERM_COLOR: always
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Preparar Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
+      - name: Preparar Neovim, ripgrep y NetCoreDbg
+        shell: pwsh
+        run: ./.github/scripts/ci-tools.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'visualvim-tools')
+      - name: Formato
+        run: cargo +stable fmt --check
+      - name: Clippy
+        run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - name: Pruebas unitarias
+        run: cargo +stable test --locked
+      - name: Compilar
+        run: cargo +stable build --release --locked
+      - name: Diagnóstico de la compilación y herramientas
+        shell: pwsh
+        run: |
+          $tools = @('git', 'nvim', 'rg', 'node', 'dotnet', 'netcoredbg')
+          if ($IsLinux) { $tools += 'python3' }
+          foreach ($tool in $tools) {
+            $exe = Get-Command $tool -CommandType Application -ErrorAction Stop | Select-Object -First 1
+            & $exe.Source --version
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo ejecutar $tool" }
+          }
+          ./target/release/visualvim --doctor
+      - name: Editor, pestañas y símbolos
+        run: node tests/run.mjs editor
+      - name: Archivos, búsqueda y sesiones
+        run: node tests/run.mjs workspace
+      - name: Interfaz, foco y distribución
+        run: node tests/run.mjs ui
+      - name: Terminal, Lazygit y GitHub
+        run: node tests/run.mjs integrations
+      - name: Ejecución, depuración y Hot Reload
+        run: node tests/run.mjs dotnet
+      - name: PTY nativa, navegación y depuración en Linux
+        if: runner.os == 'Linux'
+        run: node tests/run.mjs linux

@@ -1060,10 +1060,10 @@ sobre SQL Server que la ejecución normal.
 
 ## Verificación
 
-El [flujo de GitHub Actions](../.github/workflows/prototype.yml) ejecuta las
+El [flujo de GitHub Actions](../.github/workflows/ci.yml) ejecuta las
 pruebas en Windows Server 2025 y Ubuntu 24.04 x64 en cada push o pull request.
 También se puede iniciar desde **Actions → VisualVim → Run workflow**.
-Cada sistema muestra sus propios resultados aunque el otro falle.
+Cada sistema muestra sus propios resultados aunque el otro falle. El diagnóstico comprueba las versiones de las herramientas y ejecuta `visualvim --doctor` sobre el binario Release. Cada grupo de pruebas tiene un paso propio. Si falla un caso, el registro muestra el comando individual para reproducirlo.
 
 La matriz usa Rust estable con rustfmt y Clippy, Node.js 24 y el SDK .NET 10.
 El [instalador de CI](../.github/scripts/ci-tools.ps1) descarga Neovim,
