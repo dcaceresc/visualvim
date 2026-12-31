@@ -86,11 +86,20 @@ pub enum Effect {
     Lua(u64, &'static str, Vec<Value>),
 }
 
+#[derive(Default, Clone, Copy, PartialEq)]
+enum Bottom {
+    #[default]
+    Hidden,
+    Output,
+    Terminal,
+}
+
 #[derive(Default)]
 pub struct Tasks {
     pub runner: Runner,
     pub shell: crate::shell::Shell,
-    visible: bool,
+    bottom: Bottom,
+    pub bottom_area: Rect,
     focus: bool,
     menu: Option<usize>,
     pending: Option<Task>,
@@ -101,7 +110,6 @@ pub struct Tasks {
     panel: Rect,
     popup: Rect,
     pid: Option<String>,
-    old_panel: Option<bool>,
     show_logs: bool,
     inspection: Inspection,
     filter: Option<String>,
@@ -111,20 +119,28 @@ pub struct Tasks {
 
 impl Tasks {
     pub fn new() -> Self {
-        Self {
-            visible: true,
-            ..Self::default()
-        }
+        Self::default()
     }
 
     pub fn visible(&self) -> bool {
-        self.visible
+        self.bottom != Bottom::Hidden
     }
-    pub fn restore_visibility(&mut self, visible: bool) {
-        self.visible = visible;
+    pub fn running_output(&self) -> bool {
+        self.bottom == Bottom::Output && self.runner.active()
     }
-    pub fn show_panel(&mut self) {
-        self.visible = true;
+    pub fn hide_panel(&mut self) {
+        self.bottom = Bottom::Hidden;
+        self.release_focus();
+    }
+    fn show_output(&mut self) {
+        self.bottom = Bottom::Output;
+        self.shell.focused = false;
+    }
+    pub fn focus_output(&mut self) {
+        self.show_output();
+        self.problems.open = Some(false);
+        self.show_logs = true;
+        self.focus = true;
     }
     pub fn panel_active(&self) -> bool {
         self.focus || self.shell.focused
@@ -146,7 +162,7 @@ impl Tasks {
         }
     }
     fn note(&mut self, s: &str) {
-        self.visible = true;
+        self.show_output();
         self.selected = None;
         self.problems.open = Some(false);
         self.runner.output.lock().unwrap().note(s.into());
@@ -159,9 +175,13 @@ impl Tasks {
         self.shell.focused = false;
     }
     pub fn toggle_shell(&mut self) {
-        self.visible = true;
-        self.focus = false;
-        self.shell.focused = !self.shell.focused;
+        if self.shell.focused {
+            self.hide_panel();
+        } else {
+            self.bottom = Bottom::Terminal;
+            self.focus = false;
+            self.shell.focused = true;
+        }
     }
     pub fn shell_input(&mut self, event: &Event) -> bool {
         let consumed = self.shell.input(event);
@@ -209,8 +229,11 @@ impl Tasks {
                 return Effect::Draw;
             }
             5 => {
-                self.visible = self.panel.is_empty() && self.shell.area.is_empty();
-                self.focus = self.visible;
+                if self.bottom_area.is_empty() {
+                    self.focus_output();
+                } else {
+                    self.hide_panel();
+                }
                 return Effect::Draw;
             }
             7 if !self.runner.debugging() => selector.task(Action::Debug),
@@ -234,14 +257,14 @@ impl Tasks {
             14 => {
                 self.problems.open = Some(true);
                 self.show_logs = true;
-                self.visible = true;
+                self.show_output();
                 self.focus = true;
                 return Effect::Draw;
             }
             13 => {
                 self.problems.open = Some(false);
                 self.show_logs = !self.show_logs;
-                self.visible = true;
+                self.show_output();
                 return Effect::Draw;
             }
             _ => return self.next_problem(),
@@ -275,20 +298,14 @@ impl Tasks {
         let action = self.runner.output.lock().unwrap().debug.cursor.take()?;
         Some(match action {
             Cursor::At(file, line) => {
-                self.shell.focused = false;
                 self.inspection = Inspection::default();
                 self.show_logs = false;
-                self.visible = true;
+                self.show_output();
                 vec!["at".into(), file.into(), line.into()]
             }
             Cursor::Inspect(path, line) => vec!["inspect".into(), path.into(), line.into()],
             Cursor::Clear => vec!["clear".into()],
             Cursor::Restore => {
-                if let Some(visible) = self.old_panel.take() {
-                    let out = self.runner.output.lock().unwrap();
-                    self.visible =
-                        visible || out.phase.starts_with("Error") || out.phase.starts_with("Fall");
-                }
                 self.focus = false;
                 vec!["restore".into()]
             }
@@ -315,10 +332,9 @@ impl Tasks {
         } else if let Some(task) = self.pending.take() {
             if msg[3][0].as_u64() == Some(0) {
                 if matches!(task.action, Action::Debug | Action::Attach(_)) {
-                    self.old_panel.get_or_insert(self.visible);
                     self.update_points(&msg[3][1]);
                 }
-                self.visible = true;
+                self.show_output();
                 self.selected = None;
                 self.problems = Problems::default();
                 self.show_logs = false;
@@ -343,7 +359,7 @@ impl Tasks {
         )
     }
     fn next_problem(&mut self) -> Effect {
-        self.visible = true;
+        self.show_output();
         self.show_logs = true;
         let next = self.problems.next(&self.runner.output.lock().unwrap());
         if let Some(loc) = next {
@@ -474,8 +490,12 @@ impl Tasks {
             }
             Some(Key::F(8)) => return self.next_problem(),
             Some(Key::F(4)) => {
-                self.visible = true;
-                self.focus = !self.focus;
+                if self.focus {
+                    self.hide_panel();
+                } else {
+                    self.show_output();
+                    self.focus = true;
+                }
                 return Effect::Draw;
             }
             _ => {}
@@ -488,7 +508,7 @@ impl Tasks {
         let inspecting = inspection_tabs && !self.show_logs;
         if let Some(m) = click
             && inspection_tabs
-            && self.visible
+            && self.bottom == Bottom::Output
             && !self.panel.is_empty()
             && let Some(logs) = self.inspection.header_click(m)
         {
@@ -499,7 +519,7 @@ impl Tasks {
         }
         if let Some(m) = click
             && !inspection_tabs
-            && self.visible
+            && self.bottom == Bottom::Output
             && !self.panel.is_empty()
             && self.problems.header_click(m)
         {
@@ -604,120 +624,94 @@ impl Tasks {
         let h = sizes.bottom;
         self.panel = Rect::default();
         self.shell.area = Rect::default();
-        if h > 0 {
+        self.bottom_area = Rect::default();
+        if h > 0 && self.visible() {
             let out = self.runner.output.lock().unwrap();
             let y = area.height - 1 - h;
-            let focused = matches!(focus, Focus::Problems | Focus::Output);
+            let focused = matches!(
+                focus,
+                Focus::Problems | Focus::Output | Focus::Variables | Focus::Stack
+            );
             let inspecting = out.debug.paused && !self.show_logs;
             let mut output = Rect::new(0, y, area.width, h);
-            if area.width >= crate::tree::DOCK_WIDTH && !out.debug.paused {
-                let x = if sizes.shell_left {
-                    area.width - sizes.output
+            if ui::framed(area.width, area.height) {
+                output = ui::inset(output);
+                ui::outline(frame, output, focused || focus == Focus::Terminal);
+            }
+            self.bottom_area = output;
+            if self.bottom == Bottom::Terminal {
+                self.shell.render(frame, output, focus == Focus::Terminal);
+            } else {
+                let Rect {
+                    x,
+                    y,
+                    width,
+                    height,
+                } = output;
+                self.panel = Rect::new(x, y + 1, width, height - 1);
+                if !out.debug.paused && !self.problems.visible(&out) && self.panel.height >= 4 {
+                    self.panel.height -= 1;
+                    let footer = Rect::new(x, self.panel.bottom(), width, 1);
+                    let theme = ui::theme();
+                    frame.render_widget(Block::default().style(theme.bar), footer);
+                    frame.render_widget(build_summary(&out), footer);
+                }
+                let count = self.panel.height as usize;
+                if inspecting || (out.debug.paused && !self.problems.visible(&out)) {
+                    self.inspection
+                        .render(frame, output, &out.debug, focus, self.show_logs);
                 } else {
-                    sizes.output
-                };
-                let mut left = Rect::new(0, y, x, h);
-                let mut right = Rect::new(x, y, area.width - x, h);
-                if ui::framed(area.width, area.height) {
-                    left = ui::left_pane(left, area.width);
-                    right = ui::inset(right);
-                } else {
-                    right.x += 1;
-                    right.width -= 1;
-                    for row in y..y + h {
+                    let title_width = if width >= 28 { width - 3 } else { width };
+                    self.problems
+                        .header(frame, Rect::new(x, y, title_width, 1), &out, focus);
+                    frame.render_widget(Block::default().style(ui::theme().panel), self.panel);
+                }
+                if !inspecting && self.problems.visible(&out) {
+                    self.problems.render(frame, self.panel, &out, focused);
+                } else if !inspecting {
+                    if out.lines.is_empty() {
                         frame.render_widget(
-                            Paragraph::new("│").style(ui::theme().secondary),
-                            Rect::new(x, row, 1, 1),
+                            Paragraph::new("  F6 Tareas · Ctrl+Mayús+B Compilar")
+                                .style(ui::theme().secondary),
+                            self.panel,
                         );
                     }
-                }
-                let terminal;
-                (output, terminal) = if sizes.shell_left {
-                    (right, left)
-                } else {
-                    (left, right)
-                };
-                if ui::framed(area.width, area.height) {
-                    ui::outline(frame, output, focused);
-                    ui::outline(frame, terminal, focus == Focus::Terminal);
-                }
-                self.shell.render(frame, terminal, focus == Focus::Terminal);
-            } else if self.shell.focused && !self.modal() {
-                self.shell.render(frame, output, focus == Focus::Terminal);
-                return;
-            }
-            let Rect {
-                x,
-                y,
-                width,
-                height,
-            } = output;
-            self.panel = Rect::new(x, y + 1, width, height - 1);
-            if !out.debug.paused && !self.problems.visible(&out) && self.panel.height >= 4 {
-                self.panel.height -= 1;
-                let footer = Rect::new(x, self.panel.bottom(), width, 1);
-                let theme = ui::theme();
-                frame.render_widget(Block::default().style(theme.bar), footer);
-                frame.render_widget(build_summary(&out), footer);
-            }
-            let count = self.panel.height as usize;
-            if inspecting || (out.debug.paused && !self.problems.visible(&out)) {
-                self.inspection.render(
-                    frame,
-                    Rect::new(0, y, area.width, h),
-                    &out.debug,
-                    focus,
-                    self.show_logs,
-                );
-            } else {
-                self.problems
-                    .header(frame, Rect::new(x, y, width, 1), &out, focus);
-                frame.render_widget(Block::default().style(ui::theme().panel), self.panel);
-            }
-            if !inspecting && self.problems.visible(&out) {
-                self.problems.render(frame, self.panel, &out, focused);
-            } else if !inspecting {
-                if out.lines.is_empty() {
-                    frame.render_widget(
-                        Paragraph::new("  F6 Tareas · Ctrl+Mayús+B Compilar")
-                            .style(ui::theme().secondary),
-                        self.panel,
-                    );
-                }
-                let last = out.lines.len().saturating_sub(1);
-                let selected = self.selected.unwrap_or(last).min(last);
-                self.offset = if self.selected.is_none() {
-                    out.lines.len().saturating_sub(count)
-                } else {
-                    self.offset
-                        .min(selected)
-                        .max((selected + 1).saturating_sub(count))
-                        .min(out.lines.len().saturating_sub(count))
-                };
-                for (i, entry) in out.lines.iter().enumerate().skip(self.offset).take(count) {
-                    let line = entry.text.as_str();
-                    let style = if entry.diagnostic.as_ref().is_some_and(|d| d.warning) {
-                        ui::theme().warning
-                    } else if entry.stderr || entry.diagnostic.is_some() {
-                        ui::theme().error
-                    } else if line.starts_with("$ dotnet ") {
-                        ui::theme().accent
-                    } else if line.starts_with("Finalizado · 0") {
-                        ui::theme().run
-                    } else if line.starts_with("Falló ·") || line.starts_with("Error de proceso ·")
-                    {
-                        ui::theme().error
+                    let last = out.lines.len().saturating_sub(1);
+                    let selected = self.selected.unwrap_or(last).min(last);
+                    self.offset = if self.selected.is_none() {
+                        out.lines.len().saturating_sub(count)
                     } else {
-                        ui::theme().panel
+                        self.offset
+                            .min(selected)
+                            .max((selected + 1).saturating_sub(count))
+                            .min(out.lines.len().saturating_sub(count))
                     };
-                    ui::list_row(
-                        frame,
-                        Rect::new(x, y + 1 + (i - self.offset) as u16, width, 1),
-                        line,
-                        style,
-                        i == selected && (focused || self.selected.is_some()),
-                        focused,
-                    );
+                    for (i, entry) in out.lines.iter().enumerate().skip(self.offset).take(count) {
+                        let line = entry.text.as_str();
+                        let style = if entry.diagnostic.as_ref().is_some_and(|d| d.warning) {
+                            ui::theme().warning
+                        } else if entry.stderr || entry.diagnostic.is_some() {
+                            ui::theme().error
+                        } else if line.starts_with("$ dotnet ") {
+                            ui::theme().accent
+                        } else if line.starts_with("Finalizado · 0") {
+                            ui::theme().run
+                        } else if line.starts_with("Falló ·")
+                            || line.starts_with("Error de proceso ·")
+                        {
+                            ui::theme().error
+                        } else {
+                            ui::theme().panel
+                        };
+                        ui::list_row(
+                            frame,
+                            Rect::new(x, y + 1 + (i - self.offset) as u16, width, 1),
+                            line,
+                            style,
+                            i == selected && (focused || self.selected.is_some()),
+                            focused,
+                        );
+                    }
                 }
             }
         }
@@ -856,50 +850,32 @@ mod tests {
     use ratatui::{Terminal, backend::TestBackend};
 
     #[test]
-    fn terminal_and_output_use_independent_areas() {
-        let mut tasks = Tasks::new();
-        let mut wide = Terminal::new(TestBackend::new(140, 40)).unwrap();
-        let panels = crate::layout::Panels::default();
-        wide.draw(|f| {
-            tasks.render(
-                f,
-                Focus::Editor,
-                Session::default(),
-                panels.sizes((140, 40), true),
-            )
-        })
-        .unwrap();
-        assert_eq!(tasks.shell.area, Rect::new(71, 30, 68, 8));
-        assert_eq!(tasks.panel.right() + 3, tasks.shell.area.x);
-        assert_eq!(tasks.panel.bottom(), tasks.shell.area.bottom() - 1);
-        assert_eq!(wide.backend().buffer()[(2, 37)].symbol(), "×");
-        tasks.toggle_shell();
-        let mut narrow = Terminal::new(TestBackend::new(80, 24)).unwrap();
-        narrow
-            .draw(|f| {
-                tasks.render(
-                    f,
-                    Focus::Terminal,
-                    Session::default(),
-                    panels.sizes((80, 24), true),
-                )
-            })
-            .unwrap();
-        assert_eq!(tasks.shell.area, Rect::new(0, 17, 80, 6));
-        assert!(tasks.panel.is_empty());
-        tasks.release_focus();
-        narrow
-            .draw(|f| {
-                tasks.render(
-                    f,
-                    Focus::Editor,
-                    Session::default(),
-                    panels.sizes((80, 24), true),
-                )
-            })
-            .unwrap();
-        assert!(tasks.shell.area.is_empty());
-        assert_eq!(tasks.panel.width, 80);
+    fn bottom_views_are_hidden_at_start_and_share_the_whole_width() {
+        for (w, h, inner) in [(140, 40, 138), (80, 24, 80)] {
+            let mut tasks = Tasks::new();
+            let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+            let panels = crate::layout::Panels::default();
+            let mut draw = |tasks: &mut Tasks| {
+                let sizes = panels.sizes((w, h), tasks.visible());
+                term.draw(|f| tasks.render(f, tasks.panel_focus(), Session::default(), sizes))
+                    .unwrap();
+            };
+            draw(&mut tasks);
+            assert!(tasks.bottom_area.is_empty());
+            tasks.focus_output();
+            draw(&mut tasks);
+            assert_eq!(tasks.panel.width, inner);
+            assert!(tasks.shell.area.is_empty());
+            tasks.toggle_shell();
+            tasks.release_focus();
+            draw(&mut tasks);
+            assert!(tasks.panel.is_empty());
+            assert_eq!(tasks.shell.area.width, inner);
+            tasks.show_output();
+            draw(&mut tasks);
+            assert_eq!(tasks.panel.width, inner);
+            assert!(tasks.shell.area.is_empty());
+        }
     }
 
     #[test]

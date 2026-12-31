@@ -125,9 +125,9 @@ impl Pointer {
             self.controls
                 .extend(controls.filter(|(_, hit)| matches!(hit, Hit::Document(_))));
         } else if focus == Focus::Search {
-            self.controls.extend(
-                controls.filter(|(_, hit)| matches!(hit, Hit::Search(_) | Hit::Result(_, _))),
-            );
+            self.controls.extend(controls.filter(|(_, hit)| {
+                matches!(hit, Hit::Search(_) | Hit::Mode(_) | Hit::Result(_, _))
+            }));
         } else if focus == Focus::Symbols {
             self.controls
                 .extend(controls.filter(|(_, hit)| matches!(hit, Hit::Symbols(_))));

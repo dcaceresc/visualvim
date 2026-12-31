@@ -95,6 +95,9 @@ pub fn doctor() -> io::Result<()> {
     for name in [
         "nvim",
         "rg",
+        "git",
+        "lazygit",
+        "gh",
         "dotnet",
         "roslyn-language-server",
         "netcoredbg",

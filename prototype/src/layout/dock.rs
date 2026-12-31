@@ -6,7 +6,6 @@ use serde_json_lenient::Value;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
     TreeSide,
-    SwapBottom,
     PinTree,
     PinBottom,
     Zoom,
@@ -16,7 +15,6 @@ pub enum Action {
 #[derive(Default)]
 pub(super) struct Dock {
     pub tree_right: bool,
-    pub shell_left: bool,
     pub auto_tree: bool,
     pub auto_bottom: bool,
     zoom: bool,
@@ -26,7 +24,6 @@ impl Dock {
     pub fn read(data: &Value) -> Self {
         Self {
             tree_right: data["treeRight"] == true,
-            shell_left: data["terminalLeft"] == true,
             auto_tree: data["autoTree"] == true,
             auto_bottom: data["autoBottom"] == true,
             zoom: false,
@@ -34,17 +31,11 @@ impl Dock {
     }
 }
 
-pub fn zoom_width(width: u16) -> u16 {
-    if width >= 64 { 12 } else { 0 }
-}
-
 impl Panels {
     pub fn label(&self, action: Action) -> &'static str {
         match action {
             Action::TreeSide if self.dock.tree_right => "Explorador a la izquierda",
             Action::TreeSide => "Explorador a la derecha",
-            Action::SwapBottom if self.dock.shell_left => "Terminal a la derecha",
-            Action::SwapBottom => "Terminal a la izquierda",
             Action::PinTree if self.dock.auto_tree => "Fijar explorador",
             Action::PinTree => "Ocultar explorador al salir",
             Action::PinBottom if self.dock.auto_bottom => "Fijar panel inferior",
@@ -68,10 +59,6 @@ impl Panels {
                 self.dock.tree_right = !self.dock.tree_right;
                 tree.visible = true;
             }
-            Action::SwapBottom => {
-                self.dock.shell_left = !self.dock.shell_left;
-                tasks.show_panel();
-            }
             Action::PinTree => {
                 self.dock.auto_tree = !self.dock.auto_tree;
                 tree.visible = true;
@@ -81,7 +68,6 @@ impl Panels {
             }
             Action::PinBottom => {
                 self.dock.auto_bottom = !self.dock.auto_bottom;
-                tasks.show_panel();
                 if self.dock.auto_bottom {
                     tasks.release_focus();
                 }
@@ -89,8 +75,8 @@ impl Panels {
             Action::Reset => {
                 self.ratios = Default::default();
                 self.dock = Dock::default();
+                tasks.hide_panel();
                 tree.visible = true;
-                tasks.show_panel();
             }
             Action::Zoom => {
                 self.dock.zoom = !self.dock.zoom;
@@ -107,13 +93,12 @@ impl Panels {
         let bottom = tasks.visible()
             && (tasks.panel_active()
                 || !(self.dock.auto_bottom || self.dock.zoom)
-                || tasks.runner.session().paused);
+                || tasks.running_output());
         let mut sizes = self.sizes(size, bottom);
         if (self.dock.auto_tree || self.dock.zoom) && !tree.focus {
             sizes.tree = 0;
         }
         sizes.tree_right = self.dock.tree_right;
-        sizes.shell_left = self.dock.shell_left;
         sizes
     }
 
@@ -121,25 +106,12 @@ impl Panels {
         self.buttons.iter().copied()
     }
 
-    pub fn buttons(&mut self, f: &mut Frame, editor: Rect, tree: Rect, terminal: Rect) {
+    pub fn buttons(&mut self, f: &mut Frame, tree: Rect, bottom: Rect) {
         self.buttons.clear();
         let mut button = |rect: Rect, text: &str, action| {
             f.render_widget(Paragraph::new(text).style(ui::theme().bar), rect);
             self.buttons.push((rect, Hit::Layout(action)));
         };
-        let width = zoom_width(editor.width);
-        if width > 0 && editor.y > 0 {
-            let label = if self.dock.zoom {
-                " Restaurar "
-            } else {
-                " ↗ Alt+Z "
-            };
-            button(
-                Rect::new(editor.right() - width, editor.y - 1, width, 1),
-                label,
-                Action::Zoom,
-            );
-        }
         if tree.width >= 22 {
             button(
                 Rect::new(tree.right() - 6, tree.y, 3, 1),
@@ -151,9 +123,9 @@ impl Panels {
                 Action::PinTree,
             );
         }
-        if terminal.width >= 28 && terminal.height > 0 {
+        if bottom.width >= 28 && bottom.height > 0 {
             button(
-                Rect::new(terminal.right() - 3, terminal.y, 3, 1),
+                Rect::new(bottom.right() - 3, bottom.y, 3, 1),
                 if self.dock.auto_bottom {
                     " ◇ "
                 } else {
@@ -181,17 +153,12 @@ mod tests {
         let mut tasks = Tasks::new();
         let mut tree = Tree::new(dir.path().to_owned());
         let mut warning = None;
-        for action in [
-            Action::TreeSide,
-            Action::SwapBottom,
-            Action::PinTree,
-            Action::PinBottom,
-        ] {
+        for action in [Action::TreeSide, Action::PinTree, Action::PinBottom] {
             panels.apply(action, &mut tree, &mut tasks, &mut warning);
         }
         let data = workspace::read_state(Some(&path));
         let saved = Dock::read(&data);
-        assert!(saved.tree_right && saved.shell_left && saved.auto_bottom && saved.auto_tree);
+        assert!(saved.tree_right && saved.auto_bottom && saved.auto_tree);
         tree.focus = true;
         assert_eq!(panels.view((140, 40), &tree, &tasks).tree, 32);
         for _ in 0..2 {
@@ -203,8 +170,8 @@ mod tests {
         assert!(!panels.dock.zoom);
         panels.apply(Action::Reset, &mut tree, &mut tasks, &mut warning);
         let sizes = panels.view((140, 40), &tree, &tasks);
-        assert_eq!((sizes.tree, sizes.bottom), (32, 10));
-        assert!(!sizes.tree_right && !sizes.shell_left);
+        assert_eq!((sizes.tree, sizes.bottom), (32, 0));
+        assert!(!sizes.tree_right);
         assert!(warning.is_none());
     }
 
@@ -212,6 +179,6 @@ mod tests {
     fn previous_layout_files_keep_default_docking() {
         let dock =
             Dock::read(&serde_json_lenient::json!({"tree":3000,"bottom":3500,"output":6000}));
-        assert!(!dock.tree_right && !dock.shell_left && !dock.auto_tree && !dock.auto_bottom);
+        assert!(!dock.tree_right && !dock.auto_tree && !dock.auto_bottom);
     }
 }

@@ -32,6 +32,8 @@ if vim.env.VISUALVIM_UI == "1" and vim.env.VISUALVIM_COLORS then
         end
       end
     end
+    vim.g.visualvim_codemap = prefs.codemap
+    if VisualVimMapChanged then VisualVimMapChanged() end
     vim.g.visualvim_recovery = prefs.recovery and not vim.env.VISUALVIM_NO_RECOVERY
     vim.g.visualvim_backup_interval = prefs.interval
   end
@@ -96,6 +98,7 @@ function VisualVimBreakpoints(toggle, line)
       })
     end
   end
+  if toggle and VisualVimMapChanged then VisualVimMapChanged() end
   local points = {}
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(buf) then

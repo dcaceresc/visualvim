@@ -1,4 +1,6 @@
 use super::{Bars, Hit};
+use crate::files::Action as File;
+use crate::github::View;
 use crate::{
     layout::{Action, Panels},
     pointer::Outcome,
@@ -15,14 +17,16 @@ use ratatui::{
 use unicode_width::UnicodeWidthStr;
 
 type Entry = (&'static str, &'static str, Hit);
-const GROUPS: &[(&str, &[Entry])] = &[
+const GROUPS: &[(&str, &[Entry]); ROOT] = &[
     (
         "Archivo",
         &[
-            ("Abrir archivo", "Ctrl+P", Hit::Key(3)),
-            ("Guardar", "Ctrl+S", Hit::Save),
-            ("Documentos abiertos", "Alt+O", Hit::Home(Key::Char('o'))),
-            ("Proyecto y perfil", "F2", Hit::Key(2)),
+            ("Nuevo", "›", Hit::Menu(NEW)),
+            ("Abrir", "›", Hit::Menu(OPEN)),
+            ("Guardar", "Ctrl+S", Hit::File(File::Save)),
+            ("Guardar como…", "", Hit::File(File::SaveAs)),
+            ("Guardar todo", "Ctrl+Mayús+S", Hit::File(File::SaveAll)),
+            ("Salir", "Alt+F4", Hit::File(File::Exit)),
         ],
     ),
     (
@@ -51,13 +55,12 @@ const GROUPS: &[(&str, &[Entry])] = &[
         "Ver",
         &[
             ("Explorador", "F1", Hit::Key(1)),
-            ("Panel inferior", "F4", Hit::Key(4)),
+            ("Salida", "F4", Hit::Output),
             ("Terminal", "Alt+J", Hit::Shell),
             ("Problemas", "", Hit::Task(14)),
             ("Mostrar u ocultar panel", "", Hit::Task(5)),
             ("", "Alt+Z", Hit::Layout(Action::Zoom)),
             ("", "", Hit::Layout(Action::TreeSide)),
-            ("", "", Hit::Layout(Action::SwapBottom)),
             ("", "", Hit::Layout(Action::PinTree)),
             ("", "", Hit::Layout(Action::PinBottom)),
             ("", "", Hit::Layout(Action::Reset)),
@@ -65,7 +68,29 @@ const GROUPS: &[(&str, &[Entry])] = &[
     ),
     (
         "Git",
-        &[("Rama y cambios", "Alt+G", Hit::Home(Key::Char('g')))],
+        &[
+            ("Abrir Lazygit", "Alt+G", Hit::Lazygit),
+            (
+                "GitHub · Ver issues abiertos",
+                "",
+                Hit::Github(View::Issues),
+            ),
+            (
+                "GitHub · Ver todos los issues",
+                "",
+                Hit::Github(View::AllIssues),
+            ),
+            (
+                "GitHub · Ver pull requests abiertos",
+                "",
+                Hit::Github(View::Pulls),
+            ),
+            (
+                "GitHub · Ver todos los pull requests",
+                "",
+                Hit::Github(View::AllPulls),
+            ),
+        ],
     ),
     (
         "Compilar",
@@ -109,10 +134,39 @@ const GROUPS: &[(&str, &[Entry])] = &[
     ("Ayuda", &[("Atajos del editor", "Alt+H", Hit::Help)]),
 ];
 
-const ROOT: usize = GROUPS.len();
+const ROOT: usize = 9;
+const NEW: usize = ROOT + 1;
+const OPEN: usize = ROOT + 2;
+const SUBMENUS: &[(&str, &[Entry])] = &[
+    (
+        "Archivo · Nuevo",
+        &[("Proyecto o solución", "Ctrl+Mayús+N", Hit::File(File::New))],
+    ),
+    (
+        "Archivo · Abrir",
+        &[
+            (
+                "Proyecto o solución",
+                "Ctrl+Mayús+O",
+                Hit::File(File::Project),
+            ),
+            ("Carpeta", "Ctrl+Mayús+Alt+O", Hit::File(File::Folder)),
+            ("Archivo", "Ctrl+O", Hit::File(File::Open)),
+        ],
+    ),
+];
+
+fn group(page: usize) -> Option<&'static (&'static str, &'static [Entry])> {
+    if page >= NEW {
+        SUBMENUS.get(page - NEW)
+    } else {
+        GROUPS.get(page)
+    }
+}
 
 #[derive(Default)]
 pub struct Menu {
+    pub lazygit_issue: Option<&'static str>,
     page: Option<usize>,
     index: usize,
 }
@@ -120,6 +174,54 @@ pub struct Menu {
 impl Menu {
     pub fn open(&self) -> bool {
         self.page.is_some()
+    }
+
+    pub fn commands(
+        &self,
+        tasks: &Tasks,
+        panels: &Panels,
+        selector: &crate::selector::Selector,
+        symbols: &crate::symbols::Symbols,
+    ) -> Vec<crate::navigation::Choice> {
+        use crate::runner::Action as Run;
+        let session = tasks.runner.session();
+        GROUPS
+            .iter()
+            .chain(SUBMENUS)
+            .flat_map(|(group, items)| {
+                items
+                    .iter()
+                    .filter(|(_, _, action)| !matches!(action, Hit::Menu(_)))
+                    .map(move |&(label, key, action)| {
+                        let label = match action {
+                            Hit::Layout(a) => panels.label(a),
+                            _ => label,
+                        };
+                        let enabled = match action {
+                            Hit::Lazygit => self.lazygit_issue.is_none(),
+                            Hit::Symbols(_) => symbols.available(),
+                            Hit::Task(i) => {
+                                tasks.enabled(session, i)
+                                    && match i {
+                                        0 => selector.task(Run::Build).is_ok(),
+                                        1 | 2 => selector.task(Run::Run).is_ok(),
+                                        7 if session.action.is_none() => {
+                                            selector.task(Run::Debug).is_ok()
+                                        }
+                                        _ => true,
+                                    }
+                            }
+                            _ => true,
+                        };
+                        crate::navigation::Choice {
+                            name: format!("{group} · {label}"),
+                            detail: if key.is_empty() { "—" } else { key }.into(),
+                            action,
+                            enabled,
+                        }
+                    })
+            })
+            .collect()
     }
 
     fn items(&self, tasks: &Tasks) -> Vec<Entry> {
@@ -132,7 +234,8 @@ impl Menu {
                 .collect();
         }
         let session = tasks.runner.session();
-        GROUPS[page]
+        group(page)
+            .unwrap()
             .1
             .iter()
             .copied()
@@ -154,6 +257,16 @@ impl Menu {
             Event::Key(k) if k.kind != KeyEventKind::Release => Some(k),
             _ => None,
         };
+        if let Some(k) = key
+            && let Some(action) = File::shortcut(k)
+        {
+            self.show(None);
+            return if k.kind == KeyEventKind::Press {
+                Outcome::Activate(Hit::File(action))
+            } else {
+                Outcome::Consume
+            };
+        }
         if self.page.is_none()
             && outcome == Outcome::Pass
             && let Some(k) = key
@@ -192,7 +305,8 @@ impl Menu {
             return outcome;
         };
         if let Outcome::Activate(Hit::Item(group, i)) = outcome {
-            if group == page {
+            if group == page || (group == 0 && page >= NEW) {
+                self.page = Some(group);
                 self.index = i;
                 return self.choose(tasks);
             }
@@ -200,6 +314,11 @@ impl Menu {
         }
         let count = self.items(tasks).len().max(1);
         match key.map(|k| k.code) {
+            Some(Key::Esc | Key::Left | Key::BackTab) if page >= NEW => {
+                self.show(Some(0));
+                self.index = page - NEW;
+            }
+            Some(Key::Right | Key::Tab) if page >= NEW => self.show(Some(1)),
             Some(Key::Esc) => self.show(None),
             Some(Key::Home) => self.index = 0,
             Some(Key::End) => self.index = count - 1,
@@ -239,15 +358,14 @@ impl Bars {
         f: &mut Frame,
         mut area: Rect,
         target: &str,
-        branch: Option<&str>,
         query: Option<&str>,
     ) {
         let theme = ui::theme();
         let full = area.width >= 100;
-        let logo = if area.width >= 118 {
-            " VisualVim TUI "
-        } else {
-            " VV "
+        let logo = match area.width {
+            118.. => " VisualVim TUI ",
+            66..=99 => " VisualVim ",
+            _ => " VV ",
         };
         self.button(f, &mut area, logo, theme.section, Hit::Key(2));
         ui::gradient(f, Rect::new(0, 0, area.x, 1), true);
@@ -265,19 +383,32 @@ impl Bars {
         } else {
             self.button(f, &mut area, " Menú ", theme.panel, Hit::Menu(ROOT));
         }
-        let prompt = if area.width >= 58 {
-            "Buscar archivos  Ctrl+P"
-        } else if area.width >= 38 {
-            "Buscar  Ctrl+P"
-        } else {
-            "Ctrl+P"
-        };
-        let size = (prompt.width() as u16 + 4).max(area.width.saturating_sub(48).min(44));
-        if area.width >= size {
-            let text = query.map_or_else(|| prompt.to_owned(), |s| ui::input_line("", s, size - 4));
+        // Allocate the smallest search control first. Preserve the
+        // complete destination before expanding the placeholder.
+        let space = area.width as usize;
+        let mut target = format!(" F2 {target} ");
+        if target.width() + 10 > space {
+            target = target.replace(" / Sin perfil / ", " / ");
+        }
+        let size = space.saturating_sub(target.width()).clamp(10, 44);
+        if size <= space {
+            let room = size - 4;
+            let text = if let Some(term) = query {
+                ui::input_line("", term, room as u16)
+            } else {
+                let hint = "Ctrl+P";
+                let caption = ["Búsqueda unificada", "Buscar", ""]
+                    .into_iter()
+                    .find(|s| s.width() + hint.width() + 2 <= room)
+                    .unwrap_or("");
+                format!(
+                    "{caption}{}{hint}",
+                    " ".repeat(room - caption.width() - hint.width())
+                )
+            };
             let field = format!(
                 "[ {text}{} ]",
-                " ".repeat((size as usize - 4).saturating_sub(text.width()))
+                " ".repeat(room.saturating_sub(text.width()))
             );
             self.button(
                 f,
@@ -286,42 +417,40 @@ impl Bars {
                 if query.is_some() {
                     theme.focused_tab
                 } else {
-                    theme.section.patch(theme.secondary)
+                    theme.retained.patch(theme.secondary)
                 },
                 Hit::Key(3),
             );
         }
-        let git = branch.filter(|_| area.width >= 24).map(|b| {
-            let limit = area.width.saturating_sub(21).min(16);
-            format!(" [{}] ", ui::middle(b, limit as usize))
-        });
-        let available = area.width - git.as_ref().map_or(0, |s| s.width() as u16);
-        let project = ui::middle(&format!(" F2 {target} "), available as usize);
-        area.x += available.saturating_sub(project.width() as u16);
-        area.width = f.area().width - area.x;
-        if let Some(label) = git {
-            self.button(f, &mut area, &label, theme.run, Hit::Home(Key::Char('g')));
-        }
+        let project = ui::middle(&target, area.width as usize);
+        area.x += area.width.saturating_sub(project.width() as u16);
+        area.width = project.width() as u16;
         self.button(f, &mut area, &project, theme.accent, Hit::Key(2));
     }
 
     pub fn dropdown(&mut self, f: &mut Frame, menu: &Menu, tasks: &Tasks, panels: &Panels) {
         let Some(page) = menu.page else { return };
+        let anchor_page = if page >= NEW { 0 } else { page };
         let anchor = self
             .0
             .iter()
-            .find(|(_, h)| *h == Hit::Menu(page) || *h == Hit::Menu(ROOT))
+            .find(|(_, h)| *h == Hit::Menu(anchor_page) || *h == Hit::Menu(ROOT))
             .map(|(r, _)| *r);
         if let Some(rect) = anchor {
             f.buffer_mut().set_style(rect, ui::theme().header);
         }
         let mut items = menu.items(tasks);
         for (name, _, hit) in &mut items {
+            if *hit == Hit::Lazygit
+                && let Some(issue) = menu.lazygit_issue
+            {
+                *name = issue;
+            }
             if let Hit::Layout(action) = hit {
                 *name = panels.label(*action);
             }
         }
-        let title = GROUPS.get(page).map_or("Menú", |g| g.0);
+        let title = group(page).map_or("Menú", |g| g.0);
         let width = items
             .iter()
             .map(|(name, shortcut, _)| name.width() + shortcut.width() + 7)
@@ -330,8 +459,27 @@ impl Bars {
             .max(22)
             .min(f.area().width as usize) as u16;
         let height = (items.len() as u16 + 2).min(f.area().height.saturating_sub(2));
-        let x = anchor.map_or(0, |r| r.x).min(f.area().width - width);
-        let area = Rect::new(x, 1, width, height);
+        let mut x = anchor.map_or(0, |r| r.x).min(f.area().width - width);
+        let mut y = 1;
+        if page >= NEW {
+            let parent = Menu {
+                page: Some(0),
+                index: page - NEW,
+                ..Menu::default()
+            };
+            let parent_width = GROUPS[0]
+                .1
+                .iter()
+                .map(|(n, k, _)| n.width() + k.width() + 7)
+                .max()
+                .unwrap() as u16;
+            if x + parent_width + width <= f.area().width {
+                self.dropdown(f, &parent, tasks, panels);
+                x += parent_width;
+                y += (page - NEW) as u16;
+            }
+        }
+        let area = Rect::new(x, y, width, height);
         let title = format!(" {title} · ← → ");
         let block = ui::popup(&title);
         let inner = block.inner(area);

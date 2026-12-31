@@ -70,6 +70,13 @@ const ITEMS: &[Setting] = &[
         true,
     ),
     option(
+        0,
+        "codemap",
+        "Mapa de código",
+        "Muestra la posición, los diagnósticos y los puntos de interrupción.",
+        true,
+    ),
+    option(
         1,
         "theme",
         "Tema de color",
@@ -108,7 +115,7 @@ const ITEMS: &[Setting] = &[
         3,
         "panels",
         "Recordar paneles",
-        "Restaura los paneles visibles de la sesión.",
+        "Recuerda si el explorador estaba visible.",
         true,
     ),
 ];
@@ -155,15 +162,6 @@ pub struct Dialog {
     controls: Vec<(Rect, Hit)>,
 }
 
-fn fold(s: &str) -> String {
-    s.to_lowercase()
-        .replace('á', "a")
-        .replace('é', "e")
-        .replace('í', "i")
-        .replace('ó', "o")
-        .replace('ú', "u")
-}
-
 impl Dialog {
     pub fn open(&self) -> bool {
         !self.draft.is_null()
@@ -173,7 +171,7 @@ impl Dialog {
     }
 
     fn rows(&self) -> Vec<usize> {
-        let term = fold(self.query.trim());
+        let term = ui::fold(self.query.trim());
         ITEMS
             .iter()
             .enumerate()
@@ -181,7 +179,8 @@ impl Dialog {
                 if term.is_empty() {
                     item.category == self.category
                 } else {
-                    fold(&format!("{} {}", CATEGORIES[item.category], item.label)).contains(&term)
+                    ui::fold(&format!("{} {}", CATEGORIES[item.category], item.label))
+                        .contains(&term)
                 }
             })
             .map(|(i, _)| i)

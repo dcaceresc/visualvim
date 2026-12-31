@@ -36,6 +36,8 @@ async function check(width, height, noColor) {
     ]);
     send('GAd');
     await expect('local', 4000);
+    await wait('marca de edición durante el completado', () =>
+      row(width>=100?2:1).includes('* Program.cs [C#]'), 4000);
     const popup = () => Array.from({length:height}, (_, y) => row(y)).filter(s => s.includes('local'));
     assert(popup().some(s => s.includes('◇') && s.includes('UpdateInventory')));
     assert(popup().some(s => s.includes('UpdateStock')));
@@ -53,7 +55,7 @@ async function check(width, height, noColor) {
     send('\x10');
     await expect('F3 Archivos', 4000);
     send('\x1b');
-    await expect('> Editor', 4000);
+    await expect(' NORMAL ', 4000);
     await ui.quit();
     console.log(width + 'x' + height, noColor ? 'NO_COLOR' : 'RGB', 'C#, pestaña y sugerencias OK');
   } finally {
@@ -64,3 +66,4 @@ async function check(width, height, noColor) {
 
 await check(145, 45, '');
 await check(80, 24, '1');
+await check(52, 12, '1');

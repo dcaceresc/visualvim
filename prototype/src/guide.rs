@@ -25,7 +25,7 @@ const START: &[(Key, &str, &str)] = &[
     (Key::F(7), "F7", "Buscar texto"),
     (Key::F(2), "F2", "Elegir proyecto y perfil"),
     (Key::F(6), "F6", "Compilar, ejecutar o usar Hot Reload"),
-    (Key::Char('g'), "Alt+G", "Consultar cambios de Git"),
+    (Key::Char('g'), "Alt+G", "Abrir Lazygit"),
     (Key::Char('t'), "Alt+T", "Elegir tema de color"),
     (Key::Char('h'), "Alt+H", "Ver atajos del editor"),
 ];
@@ -42,7 +42,7 @@ fn hints(focus: Focus) -> &'static [&'static str] {
             "F1           Ocultar el explorador",
         ],
         Focus::Terminal => &[
-            "Alt+J / Esc  Volver al editor sin cerrar la sesión",
+            "Alt+J / Esc  Ocultar la terminal / volver al editor",
             "Ctrl+C       Interrumpir el comando en curso",
             "F4           Enfocar la salida o el depurador",
             "exit         Cerrar la sesión",
@@ -54,13 +54,13 @@ fn hints(focus: Focus) -> &'static [&'static str] {
             "F2 / Esc     Volver al editor",
         ],
         Focus::Search => &[
-            "Escribe para buscar en la carpeta de trabajo.",
+            "Tab / Mayús+Tab  Archivos, texto, símbolos y comandos",
             "F3 / F7      Cambiar entre archivos y texto",
             "Inicio / Fin Primer o último resultado",
             "RePág / AvPág  Recorrer por páginas",
             "Ctrl+U       Borrar la consulta",
-            "↑ ↓          Elegir un resultado y ver su contenido",
-            "Enter        Abrir el archivo en la coincidencia",
+            "↑ ↓          Elegir un resultado",
+            "Enter        Abrir, saltar o ejecutar",
             "Esc          Volver sin cambiar el documento",
         ],
         Focus::Documents => &[
@@ -87,7 +87,7 @@ fn hints(focus: Focus) -> &'static [&'static str] {
             "↑ ↓          Recorrer filas",
             "Enter / F8   Abrir ubicación / problema siguiente",
             "Fin          Seguir el registro de salida",
-            "F4 / Esc     Volver al editor",
+            "F4 / Esc     Ocultar el panel / volver al editor",
         ],
         Focus::Variables | Focus::Stack => &[
             "Tab          Variables, Pila y Salida",
@@ -110,37 +110,41 @@ fn hints(focus: Focus) -> &'static [&'static str] {
             "F2           Elegir proyecto, perfil y configuración",
             "F6           Tareas · b compilar · r ejecutar · w Hot Reload",
             "F5 / F9      Depurar o continuar / alternar breakpoint",
-            "F4 / F8      Enfocar panel / problema siguiente",
+            "F4 / F8      Mostrar salida / problema siguiente",
             "Alt+J        Abrir la terminal integrada",
             "Bordes       Arrastrar para ajustar · Esc cancelar",
             "Alt+Z        Maximizar o restaurar el editor",
             "◆ / ◇        Ocultar al salir / fijar panel",
             "Ver          Acoplar paneles o restablecer distribución",
-            "Alt+G        Rama y cambios de Git",
+            "Alt+G        Abrir Lazygit",
+            "Git          Ver issues y pull requests de GitHub",
             "Alt+T        Elegir tema de color",
             "Alt+,        Opciones del editor y del espacio de trabajo",
             "i / Esc      Insertar texto / volver al modo normal",
             "Ctrl+Espacio o Alt+/   Sugerencias · Ctrl+N/P elegir",
             "Ctrl+Y/E     Aceptar o cancelar una sugerencia",
+            "Ctrl+Mayús+N / O   Nuevo / abrir proyecto o solución",
+            "Ctrl+Mayús+Alt+O   Abrir carpeta",
+            "Ctrl+O       Abrir archivo",
             "Ctrl+S       Guardar el archivo",
+            "Ctrl+Mayús+S Guardar todo",
+            "Alt+F4       Salir",
             ":q           Cerrar la ventana de Vim",
         ],
     }
 }
 
-fn status(root: &Path) -> io::Result<Vec<String>> {
+// Read only the branch and dirty bit. Lazygit owns the changes view.
+fn status(root: &Path) -> io::Result<String> {
     let mut child = Command::new(crate::tools::resolve("git")?)
         .current_dir(root)
         .args([
             "--no-optional-locks",
             "-c",
             "core.fsmonitor=false",
-            "-c",
-            "core.quotePath=false",
             "status",
-            "--porcelain=v1",
+            "--porcelain=v2",
             "--branch",
-            "--untracked-files=normal",
             "--",
             ".",
         ])
@@ -148,37 +152,24 @@ fn status(root: &Path) -> io::Result<Vec<String>> {
         .stderr(Stdio::null())
         .stdout(Stdio::piped())
         .spawn()?;
-    let mut lines = Vec::new();
-    let mut count = 0;
+    let mut branch = None;
+    let mut dirty = false;
     for line in BufReader::new(child.stdout.take().unwrap())
         .lines()
         .map_while(Result::ok)
     {
-        if count < 201 {
-            let clean: String = line.chars().filter(|c| !c.is_control()).collect();
-            let label = if let Some(branch) = clean.strip_prefix("## ") {
-                format!("Rama  {branch}")
-            } else if let Some(file) = clean.strip_prefix("?? ") {
-                format!("Nuevo    {file}")
-            } else {
-                clean
-            };
-            lines.push(label);
+        if let Some(name) = line.strip_prefix("# branch.head ") {
+            branch = Some(name.to_owned());
+        } else if !line.starts_with("# ") {
+            dirty = true;
         }
-        count += 1;
     }
-    if !child.wait()?.success() {
-        return Err(io::Error::other(
-            "No se pudo consultar Git. Comprueba que la carpeta sea un repositorio.",
-        ));
+    if child.wait()?.success()
+        && let Some(name) = branch
+    {
+        return Ok(format!("{name}{}", if dirty { "*" } else { "" }));
     }
-    if count == 1 {
-        lines.push("Sin cambios locales".into());
-    }
-    if count > 201 {
-        lines.push(format!("… y {} entradas más", count - 201));
-    }
-    Ok(lines)
+    Err(io::Error::other("Sin rama Git"))
 }
 
 pub struct Guide {
@@ -222,13 +213,6 @@ impl Guide {
         self.rows = hints(focus).iter().map(|s| s.to_string()).collect();
         self.offset = 0;
     }
-    fn git(&mut self) {
-        self.page = Some(Focus::Git);
-        self.title = " Git · Rama y cambios locales ".into();
-        self.rows = vec!["Consultando Git…".into()];
-        self.offset = 0;
-        self.refresh_git();
-    }
     pub fn refresh_git(&mut self) {
         if self.pending {
             self.refresh_again = true;
@@ -240,31 +224,20 @@ impl Guide {
         let tx = self.tx.clone();
         let root = self.root.clone();
         thread::spawn(move || {
-            let lines = status(&root).unwrap_or_else(|e| vec![e.to_string()]);
-            let _ = tx.send(Message::Git(id, lines));
+            let result = status(&root);
+            let issue = crate::shell::Lazygit::issue(result.is_ok());
+            let lines = result.ok();
+            let _ = tx.send(Message::Git(id, lines, issue));
         });
     }
-    pub fn result(&mut self, id: u64, rows: Vec<String>) {
+    pub fn result(&mut self, id: u64, branch: Option<String>) {
         if id != self.generation {
             return;
         }
         self.pending = false;
-        self.branch = rows
-            .first()
-            .and_then(|line| line.strip_prefix("Rama  "))
-            .map(|branch| {
-                let name = branch.strip_prefix("No commits yet on ").unwrap_or(branch);
-                let name = name.split("...").next().unwrap_or(name);
-                let dirty = rows
-                    .get(1)
-                    .is_some_and(|line| line != "Sin cambios locales");
-                format!("{name}{}", if dirty { "*" } else { "" })
-            });
+        self.branch = branch;
         if std::mem::take(&mut self.refresh_again) {
             self.refresh_git();
-        }
-        if self.page == Some(Focus::Git) {
-            self.rows = rows;
         }
     }
     pub fn controls(&self) -> impl Iterator<Item = (Rect, crate::bars::Hit)> + '_ {
@@ -287,7 +260,7 @@ impl Guide {
         };
         let help = key == Some((Key::Char('h'), Mods::ALT));
         let git = key == Some((Key::Char('g'), Mods::ALT));
-        if let Some(page) = self.page {
+        if self.page.is_some() {
             match (key, event) {
                 (Some((Key::Esc, _)), _)
                 | (
@@ -298,7 +271,6 @@ impl Guide {
                     }),
                 ) => self.page = None,
                 _ if help || git => self.page = None,
-                (Some((Key::Char('r'), _)), _) if page == Focus::Git => self.git(),
                 (Some((Key::Up | Key::Char('k'), _)), _) => {
                     self.offset = self.offset.saturating_sub(1)
                 }
@@ -313,10 +285,6 @@ impl Guide {
         }
         if help {
             self.help(focus);
-            return true;
-        }
-        if git && !focus.modal() {
-            self.git();
             return true;
         }
         false
@@ -370,7 +338,7 @@ impl Guide {
                 match key {
                     Key::F(2) => "Proyecto y perfil",
                     Key::F(6) => "Tareas .NET",
-                    Key::Char('g') => "Cambios de Git",
+                    Key::Char('g') => "Abrir Lazygit",
                     Key::Char('t') => "Tema de color",
                     Key::Char('h') => "Ayuda",
                     _ => text,
@@ -398,20 +366,18 @@ impl Guide {
         }
     }
     pub fn render(&mut self, f: &mut Frame) {
-        let Some(page) = self.page else { return };
+        if self.page.is_none() {
+            return;
+        }
         let area = f.area();
-        let w = area.width.min(if page == Focus::Git { 100 } else { 70 });
+        let w = area.width.min(70);
         let h = area
             .height
             .saturating_sub(1)
             .min(24)
             .min(self.rows.len() as u16 + 2);
         let rect = Rect::new((area.width - w) / 2, (area.height - h) / 2, w, h);
-        let footer = if page == Focus::Git {
-            " ↑↓ recorrer · r actualizar · Esc cerrar "
-        } else {
-            " ↑↓ recorrer · Esc volver "
-        };
+        let footer = " ↑↓ recorrer · Esc volver ";
         let block = ui::popup(&self.title).title_bottom(footer);
         let inner = block.inner(rect);
         f.render_widget(Clear, rect);
@@ -427,16 +393,10 @@ impl Guide {
             .enumerate()
         {
             let r = Rect::new(inner.x, inner.y + i as u16, inner.width, 1);
-            let style = if page == Focus::Git && i + self.offset == 0 {
-                ui::theme().section
-            } else {
-                ui::theme().panel
-            };
+            let style = ui::theme().panel;
             f.render_widget(Block::default().style(style), r);
             let text = ui::middle(s, inner.width.saturating_sub(2) as usize);
-            if page == Focus::Help
-                && let Some((key, desc)) = text.split_once("  ")
-            {
+            if let Some((key, desc)) = text.split_once("  ") {
                 f.render_widget(
                     Line::from(vec![
                         Span::styled(format!(" {key}  "), ui::theme().accent),
@@ -497,7 +457,7 @@ mod tests {
         let (tx, _) = std::sync::mpsc::sync_channel(1);
         let mut guide = Guide::new(PathBuf::new(), false, tx);
         guide.help(Focus::Tasks);
-        guide.result(0, vec!["Git".into()]);
+        guide.result(0, Some("main".into()));
         assert!(guide.rows.iter().any(|line| line.contains("Hot Reload")));
         assert_eq!(guide.page(), Some(Focus::Help));
     }

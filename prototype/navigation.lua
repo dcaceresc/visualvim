@@ -3,10 +3,11 @@ local channel
 local conflict = {}
 local groups = dofile(vim.fs.joinpath(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)), "groups.lua"))
 local recovery = dofile(vim.fs.joinpath(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)), "recovery.lua"))
-local function notify(event, payload)
-  if channel then vim.rpcnotify(channel, event, payload) end
+local function notify(event, ...)
+  if channel then vim.rpcnotify(channel, event, ...) end
 end
 
+dofile(vim.fs.joinpath(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)), "codemap.lua"))(notify)
 local symbols = dofile(vim.fs.joinpath(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)), "symbols.lua"))
 api.nvim_create_autocmd({"BufEnter","WinEnter","TextChanged","TextChangedI","TextChangedP","FileType","LspAttach","LspDetach"}, {
   callback = function()
@@ -26,7 +27,9 @@ api.nvim_create_autocmd({ "CompleteChanged", "CompleteDone", "InsertLeave" }, {
   end,
 })
 
+local last_modified
 local function tabs()
+  last_modified = vim.bo.modified
   local entries = {}
   local active = vim.b.visualvim_source or api.nvim_get_current_buf()
   for _, b in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
@@ -37,8 +40,8 @@ local function tabs()
       })
     end
   end
-  groups.update(entries)
-  notify("vv_tabs", entries)
+  local count = groups.update(entries)
+  notify("vv_tabs", entries, count or 0)
 end
 
 vim.opt.hidden = true
@@ -95,6 +98,12 @@ local function refresh_tabs()
 end
 api.nvim_create_autocmd({"BufEnter","WinEnter","WinClosed","WinNew","BufAdd","BufDelete","BufFilePost","BufWritePost","BufReadPost","FileType"}, {
   callback = refresh_tabs,
+})
+-- BufModifiedSet may wait until the completion menu closes.
+api.nvim_create_autocmd({"TextChangedI","TextChangedP"}, {
+  callback = function()
+    if vim.bo.modified ~= last_modified then refresh_tabs() end
+  end,
 })
 if vim.fn.exists("##BufModifiedSet") == 1 then
   api.nvim_create_autocmd("BufModifiedSet", { callback = refresh_tabs })
@@ -225,4 +234,40 @@ function VisualVimFile(action, target, line, column)
     compare(target)
   end
   tabs()
+end
+
+-- Recheck at execution time, including hidden buffers and recent disk edits.
+function VisualVimDocument(action, path)
+  if action == "open" then return VisualVimFile("open", path, 0, 0) end
+  if action == "exit" then
+    if #vim.fn.getbufinfo({ bufmodified = 1 }) > 0 then
+      error("Hay cambios sin guardar · Guarda antes de salir o cambiar de proyecto")
+    end
+    vim.cmd("qall")
+    return
+  end
+  vim.cmd("checktime")
+  local buf = api.nvim_get_current_buf()
+  if action == "save_all" then
+    for _, b in ipairs(vim.fn.getbufinfo({ bufmodified = 1 })) do
+      if conflict[b.bufnr] then error("Conflicto en disco · Revisa " .. b.name) end
+      if b.name == "" then
+        api.nvim_set_current_buf(b.bufnr)
+        notify("vv_save_unnamed", true)
+        return
+      end
+    end
+    vim.cmd("wall")
+  elseif action == "save" or path == api.nvim_buf_get_name(buf) then
+    if conflict[buf] then error("Conflicto en disco · Usa Guardar como") end
+    vim.cmd("update")
+  else
+    local existing = vim.fn.bufnr(path)
+    if existing > 0 and existing ~= buf and vim.bo[existing].modified then
+      error("El destino tiene cambios sin guardar")
+    end
+    vim.cmd.saveas({ args = { path }, bang = action == "replace", magic = { file = false } })
+  end
+  refresh_tabs()
+  return action == "save_as" or action == "replace"
 end

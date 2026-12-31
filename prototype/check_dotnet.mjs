@@ -26,7 +26,7 @@ writeFileSync(
       <TargetFramework>net10.0</TargetFramework>
       <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
-    <Target Name="WaitForCancellation" BeforeTargets="CoreCompile" Condition="Exists('pause.mjs')">
+    <Target Name="WaitForCancellation" BeforeTargets="CoreCompile" Condition="Exists('pause.mjs') and '$(DesignTimeBuild)' != 'true'">
       <Exec Command="node pause.mjs" />
     </Target>
   </Project>`,
@@ -153,7 +153,7 @@ async function breakpoint() {
   send('\t');
   await expect('> Variables', 3000);
   send('\x1b');
-  await expect('> Editor', 3000);
+  await expect(' NORMAL ', 3000);
   send(f10);
   await wait('result = 42', () => /result\s*=\s*42/.test(screen()), 10000);
   assert(!done);
@@ -164,6 +164,8 @@ async function breakpoint() {
 let external;
 try {
   await expect('Debug', 8000);
+  const lines=()=>Array.from({length:45},(_,i)=>row(i));
+  assert(!lines().some(s=>s.includes('Salida')||s.includes('Terminal')));
   console.log('Editor OK');
   const build = '\x1b[<0;' + (row(0).indexOf('Compilar') + 1) + ';1';
   send(build + 'M' + build + 'm');
@@ -181,7 +183,11 @@ try {
   await expect('Detenido', 9000);
   rmSync(pause);
   console.log('Cancelación de MSBuild y cierre del descendiente OK');
+  send('\x1bj');
+  await expect('Terminal ·',7000);
   send(f6 + 'r');
+  await expect('Salida de compilación',5000);
+  assert(!lines().some(s=>s.includes('Terminal ·')));
   const first = await running();
   await expect('Reiniciar');
   console.log('Run', first);

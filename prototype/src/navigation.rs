@@ -1,4 +1,5 @@
 mod documents;
+mod palette;
 use crate::{
     Message,
     bars::Hit as Control,
@@ -11,6 +12,7 @@ use crossterm::event::{
     Event, KeyCode as Key, KeyEventKind, KeyModifiers as Mods, MouseButton, MouseEventKind as Mouse,
 };
 use documents::OpenList;
+pub use palette::{Choice, Mode};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -51,7 +53,9 @@ pub enum Button {
     Documents,
 }
 struct Search {
-    text: bool,
+    mode: Mode,
+    choices: Vec<Choice>,
+    symbol_version: Option<u64>,
     term: String,
     hits: Vec<Hit>,
     index: usize,
@@ -66,6 +70,7 @@ struct Search {
 pub struct Navigation {
     pub tree: Tree,
     tabs: Vec<Tab>,
+    pub groups: u64,
     buttons: Vec<(Rect, Button)>,
     documents: Option<OpenList>,
     search: Option<Search>,
@@ -99,6 +104,7 @@ impl Navigation {
             tx: search::worker(root.clone(), tx),
             root,
             tabs: vec![],
+            groups: 0,
             buttons: vec![],
             documents: None,
             search: None,
@@ -187,6 +193,16 @@ impl Navigation {
             self.documents = None;
         }
     }
+    pub fn has_changes(&self) -> bool {
+        self.tabs.iter().any(|tab| tab.modified)
+    }
+    pub fn active_path(&self) -> Option<&Path> {
+        self.tabs
+            .iter()
+            .find(|t| t.active && !t.path.as_os_str().is_empty())
+            .map(|t| t.path.as_path())
+    }
+
     pub fn untitled(&self) -> bool {
         self.tabs
             .iter()
@@ -248,14 +264,19 @@ impl Navigation {
         s.hits.clear();
         s.index = 0;
         s.offset = 0;
-        if s.text && s.term.is_empty() {
+        s.choices.clear();
+        s.symbol_version = None;
+        if s.mode.local() {
+            return;
+        }
+        if s.mode == Mode::Text && s.term.is_empty() {
             s.status = "Escribe el texto que buscas".into();
             return;
         }
         s.status = "Buscando…".into();
         let _ = self.tx.send(Query {
             id: self.revision,
-            text: s.text,
+            text: s.mode == Mode::Text,
             term: s.term.clone(),
         });
     }
@@ -298,8 +319,10 @@ impl Navigation {
     }
     pub fn button(&mut self, b: Button, tasks: &mut Tasks) -> Effect {
         self.warning = None;
-        self.tree.focus = false;
-        tasks.release_focus();
+        if !matches!(b, Button::Files | Button::Text) {
+            self.tree.focus = false;
+            tasks.release_focus();
+        }
         match b {
             Button::Tree => {
                 self.tree.visible = self.tree.area.is_empty();
@@ -310,7 +333,13 @@ impl Navigation {
             }
             Button::Files | Button::Text => {
                 self.search = Some(Search {
-                    text: matches!(b, Button::Text),
+                    mode: if b == Button::Text {
+                        Mode::Text
+                    } else {
+                        Mode::Files
+                    },
+                    choices: vec![],
+                    symbol_version: None,
                     term: String::new(),
                     hits: vec![],
                     index: 0,
@@ -362,20 +391,28 @@ impl Navigation {
     }
     fn search_input(&mut self, key: Option<Key>, event: &Event) -> Effect {
         let s = self.search.as_mut().unwrap();
-        let last = s.hits.len().saturating_sub(1);
+        let last = s.len().saturating_sub(1);
         let page = usize::from(s.bounds.height.max(1));
         match (key, event) {
             (Some(Key::Esc), _) => self.search = None,
+            (Some(Key::Tab | Key::BackTab), _) => {
+                s.mode = s.mode.cycle(key == Some(Key::BackTab));
+                self.query();
+            }
             (Some(Key::Char('p')), Event::Key(k)) if k.modifiers == Mods::CONTROL => {
-                if s.text {
-                    s.text = false;
+                if s.mode != Mode::Files {
+                    s.mode = Mode::Files;
                     self.query();
                 }
             }
             (Some(Key::F(3 | 7)), _) => {
-                let text = key == Some(Key::F(7));
-                if s.text != text {
-                    s.text = text;
+                let mode = if key == Some(Key::F(7)) {
+                    Mode::Text
+                } else {
+                    Mode::Files
+                };
+                if s.mode != mode {
+                    s.mode = mode;
                     self.query();
                 }
             }
@@ -581,7 +618,7 @@ impl Navigation {
     pub fn query_text(&self) -> Option<&str> {
         self.search.as_ref().map(|s| s.term.as_str())
     }
-    pub fn render_search(&mut self, f: &mut Frame) {
+    pub fn render_search(&mut self, f: &mut Frame, symbols: &crate::symbols::Symbols) {
         self.render_documents(f);
         if let Some(s) = &mut self.search {
             s.controls.clear();
@@ -590,30 +627,37 @@ impl Navigation {
             let w = width.min(132);
             let rect = Rect::new((width - w) / 2, 1, w, height);
             let scope = crate::workspace::name(&self.root);
-            let action = if w >= 46 {
-                "Buscar"
-            } else if s.text {
-                "F7 Texto"
-            } else {
-                "F3 Archivos"
+            let title = match s.mode {
+                Mode::Symbols => format!(" Símbolos · {} ", symbols.source()),
+                Mode::Commands => " Comandos ".into(),
+                _ if w < 46 => {
+                    if s.mode == Mode::Text {
+                        " F7 Texto ".into()
+                    } else {
+                        " F3 Archivos ".into()
+                    }
+                }
+                _ => format!(
+                    " Buscar · {} ",
+                    ui::middle(
+                        scope,
+                        w.saturating_sub(if w < 62 { 34 } else { 20 }) as usize
+                    )
+                ),
             };
-            let title = format!(
-                " {action} · {} ",
-                ui::middle(scope, w.saturating_sub(20) as usize)
-            );
-            let count = if s.hits.len() == search::LIMIT {
+            let count = if !s.mode.local() && s.len() == search::LIMIT {
                 format!("Límite de {}", search::LIMIT)
-            } else if s.hits.len() == 1 {
+            } else if s.len() == 1 {
                 "1 resultado".into()
             } else {
-                format!("{} resultados", s.hits.len())
+                format!("{} resultados", s.len())
             };
-            let footer = if s.hits.is_empty() {
-                " Esc volver ".to_owned()
+            let footer = if s.len() == 0 {
+                " Tab modo · Esc volver ".to_owned()
             } else if w < 46 {
-                " Enter abrir · Esc volver ".to_owned()
+                " Enter abrir · Tab modo · Esc volver ".to_owned()
             } else {
-                format!(" {count} · Enter abrir · Esc volver ")
+                format!(" {count} · Enter abrir · Tab modo · Esc volver ")
             };
             let block = ui::popup(&title).title_bottom(footer);
             let inner = block.inner(rect);
@@ -685,7 +729,7 @@ impl Navigation {
                     }
                 }
             }
-            if s.hits.is_empty() {
+            if s.len() == 0 {
                 f.render_widget(Span::styled(&s.status, ui::theme().warning), s.bounds);
             }
             let count = s.bounds.height as usize;
@@ -693,9 +737,13 @@ impl Navigation {
                 .offset
                 .min(s.index)
                 .max((s.index + 1).saturating_sub(count));
+            if s.mode.local() {
+                s.render_choices(f, self.revision);
+                return;
+            }
             for (i, h) in s.hits.iter().enumerate().skip(s.offset).take(count) {
                 let mut line = label(crate::workspace::name(&h.path));
-                if s.text {
+                if s.mode == Mode::Text {
                     line.push_str(&format!(":{}", h.line));
                 }
                 let folder = h
@@ -707,7 +755,7 @@ impl Navigation {
                 if let Some(folder) = folder {
                     line.push_str(&format!("  ·  {}", label(&folder.display().to_string())));
                 }
-                if s.text
+                if s.mode == Mode::Text
                     && !split
                     && let Some((_, excerpt)) = h.label.split_once("  ")
                 {
@@ -767,18 +815,34 @@ impl Search {
         use unicode_width::UnicodeWidthStr;
         let theme = ui::theme();
         let mut field = Rect::new(inner.x, inner.y, inner.width, 1);
-        let tabs = inner.width >= 44;
-        for (key, label, active) in [
-            (Key::Esc, " × ", false),
-            (Key::F(7), " F7 Texto ", self.text),
-            (Key::F(3), " F3 Archivos ", !self.text),
+        let mut close = field;
+        if field.width >= 6 {
+            field.width -= 3;
+            close.x = field.right();
+            close.width = 3;
+            f.render_widget(" × ", close);
+            self.controls.push((close, Control::Search(Key::Esc)));
+        }
+        // Keep room for the query on small terminals by using the title row.
+        let mut title = Rect::new(inner.x, inner.y - 1, inner.width, 1);
+        for (mode, label) in [
+            (Mode::Commands, " Comandos "),
+            (Mode::Symbols, " Símbolos "),
+            (Mode::Text, " F7 Texto "),
+            (Mode::Files, " F3 Archivos "),
         ] {
-            if field.width < 8 || (!tabs && key != Key::Esc) {
-                break;
-            }
+            let target = if inner.width < 60 && mode.local() {
+                &mut title
+            } else {
+                &mut field
+            };
             let width = label.width() as u16;
-            field.width -= width;
-            let button = Rect::new(field.right(), inner.y, width, 1);
+            if target.width < width + if target.y == inner.y { 10 } else { 15 } {
+                continue;
+            }
+            target.width -= width;
+            let button = Rect::new(target.right(), target.y, width, 1);
+            let active = self.mode == mode;
             let style = if active {
                 theme.focused_tab
             } else {
@@ -790,7 +854,7 @@ impl Search {
                 label.to_owned()
             };
             f.render_widget(Paragraph::new(caption).style(style), button);
-            self.controls.push((button, Control::Search(key)));
+            self.controls.push((button, Control::Mode(mode)));
         }
         let query = ui::input_line(" > ", &self.term, field.width);
         f.render_widget(

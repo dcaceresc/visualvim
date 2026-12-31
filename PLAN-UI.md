@@ -1,6 +1,6 @@
 # VisualVim · Seguimiento del plan de interfaz
 
-**Corte de UI-29 · 29 etapas implementadas · 5 propuestas para el cierre**
+**Corte de UI-33 · 33 etapas implementadas · 1 por implementar**
 
 La [propuesta integrada](propuesta.md) explica el diseño, las decisiones técnicas y los criterios de aceptación. Este archivo sirve para marcar el avance. [PLAN.md](PLAN.md) sigue las funciones del producto en paralelo. Las cinco fases históricas de la propuesta no se suman a las etapas UI.
 
@@ -8,10 +8,6 @@ La [propuesta integrada](propuesta.md) explica el diseño, las decisiones técni
 
 Marcar una etapa cuando cumpla los criterios enlazados y tenga evidencia reproducible. Conservar el resultado por plataforma aunque difiera entre Windows y Linux.
 
-- [ ] [UI-30 · Mapa de código y desplazamiento](propuesta.md#ui-30) — Próxima etapa. Validar marcadores, desplazamiento, clics y divisiones con archivos de distinto tamaño.
-- [ ] [UI-31 · Búsqueda unificada](propuesta.md#ui-31) — Conectar archivos, contenido, símbolos y comandos. Comprobar filtros, cancelación y restauración del foco.
-- [ ] [UI-32 · Git y Lazygit opcional](propuesta.md#ui-32) — Probar el ciclo de apertura y cierre, la ausencia de la herramienta y la conservación de la terminal.
-- [ ] [UI-33 · Ajuste visual](propuesta.md#ui-33) — Comparar capturas de la versión integrada con [UI.jpeg](UI.jpeg). Registrar diferencias justificadas y correcciones.
 - [ ] [UI-34 · Cierre multiplataforma](propuesta.md#ui-34) — Ejecutar la matriz nativa y publicar los resultados en el registro de este documento.
 
 ## Historial implementado
@@ -49,11 +45,15 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 | UI-27 | Recuperación de borradores | [Prueba de recuperación](prototype/check_recovery.mjs) |
 | UI-28 | Centro de configuración | [Prueba de opciones](prototype/check_settings.mjs) |
 | UI-29 | Navegación por tipos y miembros de C# | [Prueba de símbolos](prototype/check_symbols.mjs) |
+| UI-30 | Mapa de código y desplazamiento en la vista activa | [Prueba del mapa](prototype/check_codemap.mjs) |
+| UI-31 | Búsqueda unificada de archivos, texto, símbolos y comandos | [Prueba del buscador](prototype/check_search.mjs) |
+| UI-32 | Git y Lazygit en una terminal independiente | [Prueba de Lazygit](prototype/check_lazygit.mjs) |
+| UI-33 | Ajuste visual en tres tamaños | [Comparación interactiva](docs/ui-33/index.html) |
 
 <a id="verificacion"></a>
 ## Matriz de verificación
 
-**Base registrada hasta UI-29.** En Windows se informaron 83 pruebas de Rust aprobadas, compilación Release y pruebas de terminal. Se comprobó Clippy para ambos destinos. La prueba de símbolos usó archivos C# locales y una respuesta LSP simulada. La ejecución nativa en Linux, la integración con Roslyn real y las capturas de cierre siguen pendientes. Estos antecedentes no certifican las cinco etapas futuras.
+**Base registrada hasta UI-29.** En Windows se informaron 83 pruebas de Rust aprobadas, compilación Release y pruebas de terminal. Se comprobó Clippy para ambos destinos. La prueba de símbolos usó archivos C# locales y una respuesta LSP simulada. En ese corte quedaron pendientes Linux nativo, Roslyn real y las capturas de cierre. El registro inferior detalla las pruebas posteriores por etapa.
 
 | Comprobación | Criterio | Evidencia que registrar |
 |---|---|---|
@@ -69,10 +69,62 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 
 | Entrega | Windows nativo | Linux nativo | Evidencia |
 |---|---|---|---|
-| UI-30 | Pendiente | Pendiente | Pruebas de marcadores y salto |
-| UI-31 | Pendiente | Pendiente | Pruebas de búsqueda y foco |
-| UI-32 | Pendiente | Pendiente | Pruebas de Git y terminal |
-| UI-33 | Pendiente | Pendiente | Comparativa con la referencia |
+| UI-30 | Pendiente | Aprobado | [Mapa y desplazamiento](prototype/check_codemap.mjs) en RGB y NO_COLOR |
+| UI-31 | Pendiente | Aprobado | [Búsqueda, comandos y foco](prototype/check_search.mjs) con análisis local y Roslyn real |
+| UI-32 | Pendiente | Aprobado | [Git, Lazygit y continuidad de la terminal](prototype/check_lazygit.mjs) |
+| UI-33 | Pendiente | Aprobado | [Seis capturas y reproducción](prototype/README.md#ui-33--ajuste-visual-y-capturas) |
 | UI-34 | Pendiente | Pendiente | Ejecuciones de CI, prueba con Roslyn y mediciones |
+
+**UI-30 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
+Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Desde `prototype/`,
+ejecutar `cargo build --release` y `node check_codemap.mjs`. Pasaron los
+saltos y el arrastre en 1 000 líneas (145 × 45 y 88 × 25), la ocultación
+a 52 × 12, las altas y bajas de diagnósticos de prueba y breakpoints,
+los grupos, los archivos cortos y vacíos y la desactivación desde Opciones.
+La ejecución nativa de Windows queda pendiente en CI.
+
+**UI-31 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
+Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Tras compilar en Release,
+`node check_search.mjs` pasó a 52 × 12 sin color y 145 × 45 en RGB.
+`node check_search.mjs --roslyn` pasó a 145 × 45 con un proyecto temporal
+de .NET 10 y respuesta real del servidor. Se verificaron los cuatro modos,
+los métodos homónimos, Opciones, los comandos inactivos, la cancelación
+del clic y el retorno del foco al árbol, la salida y la terminal.
+`cargo test` pasó 84 pruebas, incluidas las de respuestas tardías.
+CI ejecuta la variante local. La prueba con Roslyn se ejecuta por separado.
+
+**UI-32 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
+Linux, PTY de Neovim 0.12.6 con `xterm-256color`, Git 2.56.1 y Lazygit
+0.67.0. Desde `prototype/`, tras compilar en Release, pasó
+`node check_lazygit.mjs --real`. Se abrió Lazygit desde el menú y el
+buscador en un repositorio temporal sin remoto. Se comprobó el cambio
+145 × 45 → 96 × 28 → 145 × 45, la ayuda, el cierre, la actualización de
+rama y árbol y el retorno al explorador y a la terminal. El intérprete
+conservó el PID, el directorio y un proceso hijo que esperaba entrada.
+También pasaron los casos sin repositorio, sin Git, sin Lazygit y con una
+salida simulada de código 17. CI ejecuta la variante sin `--real`.
+
+**UI-33 · 30 de diciembre de 2026.** Linux, PTY de Neovim 0.12.6,
+`xterm-256color`, tema Visual Studio TUI. [Antes y después](docs/ui-33/index.html)
+corresponden a UI-32 y UI-33 locales sobre `7f515b0`. La prueba
+[visual/capture.mjs](prototype/visual/capture.mjs) recrea la vista ajustada.
+Se usaron una solución Checkout temporal y sugerencias locales de C#.
+
+| Zona | Resultado frente a [UI.jpeg](UI.jpeg) |
+|---|---|
+| Cabecera | Se mantienen la identidad de VisualVim y nueve menús en español. F2 identifica el destino y el buscador se adapta al espacio libre. |
+| Explorador | 37 de 164 columnas (22,6 %). La sangría y el degradado señalan el archivo activo. Se comprobaron los clics en Dependencias y NuGet. |
+| Editor | Se conservan la pestaña, el lenguaje, los números, el resaltado de C# y la línea activa. El asterisco se actualiza al editar. El mapa de UI-30 sigue visible en vistas amplias. En 52 × 12 el menú sin borde muestra dos sugerencias en vídeo inverso. |
+| Panel inferior | [Oculto al iniciar](docs/ui-33/despues/inicio.png). Salida y [Terminal](docs/ui-33/despues/terminal.png) se alternan a ancho completo y comparten la altura elegida. La captura de compilación ocupa 9 de 38 filas (23,7 %). |
+| Estado | El modo se distingue por color a la izquierda. A la derecha, la rama abre Lazygit y se agrupa con la versión de .NET. En 80 × 24 se ven UTF-8 y LF. En 52 × 12 se conserva la posición. |
+
+Pasaron los clics en el texto, el buscador, F2 y Salida
+en los tres tamaños. La comparación cubre el escenario capturado en Linux.
+La matriz nativa de cierre queda para UI-34.
+
+**Ajustes posteriores a UI-33.** Se renovaron las capturas finales. Alt+G
+abre Lazygit, al igual que un clic en la rama de la última fila. En Linux
+pasaron las pruebas con Lazygit real y las [consultas de GitHub](prototype/check_github.mjs)
+con un ejecutable simulado. La integración con una cuenta real queda sin validar.
 
 Al incorporar un resultado, anotar la fecha, la revisión del código, la terminal, el escenario, el resultado y la ruta de la evidencia. Si una validación falla, registrar el fallo y mantener abierta la etapa afectada.

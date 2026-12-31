@@ -2,7 +2,7 @@
 mod dock;
 use crate::{ui, workspace};
 use crossterm::event::{Event, KeyCode, KeyEventKind, MouseButton::Left, MouseEventKind as Mouse};
-pub use dock::{Action, zoom_width};
+pub use dock::Action;
 use ratatui::{Frame, layout::Rect, style::Modifier};
 use serde_json_lenient::{Value, json};
 use std::{io, path::PathBuf};
@@ -11,14 +11,12 @@ use std::{io, path::PathBuf};
 pub enum Divider {
     Tree,
     Height,
-    Output,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct Ratios {
     tree: u32,
     bottom: u32,
-    output: u32,
 }
 
 const SCALE: u32 = 10000;
@@ -27,7 +25,6 @@ impl Default for Ratios {
         Self {
             tree: 2300,
             bottom: 2500,
-            output: 5000,
         }
     }
 }
@@ -36,19 +33,13 @@ impl Default for Ratios {
 pub struct Sizes {
     pub tree: u16,
     pub bottom: u16,
-    pub output: u16,
     pub tree_right: bool,
-    pub shell_left: bool,
 }
 
 impl Ratios {
     fn read(data: &Value) -> Self {
         let mut saved = Self::default();
-        for (key, slot) in [
-            ("tree", &mut saved.tree),
-            ("bottom", &mut saved.bottom),
-            ("output", &mut saved.output),
-        ] {
+        for (key, slot) in [("tree", &mut saved.tree), ("bottom", &mut saved.bottom)] {
             if let Some(n) = data[key]
                 .as_u64()
                 .filter(|n| (1..u64::from(SCALE)).contains(n))
@@ -64,7 +55,6 @@ impl Ratios {
         let mut sizes = Sizes::default();
         if w >= crate::tree::DOCK_WIDTH {
             sizes.tree = scale(w, self.tree).clamp(24, w - crate::tree::MIN_EDITOR);
-            sizes.output = scale(w, self.output).clamp(36, w - 32);
         }
         if visible && h >= 5 {
             sizes.bottom = if h >= 24 {
@@ -122,8 +112,8 @@ impl Panels {
 
     fn save(&self, warning: &mut Option<String>) {
         let r = self.ratios;
-        let data = json!({"tree":r.tree, "bottom":r.bottom, "output":r.output,
-            "treeRight": self.dock.tree_right, "terminalLeft": self.dock.shell_left,
+        let data = json!({"tree":r.tree, "bottom":r.bottom,
+            "treeRight": self.dock.tree_right,
             "autoTree": self.dock.auto_tree, "autoBottom": self.dock.auto_bottom});
         let result = self
             .path
@@ -165,10 +155,6 @@ impl Panels {
                 self.ratios.tree = ratio(s.tree, dx, 24, w - crate::tree::MIN_EDITOR, w, old.tree)
             }
             Divider::Height => self.ratios.bottom = ratio(s.bottom, -dy, 6, h - 12, h, old.bottom),
-            Divider::Output => {
-                let dx = if self.dock.shell_left { -dx } else { dx };
-                self.ratios.output = ratio(s.output, dx, 36, w - 32, w, old.output)
-            }
         }
     }
 
@@ -231,7 +217,7 @@ impl Panels {
         false
     }
 
-    pub fn render(&mut self, f: &mut Frame, tree: Rect, terminal: Rect, sizes: Sizes, modal: bool) {
+    pub fn render(&mut self, f: &mut Frame, tree: Rect, sizes: Sizes, modal: bool) {
         let area = f.area();
         let (w, h) = (area.width, area.height);
         self.handles.clear();
@@ -259,26 +245,9 @@ impl Panels {
                 ),
             ));
         }
-        let split = !terminal.is_empty() && terminal.width < w;
         if sizes.bottom > 0 {
-            let rows = if split { 2 } else { 1 };
             self.handles
-                .push((Divider::Height, Rect::new(0, bottom - 1, w, rows)));
-        }
-        if split {
-            self.handles.push((
-                Divider::Output,
-                Rect::new(
-                    if sizes.shell_left {
-                        terminal.right()
-                    } else {
-                        terminal.x - gap
-                    },
-                    terminal.y,
-                    gap,
-                    terminal.height,
-                ),
-            ));
+                .push((Divider::Height, Rect::new(0, bottom - 1, w, 2)));
         }
         let active = self.highlight();
         for &(divider, rect) in &self.handles {
@@ -330,7 +299,6 @@ mod tests {
             let size = r.sizes((width, 40), true);
             assert_eq!(width - size.tree, crate::tree::MIN_EDITOR);
             assert_eq!(size.bottom, 28);
-            assert_eq!(size.output, 36);
         }
         assert_eq!(r.sizes((80, 12), true).bottom, 3);
         assert_eq!(r.sizes((80, 40), false).bottom, 0);
@@ -342,16 +310,8 @@ mod tests {
         let mut term = Terminal::new(TestBackend::new(140, 40)).unwrap();
         let sizes = panels.sizes((140, 40), true);
         for modal in [false, true] {
-            term.draw(|f| {
-                panels.render(
-                    f,
-                    Rect::new(1, 2, 29, 26),
-                    Rect::new(71, 30, 68, 8),
-                    sizes,
-                    modal,
-                )
-            })
-            .unwrap();
+            term.draw(|f| panels.render(f, Rect::new(1, 2, 29, 26), sizes, modal))
+                .unwrap();
             for (x, y, expected) in [
                 (29, 4, false),
                 (30, 4, true),
@@ -360,8 +320,8 @@ mod tests {
                 (48, 28, true),
                 (48, 29, true),
                 (67, 31, false),
-                (68, 31, true),
-                (70, 31, true),
+                (68, 31, false),
+                (70, 31, false),
                 (71, 31, false),
             ] {
                 assert_eq!(

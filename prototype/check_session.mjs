@@ -23,7 +23,7 @@ async function check(width,height,noColor) {
     ui.send('p');
     await ui.expect('p Soltar',4000);
     ui.send(esc);
-    await ui.expect('> Editor',4000);
+    await ui.expect(' NORMAL ',4000);
     ui.send(esc+'[6;5~');
     await ui.expect('alpha',4000);
     if (width >= 100) {
@@ -45,6 +45,9 @@ async function check(width,height,noColor) {
     const raw = readFileSync(file,'utf8');
     assert(!raw.includes('unsaved_'));
     const data = JSON.parse(raw);
+    assert(!('bottom' in data));
+    // Older sessions could persist the bottom dock as open.
+    writeFileSync(file,JSON.stringify({...data,bottom:true}));
     assert.equal(data.tabs.length,2);
     assert.equal(data.tabs[0][2],true);
     assert.equal(data.views.layout[0],'row');
@@ -54,6 +57,7 @@ async function check(width,height,noColor) {
     await ui.wait('dos vistas restauradas',()=>ui.row(y+1).includes('> Grupo 2') &&
       ui.row(y+2).split('new_alpha').length===3,5000);
     await ui.expect('Grupo 3',4000);
+    assert(!Array.from({length:height},(_,i)=>ui.row(i)).some(s=>s.includes('Salida')||s.includes('Terminal')));
     assert(!ui.row(y).includes('b.txt'));
     ui.send(esc+'b');
     await ui.wait('orden y fijación',()=>ui.row(y).includes('◆ b.txt') &&

@@ -82,8 +82,8 @@ try {
     await expect('> Búsqueda', 3000);
     send('\x1b');
     await expect('Abrir archivo', 3000);
-    const tasks = '\x1b[<0;' + (row(44).indexOf('F6 Tareas') + 1) + ';45';
-    send(tasks + 'M' + tasks + 'm');
+    assert(!row(44).includes('F6 Tareas'));
+    send('\x1b[17~');
     await expect('Tareas .NET', 3000);
     assert(row(2).startsWith('• Inicio', 34));
     send('/zzzzzz');
@@ -92,30 +92,21 @@ try {
     send('\x1b');
     await expect('Tareas .NET', 3000);
     send('\x1b');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     assert(row(2).startsWith('> Inicio', 34));
     send('\x1bh');
     await expect('Ayuda · Editor', 3000);
     send('\x1b');
-    await expect('> Editor', 3000);
-    await wait('rama con cambios', () => row(0).includes('*]'), 4000);
-    await wait('Git y destino en la barra', () => /⎇ .*\* .*Conectado .*\.NET 10\.0/.test(row(44)), 4000);
-    const framework = '\x1b[<0;' + (row(44).indexOf('.NET 10.0') + 1) + ';45';
-    send(framework + 'M' + framework + 'm');
-    await expect('> Proyecto', 3000);
-    send('\x1b');
-    await expect('> Editor', 3000);
-    const branch = '\x1b[<0;' + (row(44).indexOf('*') + 1) + ';45';
-    send(branch + 'M' + branch + 'm');
-    await expect('Rama y cambios locales', 3000);
-    send('\x1b');
-    await expect('> Editor', 3000);
-    const git = '\x1b[<0;' + (row(0).indexOf('*]') + 1) + ';1';
-    send(git + 'M' + git + 'm');
-    await expect('Rama y cambios locales', 3000);
-    await expect('Nuevo    Demo.slnx', 4000);
-    send('\x1b');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
+    await wait('Git y destino en la barra', () => /⎇ .*\* .*\.NET 10\.0/.test(row(44)), 4000);
+    assert(!row(0).includes('*]'));
+    {
+      const label = '.NET 10.0';
+      const point = '\x1b[<0;' + (row(44).indexOf(label) + 1) + ';45';
+      send(point+'M'+point+'m');
+      await sleep(120);
+      assert(row(44).startsWith(' NORMAL '));
+    }
     send('\x1b[17~');
     await expect('Paneles y diagnóstico', 3000);
     send('/hot');
@@ -124,7 +115,7 @@ try {
     send('\x1b');
     await expect('Tareas .NET', 3000);
     send('\x1b');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     send(f3 + 'beta');
     await expect('Vista previa', 3000);
     await expect('SECOND_LINE', 3000);
@@ -133,7 +124,7 @@ try {
     send('\x1b');
     await expect('> Búsqueda', 3000);
     send('\x1b');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     send('iNUEVO_DOCUMENTO');
     await expect('NUEVO_DOCUMENTO', 3000);
     assert(!shows('Abrir archivo'));
@@ -181,13 +172,17 @@ try {
     for (const name of ['Visual', 'Search', 'CurSearch', 'PmenuSel']) {
       assert.equal(Boolean(hl[name].reverse), Boolean(process.env.NO_COLOR), name);
     }
+    if (process.env.NO_COLOR) {
+      assert(hl.Pmenu.reverse);
+      assert(hl.PmenuSel.underline);
+    }
     console.log('Tema de Neovim, selección, búsqueda y depuración OK');
     const activeTab = row(2);
     send('\x1bOP');
     await expect('> Árbol', 3000);
     assert.equal(row(2).slice(34), '•' + activeTab.slice(35));
     send('\x1b');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     assert.equal(row(2), activeTab);
     // Click the sixth character and verify Neovim's local column after Esc.
     const column = row(3).indexOf('SECOND_LINE') + 6;
@@ -199,7 +194,7 @@ try {
     await expect('Vista previa', 4000);
     await expect('alpha.txt:2', 4000);
     send('\x1b');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     send(":call writefile([expand('%:t'),string(col('.'))], 'ui6-position')\r");
     const saved = join(root, 'ui6-position');
     await wait(
@@ -215,13 +210,13 @@ try {
     send('j');
     await expect('>   Claro', 3000);
     send('\x1b');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     assert(!existsSync(themeFile));
     await checkTheme(direct, 'cancel-theme', 'dark', 0x0c0f16);
     send(themeKey);
     await expect('Tema de color', 3000);
     send('j\r');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     assert.equal(readFileSync(themeFile, 'utf8'), 'light');
     await checkTheme(direct, 'light-theme', 'light', 0xffffff);
     await direct.quit();
@@ -238,18 +233,18 @@ try {
     const y = Array.from({ length: 45 }, (_, i) => i).find((i) => row(i).includes('Alto contraste'));
     const high = '\x1b[<0;' + (row(y).indexOf('Alto contraste') + 1) + ';' + (y + 1);
     send(high + 'M' + high + 'm');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     assert.equal(readFileSync(themeFile, 'utf8'), 'high-contrast');
     await checkTheme(ui, 'contrast-theme', 'dark', 0);
     send(themeKey);
     await expect('> • Alto contraste', 3000);
     send('j\r');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     await checkTheme(ui, 'dark-theme', 'dark', 0x14161b);
     send(themeKey);
     await expect('> • VisualVim oscuro', 3000);
     send('j\r');
-    await expect('> Editor', 3000);
+    await expect(' NORMAL ', 3000);
     assert.equal(readFileSync(themeFile, 'utf8'), 'visual-studio');
     await checkTheme(ui, 'studio-theme', 'dark', 0x1e1e1e);
   });
@@ -258,24 +253,18 @@ try {
     await expect('Debug');
     await expect('Depurar');
     await expect('Compilar');
-    await expect('> Editor', 4000);
+    await expect(' NORMAL ', 4000);
     for (const [key, label] of [
       ['\x1bOP', 'Árbol'],
       ['\x1bOS', 'Salida'],
       ['\x1b[17~', 'Tareas'],
-      [null, 'Tareas'],
       [f2, 'Proyecto'],
       [f3, 'Búsqueda'],
     ]) {
-      if (key === null) {
-        // Git status can move the controls after the first frame.
-        await wait('control de tareas',()=>row(44).includes('F6 Tareas'),4000);
-        const x = row(44).indexOf('F6 Tareas') + 1;
-        send(['M', 'm'].map(event => '\x1b[<0;' + x + ';45' + event).join(''));
-      } else send(key);
+      send(key);
       await expect('> ' + label, 4000);
       send('\x1b');
-      await expect('> Editor', 4000);
+      await expect(' NORMAL ', 4000);
     }
     send('\x1b[<0;3;1M\x1b[<0;3;1m');
     await expect('> Proyecto', 4000);
@@ -313,8 +302,8 @@ try {
     send('\x1b');
     await sleep(200);
     send('\x1bm');
-    await expect('Documentos abiertos', 3000);
-    send('\x1b[B\r');
+    await expect('Guardar como…', 3000);
+    send('\x1b[B\x1b[B\r');
     await wait('guardar desde Archivo', () => readFileSync(file, 'utf8').trim() === 'edited_SECOND_LINE');
     send(f7 + 'uniqueNeedle');
     await expect('alpha.txt:2');

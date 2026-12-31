@@ -1,11 +1,10 @@
-# VisualVim · Etapa 1D
+# VisualVim · Manual del IDE
 
-Prototipo de terminal en Rust con Ratatui y una instancia de Neovim embebida
-por proceso. El perfil habitual de `bin/visualvim` sigue disponible.
+VisualVim usa Rust y Ratatui para la interfaz de terminal y Neovim embebido para la edición.
 
 ## UI-1 · Contraste y foco
 
-La esquina inferior derecha indica qué zona recibe el teclado. Con F1 puedes
+El extremo izquierdo de la barra inferior indica el modo de edición o el panel activo. Con F1 puedes
 pasar al árbol y con Esc volver al editor. La cabecera activa lleva `>` y la
 selección ocupa toda la fila. En el árbol, `•` identifica el archivo abierto.
 El depurador usa `○` para puntos pendientes, `●` para confirmados y `▶` para la línea en pausa.
@@ -24,15 +23,16 @@ sigue mostrando el destino con el que arrancó.
 
 | Estado | Acciones disponibles en la barra |
 |---|---|
-| Listo | Menús, búsqueda, rama de Git y selector de proyecto |
+| Listo | Menús, búsqueda y selector de proyecto |
 | Compilando | Cancelar |
 | En ejecución, Hot Reload o depurando | Detener y Reiniciar |
 | En pausa | F5 Continuar, F10 Avanzar, F11 Entrar y Mayús+F11 Salir |
 | Adjunto a un PID | Desconectar conserva el proceso externo, incluso en pausa |
 
-La barra inferior muestra el modo de Vim, los accesos a tareas y navegación,
-el foco y, si hay espacio, la solución, el resultado o la línea y causa de la
-pausa. F6 muestra las acciones disponibles aunque la terminal sea estrecha.
+La barra inferior indica el modo a la izquierda con texto en negrita y un fondo
+distinto para NORMAL, INSERT, VISUAL, REPLACE y COMMAND. Al cambiar de panel
+indica dónde está el foco. A la derecha se agrupan la rama y la versión de .NET.
+Si hay espacio, también aparece la solución, el resultado o la causa de la pausa. F6 muestra las acciones disponibles aunque la terminal sea estrecha.
 
 [Vista previa del proyecto y de una pausa en un proceso externo](../docs/ui-2.png)
 
@@ -41,23 +41,58 @@ pausa. F6 muestra las acciones disponibles aunque la terminal sea estrecha.
 **Alt+M** abre Archivo. Usa ← y → para cambiar de menú, ↑ y ↓ para elegir
 una acción, Enter para ejecutarla y Esc para volver. También puedes hacer
 clic en una cabecera y luego en una opción. Por debajo de 100 columnas,
-**Menú** reúne los ocho grupos. Durante una tarea, los controles de ejecución
+**Menú** reúne los nueve grupos. Durante una tarea, los controles de ejecución
 ocupan la barra y Alt+M sigue disponible.
 
-- **Archivo** abre, guarda y muestra los documentos y el selector de proyecto.
+- **Archivo** permite crear y abrir proyectos, abrir carpetas y archivos, guardar y salir.
 - **Editar** permite buscar archivos o texto. **Ctrl+P**, F3 o un clic en
   el buscador filtran por nombre o ruta. F7 busca dentro de los archivos.
-  La consulta aparece en la barra y los resultados se abren debajo.
-- **Ver** da acceso al explorador, al panel inferior y a los problemas.
-- **Git** muestra la rama y los cambios. Si hay espacio, el nombre de la
-  rama aparece entre corchetes. Un asterisco indica cambios locales en la
-  carpeta abierta. Se actualiza al iniciar, guardar o consultar Git.
+  Usa Tab para pasar a símbolos y comandos sin perder la consulta.
+- **Ver** da acceso al explorador, a Salida, a Terminal y a Problemas.
+- **Git** abre Lazygit y las consultas de GitHub. La rama aparece en la
+  barra inferior y permite abrir Lazygit con un clic. Un asterisco indica cambios locales en la
+  carpeta abierta. Se actualiza al iniciar, guardar o salir de Lazygit.
 - **Compilar** y **Depurar** muestran las acciones disponibles para la sesión.
 - **Herramientas** abre las tareas .NET y el selector de tema. **Ayuda**
   muestra los atajos del panel activo.
 
 Pulsa F2 o haz clic en VisualVim o en el destino para cambiar de proyecto,
 perfil o configuración.
+
+### Menú Archivo
+
+Abre **Archivo** con **Alt+M**. En **Nuevo** y **Abrir**, pulsa Enter o haz
+clic para desplegar el submenú. Esc o ← vuelve al nivel anterior.
+
+| Acción | Atajo |
+|---|---|
+| Nuevo → Proyecto o solución | Ctrl+Mayús+N |
+| Abrir → Proyecto o solución | Ctrl+Mayús+O |
+| Abrir → Carpeta | Ctrl+Mayús+Alt+O |
+| Abrir → Archivo | Ctrl+O |
+| Guardar | Ctrl+S |
+| Guardar como… | Desde el menú |
+| Guardar todo | Ctrl+Mayús+S |
+| Salir | Alt+F4 |
+
+Para crear un proyecto .NET, elige con Tab entre consola, biblioteca, API web
+y solución vacía. Escribe el nombre de una carpeta nueva y pulsa Enter.
+VisualVim ejecuta `dotnet new` sin restaurar paquetes y abre la nueva carpeta.
+Al cambiar de espacio de trabajo se reinicia la terminal integrada. Guarda
+los documentos y detén las tareas antes del cambio. Elige **Abrir → Archivo**
+para añadir una pestaña al espacio actual.
+
+En el gestor integrado, escribe una ruta o usa ↑/↓ y Enter para explorar.
+Retroceso con la entrada vacía sube un nivel. En **Abrir → Carpeta**, pulsa
+Enter sin selección para abrir la carpeta actual. **Guardar como** y el
+primer guardado de documentos sin nombre usan el selector del sistema
+(Zenity o GTK 4 con PyGObject en Linux, PowerShell con Windows Forms en Windows).
+Sin entorno gráfico se usa el gestor integrado. Para elegirlo siempre,
+define `VISUALVIM_TUI_FILES=1`.
+
+Algunas terminales no distinguen Ctrl de Ctrl+Mayús y algunos escritorios
+capturan Alt+F4. Puedes usar el menú o buscar la acción en Comandos con
+Ctrl+P y Mayús+Tab.
 
 ## UI-3 · Pestañas y explorador de soluciones
 
@@ -79,7 +114,7 @@ cualquier momento, incluso si solo hay advertencias.
 
 | Control | Acción |
 |---|---|
-| F4 | Cambiar el foco entre el editor y el panel inferior |
+| F4 | Enfocar la salida o el inspector. Si tiene el foco, ocultar el panel |
 | Tab con el panel enfocado | Alternar Problemas y Salida conservando la selección de cada vista |
 | `f` en Problemas | Alternar Todos, Errores y Avisos |
 | ↑, ↓, Inicio y Fin | Seleccionar un diagnóstico y ver su ruta |
@@ -133,7 +168,7 @@ documento nuevo. Si pasas un archivo a VisualVim, se abre directamente.
 | F2 | Elegir el proyecto de inicio. Usa ↓ para llegar a los perfiles y Enter para activar uno. |
 | F3 / F7 | Buscar archivos o texto y recorrer resultados con ↑ y ↓. Enter abre y Esc cancela. |
 | F6 y después `/` | Filtrar las tareas disponibles por nombre. Por ejemplo, escribe `hot` y pulsa Enter para iniciar Hot Reload. |
-| Alt+G | Consultar la rama y los cambios locales desde el editor o el árbol. Pulsa `r` para actualizar y Esc para cerrar. |
+| Alt+G | Abrir Lazygit. Usa `q` para volver. |
 
 F6 agrupa las tareas de compilación y ejecución, depuración y diagnóstico.
 Con el filtro activo, Esc lo limpia y otra pulsación cierra el menú. Siguen
@@ -144,14 +179,13 @@ En terminales de al menos 88 columnas y 8 filas hay una vista previa del
 contenido en disco. La lectura se limita a los primeros 512 KiB del archivo
 y omite los binarios. La vista previa no abre el documento en Neovim.
 
-Alt+G requiere Git en el PATH. Consulta hasta 200 entradas del estado de la
-carpeta de trabajo, sin preparar cambios ni crear commits. Git es opcional.
+Alt+G requiere Git y Lazygit en el PATH. Ambos son opcionales.
 
 [Ver Inicio, el menú de tareas y la vista previa de búsqueda](../docs/ui-6.png)
 
 ## UI-7 · Botones y enlaces de Inicio
 
-Los botones de las barras superior e inferior y los enlaces de Inicio se
+Los botones de la barra superior y los enlaces de Inicio se
 subrayan al pasar el puntero si la terminal informa del movimiento. Al
 presionar el botón izquierdo se resalta toda la zona. La acción se ejecuta
 al soltar dentro del mismo control. Arrastrar fuera cancela el clic aunque
@@ -196,8 +230,7 @@ los colores de sintaxis de Neovim sobre un fondo cálido.
 
 ### Cómo modificar el tema
 
-1. El tema clásico **Visual Studio oscuro** se comparte con el perfil
-   de Neovim en [visualstudio.json](../colors/visualstudio.json). Toma los
+1. El tema clásico **Visual Studio oscuro** se define en [visualstudio.json](../colors/visualstudio.json). Toma los
    colores de editor, sintaxis y controles de los recursos `EditorColors.pkgdef`
    y `Theme.Dark.pkgdef` de Visual Studio Community 2026 y los adapta a la terminal.
    En [src/theme.rs](src/theme.rs), `Palette` define los colores de
@@ -212,7 +245,7 @@ los colores de sintaxis de Neovim sobre un fondo cálido.
    contraste y estados. Con la compilación de lanzamiento actualizada,
    `node check_editor.mjs` consulta los grupos cargados en Neovim.
 
-El selector de la terminal guarda la preferencia del prototipo por separado.
+El selector de temas guarda la preferencia del IDE.
 
 ## UI-10 · Selector de tema
 
@@ -366,11 +399,10 @@ al menos 76 columnas para el editor, incluidos sus bordes. Con menos espacio, F1
 lo oculta. Al cambiar de documento se despliega su ruta en el árbol visible.
 
 La distribución de UI-12 sigue [la referencia visual](../UI.jpeg). El explorador
-ocupa aproximadamente el 23 % del ancho. La franja inferior usa un cuarto de
-la altura y se divide entre Salida/Problemas y la terminal interactiva.
-Con menos de 100 columnas o al pausar la depuración, cada vista inferior
-aprovecha todo el ancho cuando está activa. F4 cambia el
-foco y F6 seguido de `o` permite ocultar o mostrar la franja inferior.
+ocupa aproximadamente el 23 % del ancho. Al iniciar, el editor aprovecha
+toda la altura disponible. La franja inferior se abre con F4 o Alt+J y
+reserva inicialmente un cuarto de la altura. F6 seguido de `o` permite
+ocultarla o mostrar la salida.
 
 **UI-13 · Visual Studio TUI** es el tema inicial del prototipo. Usa un fondo
 azul casi negro, resalta la línea del cursor y aplica un degradado al archivo
@@ -483,7 +515,7 @@ en una opción o pulsa la letra correspondiente.
 | F6 y x | Detener la tarea actual |
 | F6 y o | Mostrar u ocultar el panel sin detener la tarea |
 | F6 y m | Abrir la lista de problemas |
-| F4 | Cambiar el foco entre el panel y el editor |
+| F4 | Enfocar la salida o el inspector. Repetir para ocultarlo |
 | F8 o F6 y e | Saltar al siguiente problema con ubicación de MSBuild |
 
 También se admiten Ctrl+Shift+B, Ctrl+F5 y Shift+F5 para compilar, ejecutar
@@ -509,13 +541,21 @@ no es una terminal interactiva y la entrada estándar del proceso está cerrada.
 
 ## UI-17 · Salida de compilación y terminal
 
-El panel de la izquierda muestra los comandos de .NET y su registro. En la
+Al iniciar o restaurar una sesión, ambas vistas están ocultas.
+**Ver → Salida** y **Ver → Terminal** comparten una sola franja de ancho
+completo. Mostrar una vista oculta la otra. Compilar, ejecutar o depurar
+abre Salida automáticamente. Los errores pueden activar Problemas y una
+pausa del depurador muestra el inspector.
+
+[Inicio](../docs/ui-33/despues/inicio.png) · [Salida](../docs/ui-33/despues/164x38.png) · [Terminal](../docs/ui-33/despues/terminal.png)
+
+Salida muestra los comandos de .NET y su registro. En la
 vista Salida, con espacio suficiente, el pie muestra los errores y avisos
 únicos detectados y el número de líneas conservadas. Pulsa **F4** para
 enfocar el panel, **Tab** para alternar con Problemas y **F8** para saltar
 al siguiente diagnóstico.
 
-Abre **Ver → Terminal**, pulsa **Alt+J** o haz clic en el panel derecho.
+Abre **Ver → Terminal** o pulsa **Alt+J**.
 La sesión arranca en la carpeta de trabajo de VisualVim al primer uso.
 En Windows se intenta iniciar `pwsh` y después `powershell.exe`, sin cargar
 perfiles. En Linux se usa la ruta absoluta de `$SHELL` o `/bin/sh`.
@@ -524,14 +564,14 @@ la pseudoterminal, sus colores y el tamaño de la cuadrícula.
 
 | Acción en la terminal | Control |
 |---|---|
-| Volver al editor conservando la sesión | Esc o Alt+J |
+| Volver al editor conservando la sesión | Esc |
+| Ocultar la terminal cuando tiene el foco | Alt+J |
 | Enfocar la salida o el inspector | F4 |
 | Interrumpir el comando en primer plano | Ctrl+C |
 | Cerrar el intérprete | Escribir `exit` y pulsar Enter |
 | Iniciar otra sesión tras salir | Alt+J |
 
-Las teclas de función siguen asignadas al IDE. En ventanas estrechas **Alt+J**
-muestra la terminal en lugar del registro. Cambiar de panel, ocultarlo o
+Las teclas de función siguen asignadas al IDE. Cambiar de panel, ocultarlo o
 redimensionar la ventana conserva el directorio y las variables de la sesión.
 Los comandos que escribas en la terminal se ejecutan independientemente de
 las tareas de F6. Al cerrar VisualVim también se cierra la sesión integrada.
@@ -539,9 +579,8 @@ las tareas de F6. Al cerrar VisualVim también se cierra la sesión integrada.
 ## UI-18 · Barra de estado
 
 La última fila muestra la rama Git y añade `*` si hay cambios locales.
-Haz clic en la rama para abrir **Git** (Alt+G). **● Conectado** indica que
-Neovim ya envió el estado del documento. En ventanas estrechas queda solo
-el punto. El segmento del proyecto abre el selector con un clic (F2).
+Para abrir Lazygit, pulsa Alt+G o haz clic en la rama de la barra inferior.
+F2 abre el selector de proyecto.
 
 VisualVim lee `TargetFramework` o `TargetFrameworks` al cargar el proyecto.
 Por ejemplo, `net10.0` aparece como **.NET 10.0**. Si el destino depende de
@@ -550,13 +589,13 @@ SDK instalado se consulta por separado.
 
 A la derecha se muestran la línea, la columna visual, la sangría, la
 codificación y el fin de línea del búfer activo. El indicador **>** identifica
-el panel que recibe las teclas. Al reducir el ancho se ocultan detalles y
-atajos para conservar el foco, el modo y los avisos de depuración.
+el panel que recibe las teclas. Al reducir el ancho se ocultan detalles
+para conservar el foco, el modo y los avisos de depuración.
 
 ## UI-19 · Proporciones y redimensionamiento
 
-La distribución toma como referencia [UI.jpeg](../UI.jpeg). Para ver los
-cuatro paneles con una densidad similar, prueba una terminal de **164 × 38**
+La distribución toma como referencia [UI.jpeg](../UI.jpeg). Para ver la interfaz
+con una densidad similar, prueba una terminal de **164 × 38**
 columnas y filas con el tema Visual Studio TUI.
 
 | Tamaño de la terminal | Distribución predeterminada |
@@ -566,9 +605,8 @@ columnas y filas con el tema Visual Studio TUI.
 | Desde 100 columnas y menos de 24 filas | Paneles sin marcos para aprovechar la altura |
 | Menos de 100 columnas | Explorador flotante con F1 y panel inferior compartido entre salida y terminal |
 
-El explorador ocupa cerca del 23 % del ancho. La franja inferior reserva
-aproximadamente un cuarto de la altura y reparte el ancho entre salida y
-terminal. En una pausa de depuración se da prioridad al inspector.
+El explorador ocupa cerca del 23 % del ancho. Al abrirse, la franja inferior
+reserva aproximadamente un cuarto de la altura y ocupa todo el ancho. En una pausa de depuración se da prioridad al inspector.
 La barra inferior concentra el modo y la posición del cursor. La línea de
 comandos de Neovim sigue disponible para mensajes y órdenes.
 
@@ -641,15 +679,13 @@ de tamaño durante el arrastre, se recuperan las proporciones anteriores.
 |---|---|---|
 | Explorador y editor | Ancho del explorador | 23 % |
 | Editor y paneles inferiores | Altura de la franja inferior | 25 % |
-| Salida y terminal | Ancho de Salida | 50 % |
 
 Para dejar espacio al código, el explorador reserva al menos 76 columnas
 para el editor y conserva 24 para sí mismo. A 100 columnas exactas este
-separador queda fijo. El reparto inferior solo se ajusta cuando Salida y
-Terminal aparecen juntas. Los menús y diálogos tienen prioridad sobre los
+separador queda fijo. Los menús y diálogos tienen prioridad sobre los
 separadores. La vista compacta conserva las preferencias guardadas.
 
-Usa **Ver → Restablecer distribución** para volver a los tres valores
+Usa **Ver → Restablecer distribución** para volver a los dos valores
 iniciales. El ajuste se comparte entre proyectos del mismo usuario.
 VisualVim guarda las proporciones en `layout.json` junto a la preferencia
 del tema, en `%LOCALAPPDATA%\visualvim-poc` en Windows y
@@ -659,25 +695,22 @@ y se muestra un aviso.
 
 ## UI-23 · Acoplamiento, ocultación automática y editor maximizado
 
-En **Ver**, elige el lado del explorador y el de la terminal. Al mover
-la terminal, Salida ocupa el lado opuesto. Los separadores se pueden
-seguir arrastrando y cada panel conserva su proporción. La distribución
-compacta se activa por debajo de 100 columnas y vuelve a usar los lados
-elegidos cuando hay espacio.
+En **Ver**, elige el lado del explorador. Al pasar de Salida a Terminal
+se conserva la altura que hayas elegido con el separador horizontal.
 
 | Control | Acción |
 |---|---|
-| **◆** en el explorador o la terminal | Activar la ocultación automática del explorador o de toda la franja inferior |
+| **◆** en el explorador o la franja inferior | Activar la ocultación automática del explorador o de toda la franja inferior |
 | **◇** en el mismo sitio | Volver a fijar el panel |
 | **F1** | Mostrar el explorador |
 | **F4** o **Alt+J** | Mostrar Salida o la terminal |
-| **Alt+Z** o el botón de la barra de documentos | Maximizar o restaurar el editor |
-| **Ver → Restablecer distribución** | Recuperar tamaños, posiciones y paneles fijos originales |
+| **Alt+Z** o **Ver → Maximizar editor** o **Restaurar editor** | Maximizar o restaurar el editor |
+| **Ver → Restablecer distribución** | Recuperar los tamaños iniciales y ocultar la franja inferior |
 
 También puedes fijar y ocultar desde **Ver**. Un panel en modo automático
 se recoge al devolver el foco al editor. Con el editor maximizado, F1,
-F4 y Alt+J permiten acceder temporalmente a los paneles. Una pausa de
-depuración mantiene el inspector disponible. Ocultar la terminal conserva
+F4 y Alt+J permiten acceder temporalmente a los paneles. Durante la ejecución de una tarea,
+Salida se mantiene visible hasta que la ocultes o cambies de vista. Ocultar la terminal conserva
 el proceso y su directorio de trabajo.
 
 Las posiciones y la ocultación automática se guardan en `layout.json`
@@ -742,7 +775,8 @@ comparación con el disco, vuelve al editor antes de cambiar las divisiones.
 Cierra VisualVim con `:qa` después de guardar los cambios o usa `:wqa`
 para guardar y salir. Al volver a abrir la misma carpeta raíz, VisualVim
 recupera las pestañas, su orden y fijación, las divisiones, el grupo activo,
-el cursor de cada vista y la visibilidad del explorador y del panel inferior.
+el cursor de cada vista y la visibilidad del explorador. El panel inferior
+siempre empieza oculto.
 Si indicas un archivo al iniciar, ese documento recibe el foco. Al cambiar
 el tamaño de la terminal se redistribuye el espacio disponible.
 
@@ -766,6 +800,11 @@ cambios pendientes, incluidos los que aún no tienen nombre. Cuando el texto
 cambia, actualiza una copia local independiente de la sesión de UI-26.
 Tras un cierre inesperado, abre la misma carpeta raíz para ver el diálogo
 **Recuperación de documentos**. Las copias más recientes aparecen primero.
+
+Si Neovim encuentra un archivo de intercambio, puede mostrar primero el aviso
+`E325`. Avanza con Espacio si aparece `-- More --` y elige abrir el original
+en modo de solo lectura. Así conservas el intercambio y puedes revisar la
+copia del IDE antes de guardarla con otro nombre.
 
 | Tecla | Acción |
 |---|---|
@@ -801,7 +840,7 @@ Tab para navegar entre las categorías sin la columna lateral.
 | Editor | Números de línea, números relativos, ajuste visual de líneas, caracteres invisibles y barra de navegación C# |
 | Apariencia | Tema de color y resaltado de la línea activa |
 | Recuperación | Copias automáticas e intervalo de 1, 3, 5, 10 o 30 segundos |
-| Espacio de trabajo | Restauración de la sesión por carpeta y visibilidad de los paneles |
+| Espacio de trabajo | Restauración de la sesión por carpeta y visibilidad del explorador |
 
 | Control | Acción |
 |---|---|
@@ -852,6 +891,113 @@ local de hasta 10 000 líneas y 1 MiB. Este análisis reconoce declaraciones
 habituales de clases, interfaces, estructuras, registros y enumeraciones.
 Puede omitir firmas complejas o código incompleto. Si el documento cambia
 durante la consulta, se descarta la respuesta desactualizada.
+
+## UI-30 · Mapa de código
+
+La columna derecha de la vista activa representa el archivo completo.
+Haz clic o arrastra para mover el cursor y centrar la línea elegida.
+En modo normal, usa `gg`, `50%` y `G` para ir al inicio, al centro y al final.
+La columna se oculta en espacios reducidos. Puedes desactivarla en
+**Editar → Opciones → Editor → Mapa de código** (Alt+,).
+
+| Marca | Significado |
+|---|---|
+| █ | Tramo visible. Las marcas dentro de él usan vídeo inverso |
+| E / W / ! | Error, aviso o ambos en la misma zona |
+| ● | Punto de interrupción |
+| ◆ / ◇ | Punto de interrupción con error o solo con aviso |
+
+El mapa usa los diagnósticos de Neovim y los puntos del documento activo.
+El asterisco de la pestaña indica cambios sin guardar. El mapa no atribuye
+esos cambios a líneas concretas.
+
+## UI-31 · Búsqueda unificada
+
+Pulsa **Ctrl+P** o haz clic en el buscador superior para empezar por
+**Archivos**. Usa **Tab** o **Mayús+Tab** para cambiar de modo. También
+puedes pulsar el nombre de cada modo. La consulta se conserva al cambiar.
+**Ctrl+U** la borra.
+
+| Modo | Qué puedes buscar |
+|---|---|
+| Archivos (F3) | Nombre o ruta dentro de la carpeta abierta |
+| Texto (F7) | Texto literal en los archivos de la carpeta |
+| Símbolos | Tipos y miembros del documento C# activo, incluidos los de otras clases |
+| Comandos | Acciones de los menús por nombre, grupo o atajo |
+
+Usa **↑ / ↓** y **Enter**, o haz clic en un resultado. **Esc** cancela
+y devuelve el foco al panel de origen. Archivos y Texto usan ripgrep y
+conservan la vista previa. En Símbolos, la cabecera indica si la lista
+procede del análisis local o de Roslyn. Puedes buscar `Order.Save` para
+distinguir métodos del mismo nombre. **Alt+C** y **Alt+N** siguen abriendo
+los selectores de tipos y miembros desde el editor.
+
+Para abrir Opciones, pulsa **Ctrl+P**, **Mayús+Tab**, escribe `opciones`
+y pulsa **Enter**. Los comandos sin atajo muestran **—**. Los que indican
+**No disponible** permanecen inactivos hasta que el contexto lo permita.
+
+## UI-32 · Git y Lazygit opcional
+
+Pulsa **Alt+G** para abrir Lazygit, que gestiona el control de versiones.
+VisualVim conserva la barra de estado e identifica el foco con **> Lazygit**.
+
+Para trabajar con el repositorio, elige **Git → Abrir Lazygit** o busca
+`lazygit` en **Comandos** con **Ctrl+P** y **Mayús+Tab**. El menú indica
+si falta Git, falta Lazygit en el `PATH` o la carpeta no tiene un repositorio
+disponible. Puedes comprobar los ejecutables con `visualvim --doctor`.
+
+Lazygit se abre en la carpeta de trabajo, en una terminal independiente
+que se ajusta al tamaño de VisualVim. Recibe las teclas, incluido **Esc**.
+Con sus atajos predeterminados, **?** muestra la ayuda y **q** permite salir.
+Tus acciones en Lazygit se aplican al repositorio abierto.
+
+Al terminar el proceso, VisualVim devuelve el foco al panel anterior,
+actualiza la rama y el explorador y pide a Neovim que compruebe los cambios
+en disco. La terminal de **Alt+J** conserva su directorio y sus procesos.
+
+### Consultas de GitHub
+
+El menú **Git** y el buscador de **Comandos** ofrecen issues y pull requests
+abiertos o de cualquier estado. Requieren un remoto de GitHub, `gh` en el
+PATH y una sesión de `gh auth login`. Funcionan sin Lazygit.
+
+La lista muestra hasta 50 resultados por consulta. Pulsa **/** y escribe un
+filtro de GitHub, por ejemplo `author:@me`. Enter ejecuta la búsqueda.
+Recorre los resultados con ↑/↓ o la rueda. Un clic o Enter abre el detalle
+con autor, enlace, descripción y las ramas del pull request. Esc vuelve a la
+lista y otro Esc cierra el visor. **r** actualiza la consulta.
+
+## UI-33 · Ajuste visual y capturas
+
+[Comparar las tres vistas con la referencia](../docs/ui-33/index.html).
+Abre el HTML localmente en un navegador para cambiar de tamaño y versión.
+
+| Terminal | Antes | Después | Qué comprobar |
+|---|---|---|---|
+| 164 × 38 | [Inicial](../docs/ui-33/antes/164x38.png) | [Ajustada](../docs/ui-33/despues/164x38.png) | El asterisco aparece durante el completado. El mapa usa un tono más discreto. |
+| 80 × 24 | [Inicial](../docs/ui-33/antes/80x24.png) | [Ajustada](../docs/ui-33/despues/80x24.png) | El buscador deja espacio para el perfil. La barra conserva la codificación y el fin de línea. |
+| 52 × 12 sin color | [Inicial](../docs/ui-33/antes/52x12.png) | [Ajustada](../docs/ui-33/despues/52x12.png) | Las sugerencias ocupan las filas del borde. La posición del cursor se expresa como línea y columna, por ejemplo `13:26`. |
+
+El foco y el modo tienen espacio reservado. Al reducir el ancho se abrevia
+la posición. El formato del archivo tiene prioridad
+sobre la sangría. En la cabecera se acorta el buscador y se omite «Sin perfil»
+si hace falta espacio. Para ver los datos completos del destino, pulsa F2.
+
+**Reproducir en Linux.** Desde `prototype/`, compila con
+`cargo build --release --locked` y ejecuta `node visual/capture.mjs`.
+Las nuevas capturas quedan en `target/ui-33/`. Puedes indicar otra carpeta
+como argumento. Se requieren Node.js 22 o posterior, Neovim, Git, el SDK
+de .NET 10, un compilador de C, libvterm con cabeceras y `rsvg-convert`.
+Para reproducir la tipografía, instala JetBrainsMono Nerd Font.
+
+La prueba crea una solución temporal y la compila en los tres tamaños.
+En la vista amplia también captura el inicio y la terminal al solicitarla.
+Usa el completado local para mantener las mismas sugerencias en cada tamaño.
+La prueba de Roslyn se ejecuta por separado. El renderizador reproduce la
+salida de la PTY con libvterm y dibuja un cursor vertical en la posición
+registrada. Los colores sin configurar, la forma del cursor y los glifos
+pueden variar según el emulador. Las capturas iniciales documentan el
+estado local de UI-32 antes de los cambios.
 
 ## Depurar .NET con F5
 
@@ -915,14 +1061,25 @@ cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked
 node check_editor.mjs
+# Linux, con el SDK de .NET
+node check_files.mjs
 node check_tabs.mjs
 node check_groups.mjs
 node check_session.mjs
 node check_recovery.mjs
 node check_settings.mjs
 node check_symbols.mjs
+node check_codemap.mjs
+node check_search.mjs
+# Con roslyn-language-server y el SDK de .NET 10 instalados
+node check_search.mjs --roslyn
 node check_completion.mjs
 node check_shell.mjs
+node check_lazygit.mjs
+# Con Lazygit instalado, en un repositorio temporal sin remoto
+node check_lazygit.mjs --real
+# En Linux, con GitHub CLI simulado
+node check_github.mjs
 node check_ui.mjs
 node check_layout.mjs
 node check_dotnet.mjs
@@ -1002,8 +1159,8 @@ petición antes de cerrar la API de prueba.
 
 Rust recibe los eventos `ext_linegrid` por MessagePack-RPC, aplica los cambios
 y dibuja al recibir `flush`. Neovim controla los buffers y el autocompletado.
-La interfaz reserva una fila inferior para la barra de estado. No requiere plugins del
-perfil principal. Usa `NVIM_APPNAME=visualvim-poc`.
+La interfaz reserva una fila inferior para la barra de estado. El editor embebido usa
+`NVIM_APPNAME=visualvim-poc` y funciona sin plugins personales.
 
 Falta validar sesiones largas, pegados grandes y distintas terminales. La
 integración directa de Angular sigue pendiente.

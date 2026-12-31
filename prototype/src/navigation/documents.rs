@@ -145,7 +145,7 @@ impl Navigation {
     }
 
     pub(super) fn render_tabs(&mut self, f: &mut Frame, focused: bool) {
-        let width = (self.editor.width - crate::layout::zoom_width(self.editor.width)) as usize;
+        let width = self.editor.width as usize;
         let y = self.editor.y - 1;
         f.render_widget(
             Block::default().style(ui::theme().panel),

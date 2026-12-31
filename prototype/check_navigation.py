@@ -24,6 +24,7 @@ def test(folder):
     with editor(folder, root) as fd:
         ui = Terminal(fd)
         ui.expect(b"Explorador")
+        ui.expect(b"Col")
         ui.send(click(5, 4))
         ui.expect(b"FIRST_LINE")
         ui.send(F3 + b"beta")

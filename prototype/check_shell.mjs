@@ -19,7 +19,7 @@ async function check(width, height) {
   const ui = openEditor(folder, root, {width, height});
   const {row, wait, send, expect} = ui;
   const lines = () => Array.from({length:height}, (_,i) => row(i));
-  const focus = label => wait(label, () => row(height-1).trimEnd().endsWith('> ' + label), 5000);
+  const focus = label => wait(label, () => row(height-1).startsWith(label === 'Editor' ? ' NORMAL ' : ' > ' + label + ' '), 5000);
   const command = (ps, sh) => send((windows ? ps : sh) + '\r');
   const hosted = () => wait('shell', () => lines().some(s => s.includes('Terminal ·')), 7000);
   const pid = async () => {
@@ -32,29 +32,35 @@ async function check(width, height) {
   }, 5000);
   try {
     await expect('Abrir archivo', 6000);
-    if (width >= 100) {
-      const y = lines().findIndex(s => s.includes('para iniciar'));
-      assert(y > 0);
-      const point = esc + '[<0;' + (row(y).indexOf('para iniciar')+1) + ';' + (y+1);
-      send(point + 'M' + point + 'm');
-    } else send(toggle);
+    assert(!lines().some(s=>s.includes('Salida') || s.includes('Terminal')));
+    const choose = async label => {
+      send(esc+'m'+(esc+'[C').repeat(2));
+      await expect('Mostrar u ocultar panel',4000);
+      const y=lines().findIndex(s=>s.includes(label));
+      assert(y>0);
+      const point=esc+'[<0;'+(row(y).indexOf(label)+1)+';'+(y+1);
+      send(point+'M'+point+'m');
+    };
+    await choose('Terminal');
     await focus('Terminal');
     await hosted();
     const first = await pid();
     command('$vv=8541; $vv+12', 'vv=8541; echo $((vv+12))');
     await expect('8553', 5000);
     if (width >= 100) {
-      // Drag the terminal's left border while the live shell owns the keyboard.
-      const edge = Math.floor(width / 2) + 1;
-      const y = height - 4;
-      send(esc + '[<0;' + edge + ';' + y + 'M' +
-           esc + '[<32;' + (edge - 9) + ';' + y + 'M' +
-           esc + '[<0;' + (edge - 9) + ';' + y + 'm');
-      await wait('terminal redimensionada', () => lines().some(s => s.indexOf('Terminal ·') === edge - 7), 5000);
+      assert(!lines().some(s=>s.includes('Salida')));
+      const edge=height-1-Math.floor(height/4);
+      assert.equal(row(edge),'╭'+'─'.repeat(width-2)+'╮');
+      await choose('Salida');
+      await focus('Salida');
+      assert(!lines().some(s=>s.includes('Terminal ·')));
+      assert.equal(row(edge),'╭'+'─'.repeat(width-2)+'╮');
+      send(toggle);
       await focus('Terminal');
+      await hosted();
       send(esc + 'z');
       await focus('Editor');
-      await wait('editor maximizado', () => row(2).includes('Restaurar') && !lines().some(s => s.includes('Terminal ·')), 4000);
+      await wait('editor maximizado', () => !row(2).includes('Restaurar') && !lines().some(s => s.includes('Terminal ·')), 4000);
       send(esc + 'z');
       await hosted();
       send(toggle);
@@ -62,11 +68,12 @@ async function check(width, height) {
       command('$vv+13', 'echo $((vv+13))');
       await expect('8554', 5000);
       ui.resizeWidth(80);
-      await wait('terminal estrecha', () => row(height-1).slice(0,80).trimEnd().endsWith('> Terminal'), 5000);
+      await wait('terminal estrecha', () => row(height-1).slice(0,80).startsWith(' > Terminal '), 5000);
       command('$vv+16', 'echo $((vv+16))');
       await expect('8557', 5000);
       ui.resizeWidth(width);
-      await wait('terminal acoplada', () => lines().some(s => s.includes('Salida') && s.includes('Terminal ·')), 5000);
+      await hosted();
+      assert(!lines().some(s=>s.includes('Salida')));
     }
     command("echo ('START'+'WAIT'); Start-Sleep 20", "echo START''WAIT; sleep 20");
     await expect('STARTWAIT', 3000);
@@ -92,6 +99,7 @@ async function check(width, height) {
     assert.notEqual(first,second);
     send(toggle);
     await focus('Editor');
+    assert(!lines().some(s=>s.includes('Terminal ·') || s.includes('Salida')));
     await ui.quit();
     await stopped(second);
     console.log(width + 'x' + height, 'terminal, foco, sesión y cierre OK');

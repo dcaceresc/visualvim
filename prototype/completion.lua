@@ -2,7 +2,14 @@
 vim.opt.pumheight = 8
 vim.opt.pumwidth = 28
 vim.opt.pummaxwidth = 76
-vim.opt.pumborder = "rounded"
+-- A frame can consume both available rows in a short editor.
+local function popup_border()
+  vim.opt.pumborder = vim.api.nvim_win_get_height(0) < 9 and "none" or "rounded"
+end
+popup_border()
+vim.api.nvim_create_autocmd({"VimResized", "WinResized", "WinEnter", "InsertEnter"}, {
+  callback = popup_border,
+})
 vim.opt.completeitemalign = { "kind", "abbr", "menu" }
 
 local icons = {

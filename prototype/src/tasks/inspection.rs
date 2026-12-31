@@ -189,7 +189,7 @@ impl Inspection {
         f.render_widget(Block::default().style(ui::theme().panel), area);
         f.render_widget(
             Block::default().style(ui::theme().bar),
-            Rect::new(0, area.y, area.width, 1),
+            Rect::new(area.x, area.y, area.width, 1),
         );
         let mut x = 0;
         let headings = [
@@ -204,7 +204,7 @@ impl Inspection {
             let (mark, style) = ui::tab(i == active, focused);
             let text = format!("{mark} {title} ");
             let width = (text.width() as u16).min(area.width.saturating_sub(x));
-            let rect = Rect::new(x, area.y, width, 1);
+            let rect = Rect::new(area.x + x, area.y, width, 1);
             self.tabs[i] = rect;
             f.render_widget(Paragraph::new(text).style(style), rect);
             x += width;
@@ -219,7 +219,7 @@ impl Inspection {
                 Paragraph::new(hint)
                     .right_aligned()
                     .style(ui::theme().secondary),
-                Rect::new(x, area.y, area.width - x, 1),
+                Rect::new(area.x + x, area.y, area.width - x, 1),
             );
         }
         if logs {
@@ -237,6 +237,7 @@ impl Inspection {
             } else {
                 (split, area.width - split)
             };
+            let x = area.x + x;
             pane.bounds = Rect::new(x, area.y + 1, width, area.height.saturating_sub(1));
             let len = if side == 0 {
                 view.locals.len()

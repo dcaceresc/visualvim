@@ -11,13 +11,15 @@ pub use crate::theme::active as theme;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Focus {
+    File,
     Menu,
     Theme,
     Options,
     Symbols,
     Editor,
     Help,
-    Git,
+    Github,
+    Lazygit,
     Tree,
     Search,
     Documents,
@@ -34,7 +36,8 @@ impl Focus {
     pub fn modal(self) -> bool {
         matches!(
             self,
-            Self::Menu
+            Self::File
+                | Self::Menu
                 | Self::Theme
                 | Self::Options
                 | Self::Symbols
@@ -43,18 +46,21 @@ impl Focus {
                 | Self::Search
                 | Self::Documents
                 | Self::Help
-                | Self::Git
+                | Self::Github
+                | Self::Lazygit
         )
     }
 
     pub fn label(self) -> &'static str {
         match self {
+            Self::File => "Archivo",
             Self::Menu => "Menú",
             Self::Theme => "Tema",
             Self::Options => "Opciones",
             Self::Symbols => "Símbolos",
             Self::Help => "Ayuda",
-            Self::Git => "Git",
+            Self::Github => "GitHub",
+            Self::Lazygit => "Lazygit",
             Self::Editor => "Editor",
             Self::Tree => "Árbol",
             Self::Documents => "Documentos",
@@ -252,6 +258,15 @@ pub(crate) fn middle(s: &str, width: usize) -> String {
         front = !front;
     }
     format!("{}…{}", &s[..start], &s[end..])
+}
+
+pub fn fold(s: &str) -> String {
+    s.to_lowercase()
+        .replace('á', "a")
+        .replace('é', "e")
+        .replace('í', "i")
+        .replace('ó', "o")
+        .replace('ú', "u")
 }
 
 #[cfg(test)]

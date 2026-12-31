@@ -1,6 +1,8 @@
 //! A separate, configuration-free Neovim owns the shell PTY and emulates ANSI.
+mod lazygit;
 use crate::{Message, grid::Grid, input, platform::Group, tools, ui};
 use crossterm::event::{Event, KeyCode, KeyEventKind, MouseEventKind};
+pub use lazygit::Lazygit;
 use ratatui::{
     Frame,
     layout::Rect,
@@ -120,8 +122,22 @@ impl Host {
         )
     }
 
-    fn start(root: &Path, tx: SyncSender<Message>, id: u64, size: (u16, u16)) -> io::Result<Self> {
-        let argv = commands();
+    fn resize(&mut self, size: (u16, u16)) -> io::Result<()> {
+        if self.size != size {
+            self.size = size;
+            self.send("nvim_ui_try_resize", vec![size.0.into(), size.1.into()])?;
+        }
+        Ok(())
+    }
+
+    fn start(
+        root: &Path,
+        tx: SyncSender<Message>,
+        id: u64,
+        size: (u16, u16),
+        argv: Vec<Value>,
+        message: fn(u64, Value) -> Message,
+    ) -> io::Result<Self> {
         let mut cmd = Command::new(tools::resolve("nvim")?);
         cmd.args(["--embed", "-u", "NONE", "-i", "NONE", "-n", "--noplugin"])
             .current_dir(root)
@@ -132,11 +148,11 @@ impl Host {
         let mut reader = BufReader::new(child.stdout.take().unwrap());
         thread::spawn(move || {
             while let Ok(msg) = rmpv::decode::read_value(&mut reader) {
-                if tx.send(Message::Shell(id, msg)).is_err() {
+                if tx.send(message(id, msg)).is_err() {
                     return;
                 }
             }
-            let _ = tx.send(Message::Shell(id, Value::Nil));
+            let _ = tx.send(message(id, Value::Nil));
         });
         let mut host = Self {
             child,
@@ -231,8 +247,7 @@ impl Shell {
         let size = (self.area.width, self.area.height - 1);
         let result = if let Some(host) = &mut self.host {
             if host.size != size {
-                host.size = size;
-                host.send("nvim_ui_try_resize", vec![size.0.into(), size.1.into()])
+                host.resize(size)
             } else if !std::ptr::eq(host.theme, ui::theme()) {
                 host.colors()
             } else {
@@ -240,7 +255,8 @@ impl Shell {
             }
         } else if self.focused {
             self.id += 1;
-            Host::start(root, tx.clone(), self.id, size).map(|host| self.host = Some(host))
+            Host::start(root, tx.clone(), self.id, size, commands(), Message::Shell)
+                .map(|host| self.host = Some(host))
         } else {
             Ok(())
         };

@@ -21,10 +21,10 @@ fn ext(path: &Path) -> String {
         .to_string_lossy()
         .to_ascii_lowercase()
 }
-fn solution(path: &Path) -> bool {
+pub fn solution(path: &Path) -> bool {
     matches!(ext(path).as_str(), "sln" | "slnx")
 }
-fn project(path: &Path) -> bool {
+pub fn project(path: &Path) -> bool {
     ext(path).ends_with("proj")
 }
 fn files(dir: &Path) -> Vec<PathBuf> {
@@ -47,6 +47,19 @@ pub struct Workspace {
 }
 
 impl Workspace {
+    pub fn folder(target: &Path) -> io::Result<Self> {
+        let root = dunce::canonicalize(target)?;
+        if !root.is_dir() {
+            return Err(io::Error::other("Elige una carpeta"));
+        }
+        let (solutions, local) = files(&root).into_iter().partition(|p| solution(p));
+        Ok(Self {
+            root,
+            file: None,
+            solutions,
+            local,
+        })
+    }
     pub fn discover(target: &Path) -> io::Result<Self> {
         let path = dunce::canonicalize(target)?;
         let dir = if path.is_dir() {

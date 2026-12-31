@@ -46,6 +46,8 @@ impl Symbol {
 
 #[derive(Default)]
 pub struct Symbols {
+    pub version: u64,
+    server: bool,
     buf: u64,
     tick: u64,
     entries: Vec<Symbol>,
@@ -58,6 +60,8 @@ pub struct Symbols {
 
 impl Symbols {
     pub fn update(&mut self, data: &Value) {
+        self.version += 1;
+        self.server = data[4].as_bool().unwrap_or(false);
         let buf = data[0].as_u64().unwrap_or_default();
         let tick = data[1].as_u64().unwrap_or_default();
         if buf != self.buf || tick != self.tick {
@@ -75,6 +79,29 @@ impl Symbols {
         if self.entries.is_empty() {
             self.page = None;
         }
+    }
+    pub fn available(&self) -> bool {
+        !self.entries.is_empty()
+    }
+    pub fn source(&self) -> &'static str {
+        if self.server { "Roslyn" } else { "Local" }
+    }
+    pub fn choices(&self) -> Vec<crate::navigation::Choice> {
+        self.entries
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let owner = s.owner.checked_sub(1).and_then(|idx| self.entries.get(idx));
+                let name =
+                    owner.map_or_else(|| s.name.clone(), |t| format!("{}.{}", t.name, s.name));
+                crate::navigation::Choice {
+                    name,
+                    detail: format!("{} · L{}", s.kind, s.jump),
+                    action: Hit::Symbols(Action::Select(i)),
+                    enabled: true,
+                }
+            })
+            .collect()
     }
     pub fn open(&self) -> bool {
         self.page.is_some()

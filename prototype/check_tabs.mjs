@@ -57,7 +57,7 @@ async function check(width, height, noColor) {
     button('p Fijar');
     await expect('p Soltar',4000);
     send(esc);
-    await expect('> Editor',4000);
+    await expect(' NORMAL ',4000);
     await order(['◆ one.txt','two.txt','three.txt','four.txt']);
     send('Ilocal_' + esc);
     await wait('sin guardar',()=>tabs().includes('> * four.txt'),4000);

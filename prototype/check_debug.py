@@ -1,6 +1,7 @@
 """Two real DAP sessions through VisualVim in a Linux PTY, with a temporary .NET API."""
 import http.client
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,11 @@ from check_runner import Terminal, exited, free_port, fixture, request, F6
 from check_selector import editor
 
 F5, F9, F10 = b"\x1b[15~", b"\x1b[20~", b"\x1b[21~"
+
+
+def expect_value(ui, value):
+    # Ratatui can redraw only a changed number. Ignore cursor and RGB parameters.
+    ui.wait(lambda: value in re.sub(rb"\x1b\[[?0-9;]*[a-zA-Z]", b" ", ui.output), 10)
 
 
 def query(port):
@@ -57,7 +63,7 @@ app.Run();
                 # Toggle F9 off, then place it again using the gutter and start debugging.
                 ui.send(F9)
                 time.sleep(.3)
-                ui.send(b"\x1b[<0;26;6M\x1b[<0;26;6m")
+                ui.send(b"\x1b[<0;26;7M\x1b[<0;26;7m")
                 ui.expect("○".encode())
                 ui.send(F5)
             else:
@@ -67,11 +73,11 @@ app.Run();
             print("API en ejecución", flush=True)
             pending = pool.submit(query, port)
             ui.expect(b"Variables")
-            ui.expect(b"41")
+            expect_value(ui, b"41")
             assert not pending.done()
             print("Breakpoint y variables", flush=True)
             ui.send(F10)
-            ui.expect(b"42")
+            expect_value(ui, b"42")
             ui.send(F5)
             ui.wait(pending.done)
             assert pending.result() == b"42"
@@ -92,7 +98,7 @@ def test_attach(ui, root, port, pool):
         time.sleep(2)
         pending = pool.submit(query, port)
         ui.expect(b"Variables")
-        ui.expect(b"41")
+        expect_value(ui, b"41")
         ui.send(F5)
         ui.wait(pending.done)
         assert pending.result() == b"42"

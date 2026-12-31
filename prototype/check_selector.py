@@ -18,7 +18,8 @@ F2 = b"\x1bOQ"
 def editor(folder, target, sdk=True):
     master, slave = pty.openpty()
     resize(master, 100, 26)
-    env = dict(os.environ, TERM="xterm-256color", XDG_STATE_HOME=str(folder / "state"),
+    # Raw PTY assertions need complete styled labels. check_ui.mjs also tests NO_COLOR.
+    env = dict(os.environ, NO_COLOR="", TERM="xterm-256color", XDG_STATE_HOME=str(folder / "state"),
                XDG_CACHE_HOME=str(folder / "cache"), XDG_DATA_HOME=str(folder / "data"),
                XDG_CONFIG_HOME=str(folder / "config"))
     if not sdk:

@@ -59,6 +59,9 @@ jobs:
           ./target/release/visualvim --doctor
       - name: Editor y preferencias
         run: node check_editor.mjs
+      - name: Menú Archivo y cambios de proyecto con teclado CSI u
+        if: runner.os == 'Linux'
+        run: node check_files.mjs
       - name: Reordenamiento, fijación y cierre de documentos
         run: node check_tabs.mjs
       - name: Grupos de edición y ventanas de Neovim
@@ -71,10 +74,19 @@ jobs:
         run: node check_settings.mjs
       - name: Navegación de símbolos C#
         run: node check_symbols.mjs
+      - name: Mapa de código, marcadores y desplazamiento
+        run: node check_codemap.mjs
+      - name: Búsqueda unificada y comandos
+        run: node check_search.mjs
       - name: Pestañas, sintaxis y autocompletado local de C#
         run: node check_completion.mjs
       - name: Terminal integrada y procesos de la sesión
         run: node check_shell.mjs
+      - name: Git y disponibilidad de Lazygit
+        run: node check_lazygit.mjs
+      - name: Consultas de GitHub con gh simulado
+        if: runner.os == 'Linux'
+        run: node check_github.mjs
       - name: Temas, foco y tamaños de terminal
         run: node check_ui.mjs
       - name: Arrastre y persistencia de paneles

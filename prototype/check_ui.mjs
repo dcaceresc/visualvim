@@ -25,13 +25,14 @@ async function check(width, height, mono) {
     ui = openEditor(folder, root, { width, height, noColor: mono ? '1' : '' });
     const { send, expect, row, wait, raw } = ui;
     const lines = () => Array.from({ length: height }, (_, y) => row(y));
-    const focus = (name) => wait('foco ' + name, () => row(height - 1).trimEnd().endsWith('> ' + name), 4000);
+    const focus = (name) => wait('foco ' + name, () => row(height - 1).startsWith(name === 'Editor' ? ' NORMAL ' : ' > ' + name + ' '), 4000);
     await expect('Abrir archivo', 6000);
     await focus('Editor');
     await wait('posición de Neovim', () => row(height - 1).includes('Ln 1, Col 1'), 4000);
+    assert(!/Conectado|●|F[13467] |Alt\+/.test(row(height-1)));
     if (width >= 100) {
-      assert(row(height - 1).includes('Conectado'));
-      assert(row(height - 1).includes('VisualVim TUI > Editor'));
+      assert(!/VisualVim|> Editor/.test(row(height - 1)));
+      assert(!/Alt\+Z|Restaurar/.test(row(2)));
     }
     const click = (x, y) => {
       const point = esc + '[<0;' + (x + 1) + ';' + (y + 1);
@@ -45,21 +46,27 @@ async function check(width, height, mono) {
       await expect('Archivo', 3000);
       click(row(2).indexOf('Archivo'), 2);
     }
-    await expect('Documentos abiertos', 3000);
-    const rightEdge = row(2).indexOf('Ctrl+P') + 6;
+    await expect('Guardar como…', 3000);
+    const rightEdge = row(4).indexOf('Ctrl+S') + 6;
     assert(rightEdge > 6);
-    assert.equal(row(4).indexOf('Alt+O') + 5, rightEdge);
+    assert.equal(row(6).indexOf('Ctrl+Mayús+S') + 'Ctrl+Mayús+S'.length, rightEdge);
     send(esc + '[F');
-    await expect('> Proyecto y perfil', 3000);
+    await expect('> Salir', 3000);
     send(esc + '[H');
-    await expect('> Abrir archivo', 3000);
+    await expect('> Nuevo', 3000);
+    send('\r');
+    await expect('Ctrl+Mayús+N', 3000);
+    send(esc + '[D');
+    await expect('> Nuevo', 3000);
+    click(row(3).indexOf('Abrir'),3);
+    await expect('Ctrl+Mayús+Alt+O',3000);
+    send(esc+'[D');
+    await expect('> Abrir',3000);
     send(esc + '[C');
     await expect('Editar ·', 3000);
     send(esc);
     await focus('Editor');
-    send(esc + 'm');
-    await focus('Menú');
-    send('\r');
+    send('\x10');
     await focus('Búsqueda');
     send('digo');
     await wait('consulta visible en la barra', () => row(0).includes('digo▏'), 3000);
@@ -83,23 +90,23 @@ async function check(width, height, mono) {
     const tabs = row(1 + inset);
     assert.equal(tabs.indexOf('> Inicio'), dock + inset);
     assert.equal(tabs.includes('Explorador'), dock > 0);
+    assert(!lines().some(s=>s.includes('Salida') || s.includes('Terminal')));
+    if (inset && !mono) assert(raw().includes('38;2;164;138;232'));
+    send(esc+'OS');
+    await focus('Salida');
     assert(row(bottom + inset).includes('Salida'));
-    assert.equal(row(bottom + inset).indexOf('Terminal'), dock ? Math.floor(width / 2) + 3 : -1);
+    assert(!lines().some(s=>s.includes('Terminal')));
+    send(esc);
+    await focus('Editor');
     if (dock) {
       assert(tabs.slice(0, dock).includes('Explorador'));
       if (inset) {
-        for (const [top, end, split] of [[1, bottom - 1, dock], [bottom, height - 2, Math.floor(width / 2)]]) {
-          const gap = width >= 120 ? ' ' : '';
-          assert.equal(row(top).slice(0, split), '╭' + '─'.repeat(split - 2 - gap.length) + '╮' + gap);
-          assert.equal(row(top)[split], '╭');
-          assert.equal(row(end).slice(split), '╰' + '─'.repeat(width - split - 2) + '╯');
-        }
-        if (!mono) assert(raw().includes('38;2;164;138;232'));
+        const gap = width >= 120 ? ' ' : '';
+        assert.equal(row(1).slice(0, dock), '╭' + '─'.repeat(dock - 2 - gap.length) + '╮' + gap);
+        assert.equal(row(1)[dock], '╭');
+        assert.equal(row(bottom-1).slice(dock), '╰' + '─'.repeat(width - dock - 2) + '╯');
+        assert.equal(row(bottom),'╭'+'─'.repeat(width-2)+'╮');
       }
-      send(esc + 'OS');
-      await focus('Salida');
-      send(esc);
-      await focus('Editor');
     }
     send(esc + 'OP');
     await focus('Árbol');
@@ -177,9 +184,20 @@ async function resizeSession(mono) {
   const { wait, row, send, resize } = ui;
   try {
     await ui.expect('class Demo', 6000);
+    for (const [key, mode] of [['i','INSERT'], ['v','VISUAL'], ['R','REPLACE'], [':','COMMAND']]) {
+      send(key);
+      await wait(mode, () => row(37).startsWith(' ' + mode + ' '), 4000);
+      send(esc);
+      await wait('NORMAL', () => row(37).startsWith(' NORMAL '), 4000);
+    }
     send('A // persist\x1b');
     await wait('buffer modificado', () => row(3).includes('Clase  Demo') &&
       row(4).includes('// persist') && row(37).includes('NORMAL'), 4000);
+    assert(!row(29).includes('Salida'));
+    send(esc+'OS');
+    await ui.expect('> Salida',4000);
+    send(esc);
+    await ui.expect(' NORMAL ',4000);
     for (const [w, h] of [[100, 23], [100, 24], [99, 24], [52, 12], [120, 36], [164, 38]]) {
       resize(w, h);
       const dock = w >= 100;
@@ -187,13 +205,13 @@ async function resizeSession(mono) {
       const tab = framed ? 2 : 1;
       const bottom = h - 1 - Math.floor(h / 4);
       await wait('redimensionar ' + w + 'x' + h, () =>
-        row(h - 1).trimEnd().endsWith('> Editor') &&
+        row(h - 1).startsWith(' NORMAL ') &&
         row(tab).includes('Program.cs') && row(tab + 1).includes('Clase  Demo') &&
         row(tab + 2).includes('// persist') &&
         row(bottom + Number(framed)).includes('Salida'), 6000);
       assert.equal(row(tab).includes('Explorador'), dock);
       assert.equal(row(1).startsWith('╭'), framed);
-      assert.equal(row(bottom + Number(framed)).includes('Terminal'), dock);
+      assert(!row(bottom + Number(framed)).includes('Terminal'));
       if (framed) assert(row(1).includes(w >= 120 ? '╮ ╭' : '╮╭'));
     }
     const button = row(0).indexOf('Ctrl+P') + 1;
@@ -202,7 +220,7 @@ async function resizeSession(mono) {
     send(point + 'M' + point + 'm');
     await ui.expect('> Búsqueda', 4000);
     send(esc);
-    await ui.expect('> Editor', 4000);
+    await ui.expect(' NORMAL ', 4000);
     await ui.quit();
     console.log(process.platform, 'resize 164x38 → 52x12 → 164x38', mono ? 'NO_COLOR' : 'RGB', 'OK');
   } finally {

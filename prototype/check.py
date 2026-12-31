@@ -62,7 +62,8 @@ def test(folder, embedded):
         time.sleep(.15)
         if embedded:
             send(b"v")
-            read_until(master, b"VISUAL")
+            # In NO_COLOR the final AL of NORMAL is unchanged and is not redrawn.
+            read_until(master, b"VISU")
             resize(master, 96, 19)
             read_until(master, b"VisualVim")
             send(b"\x1b")

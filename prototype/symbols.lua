@@ -121,8 +121,8 @@ function M.refresh(notify)
   revision = revision + 1
   local request, buf = revision, api.nvim_get_current_buf()
   local tick = api.nvim_buf_get_changedtick(buf)
-  local function publish(items)
-    notify("vv_symbols", {buf,tick,items,api.nvim_win_get_cursor(0)[1]})
+  local function publish(items, server)
+    notify("vv_symbols", {buf,tick,items,api.nvim_win_get_cursor(0)[1],server or false})
   end
   if displayed and displayed ~= buf then
     publish({})
@@ -149,7 +149,7 @@ function M.refresh(notify)
       client:request(method,{textDocument=vim.lsp.util.make_text_document_params(buf)},function(err,result)
         if not err and current() and type(result)=="table" then
           local items=M.from_server(result)
-          if #items>0 then publish(items) end
+          if #items>0 then publish(items, true) end
         end
       end,buf)
     end

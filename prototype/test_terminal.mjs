@@ -12,7 +12,7 @@ const exe = join(
   process.platform === 'win32' ? 'visualvim.exe' : 'visualvim',
 );
 
-export function openEditor(folder, src, { width = 145, height = 45, noColor = process.env.NO_COLOR } = {}) {
+export function openEditor(folder, src, { width = 145, height = 45, noColor = process.env.NO_COLOR, onOutput } = {}) {
   accessSync(exe);
   // Keep the headless host processing PTY events while waiting for keystrokes.
   const input = join(folder, 'keys.txt');
@@ -85,7 +85,7 @@ end
     pending += chunk;
     while (pending.length) {
       if (pending.startsWith('\x1b')) {
-        const control = /^\x1b(?:\[([0-9;?]*)([a-zA-Z~])|\][^\x07]*?\x07)/.exec(pending);
+        const control = /^\x1b(?:\[([0-9;?<>]*)([a-zA-Z~])|\][^\x07]*?\x07)/.exec(pending);
         if (!control) {
           if (pending.length < 512) return;
           pending = pending.slice(1);
@@ -114,6 +114,7 @@ end
   }
   for (const stream of [editor.stdout, editor.stderr])
     stream.setEncoding('utf8').on('data', (s) => {
+      onOutput?.(s);
       paint(s);
       output = (output + s).slice(-128000);
     });
@@ -146,7 +147,7 @@ end
       send('\x1b');
       await sleep(200);
       send(':qa!\r');
-      const timeout = setTimeout(() => editor.kill(), 6500);
+      const timeout = setTimeout(() => editor.kill('SIGKILL'), 6500);
       await exit;
       clearTimeout(timeout);
     }

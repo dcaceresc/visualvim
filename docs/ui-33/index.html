@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisualVim · Comparación de interfaz</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#11141e;color:#eff1fa;font:16px/1.55 system-ui,sans-serif}
+main {max-width:1540px;margin:auto;padding:24px clamp(14px,3vw,38px) 56px}
+header,nav,fieldset {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header {padding-bottom:18px;border-bottom:1px solid #343a4f;font-size:.93rem}
+header strong {letter-spacing:.04em}
+small,p {color:#b6bfd7}
+a {color:#91dff1;text-underline-offset:4px}
+h1 {font-size:clamp(1.65rem,3vw,2.5rem);line-height:1.2;margin:28px 0 8px;letter-spacing:-.04em}
+p {margin:0 0 22px;max-width:86ch}
+fieldset {padding:4px;margin:0;border:1px solid #3d4560;border-radius:9px;gap:4px;background:#191e2b}
+button {font:600 .9rem/1.4 system-ui;background:none;color:#c9d1ed;border:0;border-radius:5px;cursor:pointer;padding:8px 13px}
+button:hover {background:#363e54}
+button[aria-pressed=true] {background:#99e0ef;color:#0a2132}
+button:focus-visible,a:focus-visible {outline:3px solid #bca4ff;outline-offset:3px}
+figure {margin:16px 0 28px}
+.stage {background:#080a10;padding:10px;border-radius:10px;border:1px solid #343a4f}
+img {display:block;margin:auto;max-width:100%;height:auto}
+figcaption {margin-top:12px;color:#c8cfe2;max-width:96ch}
+h2 {font-size:1.12rem;margin:0 0 8px}
+section {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px;border-top:1px solid #343a4f;padding-top:24px}
+section p {font-size:.94rem;margin-bottom:0}
+code {color:#c9b6ff}
+@media(max-width:580px){button{padding:7px 8px;font-size:.8rem}.stage{padding:2px}}
+</style>
+<main>
+<header><strong>VisualVim &nbsp; / &nbsp; UI-33</strong><a href="../../UI.jpeg">Abrir la referencia original</a></header>
+<h1>El editor en tres tamaños</h1>
+<p>La misma API de .NET 10 con el archivo <code>Program.cs</code> en edición. Cambia de versión para comparar los controles y abre la captura para verla a tamaño real.</p>
+<nav aria-label="Comparar capturas">
+<fieldset aria-label="Tamaño de la terminal" id="sizes">
+<button aria-pressed="true" data-id="164x38">164 × 38</button>
+<button aria-pressed="false" data-id="80x24">80 × 24</button>
+<button aria-pressed="false" data-id="52x12">52 × 12 · Sin color</button>
+</fieldset>
+<fieldset aria-label="Versión" id="views">
+<button aria-pressed="false" data-id="antes">Antes</button>
+<button aria-pressed="true" data-id="despues">Después</button>
+<button aria-pressed="false" data-id="referencia">Referencia</button>
+</fieldset>
+</nav>
+<figure>
+<div class="stage"><a id="open" href="despues/164x38.png"><img id="screen" src="despues/164x38.png" alt="VisualVim a 164 × 38 tras los ajustes"></a></div>
+<figcaption aria-live="polite" id="note"></figcaption>
+</figure>
+<section>
+<div><h2>Distribución</h2><p>En la vista amplia, el explorador ocupa 37 de 164 columnas y la franja inferior 9 de 38 filas. Al <a href="despues/inicio.png">iniciar</a> la franja está oculta. Compilar abre Salida. Al pedir la <a href="despues/terminal.png">terminal</a>, esta ocupa el mismo espacio.</p></div>
+<div><h2>Controles propios</h2><p>Se mantienen los menús en español, la fijación de paneles, el mapa de código y el selector F2. El modo de edición cambia de color a la izquierda. La rama aparece junto a la versión de .NET a la derecha y abre Lazygit con un clic. El asterisco de la pestaña señala edición y el de la rama, cambios en Git.</p></div>
+<div><h2>Cómo se capturó</h2><p>El programa de prueba reproduce la salida de la pseudoterminal con libvterm. Las fuentes y el cursor se dibujan para la comparación. Los tiempos de compilación y las rutas temporales varían entre ejecuciones.</p></div>
+</section>
+</main>
+<script>
+const notes = {
+  '164x38': {
+    antes:'El mapa ocupa casi todo el alto en azul brillante. La pestaña aún no indica el cambio mientras está abierta la lista de sugerencias.',
+    despues:'El mapa usa un tono más discreto. El asterisco de Program.cs aparece al editar, incluso durante el autocompletado. Salida ocupa todo el ancho. Alt+J la sustituye por la terminal.'
+  },
+  '80x24': {
+    antes:'El buscador recorta el perfil del proyecto y la barra inferior omite la codificación y el fin de línea.',
+    despues:'El buscador deja espacio para el destino completo. La barra muestra UTF-8 y LF. F1 abre el árbol y Alt+J muestra la terminal.'
+  },
+  '52x12': {
+    antes:'El borde del menú ocupa las dos filas de las sugerencias. La rama y el proyecto se cortan y desaparece la versión de .NET.',
+    despues:'Las dos sugerencias se distinguen en vídeo inverso. Se conservan main*, Checkout, Debug y .NET 10.0. La posición indica la línea 13 y la columna 26.'
+  }
+};
+const selected = id => document.querySelector('#'+id+' [aria-pressed=true]').dataset.id;
+function show() {
+  const size=selected('sizes'), view=selected('views'), ref=view==='referencia';
+  const path=ref?'../../UI.jpeg':view+'/'+size+'.png';
+  const img=document.getElementById('screen');
+  img.src=path;
+  img.alt=ref?'Referencia original de Visual Studio TUI':'VisualVim '+size+' · '+(view==='antes'?'antes':'después');
+  document.getElementById('open').href=path;
+  document.getElementById('note').textContent=ref?'Referencia original para la vista amplia. Se conserva su proporción al comparar con terminales pequeñas.':notes[size][view];
+}
+for(const button of document.querySelectorAll('button')) button.onclick=()=>{
+  for(const b of button.parentElement.children) b.setAttribute('aria-pressed',String(b===button));
+  show();
+};
+show();
+</script>
+</html>

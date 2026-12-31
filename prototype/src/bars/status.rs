@@ -3,6 +3,7 @@ use rmpv::Value;
 
 pub struct Document {
     position: String,
+    compact: String,
     indent: String,
     format: String,
 }
@@ -18,6 +19,7 @@ impl Document {
         };
         let size = data[3].as_u64()?;
         Some(Self {
+            compact: format!(" {line}:{column} "),
             position: format!(" Ln {line}, Col {column} "),
             indent: format!("│ {kind}: {size} "),
             format: format!("│ {} │ {} ", data[4].as_str()?, data[5].as_str()?),
@@ -44,17 +46,33 @@ fn take(area: &mut Rect, width: usize, right: bool) -> Rect {
     Rect::new(x, area.y, width, 1)
 }
 
+pub(super) fn badge(focus: Focus, mode: &str) -> (String, Style) {
+    let theme = ui::theme();
+    if focus != Focus::Editor {
+        return (format!(" > {} ", focus.label()), theme.focus_label);
+    }
+    let name = match mode {
+        "" | "normal" => "NORMAL",
+        "cmdline_normal" | "cmdline_insert" | "cmdline_replace" => "COMMAND",
+        "visual_select" => "SELECT",
+        other => &other.to_uppercase(),
+    };
+    (format!(" {name} "), theme.mode(name))
+}
+
 impl Status<'_> {
-    pub(super) fn render(
+    pub fn render(
         &self,
-        bars: &mut Bars,
         f: &mut Frame,
         tasks: &Tasks,
         selector: &Selector,
         focus: Focus,
         session: Session,
-    ) {
+    ) -> Option<Rect> {
         let area = f.area();
+        if area.is_empty() {
+            return None;
+        }
         let theme = ui::theme();
         let status = if session.building || matches!(session.action, Some(Action::Build)) {
             theme.building
@@ -65,15 +83,10 @@ impl Status<'_> {
         };
         let mut left = Rect::new(0, area.height - 1, area.width, 1);
         f.render_widget(Block::default().style(status), left);
-        let brand = if area.width >= 100 {
-            " VisualVim TUI"
-        } else {
-            ""
-        };
-        let badge = format!("{brand} > {} ", focus.label());
+        let (label, style) = badge(focus, self.mode);
         f.render_widget(
-            Paragraph::new(badge.as_str()).style(theme.focus_label),
-            take(&mut left, badge.width(), true),
+            Paragraph::new(label.as_str()).style(style),
+            take(&mut left, label.width(), false),
         );
         let out = tasks.runner.output.lock().unwrap();
         let show_phase = session.action.is_none() && !self.panel_visible && !out.phase.is_empty();
@@ -91,97 +104,58 @@ impl Status<'_> {
         };
         let urgent = session.paused || show_phase || info.starts_with('⚠');
         drop(out);
-        let mode = format!(" {} ", self.mode.to_uppercase());
-        let mut budget = (left.width as usize).saturating_sub(mode.width());
-        if urgent {
-            let message = clip(&info, budget.min(40));
-            f.render_widget(
-                Paragraph::new(message.as_str()).style(status),
-                take(&mut left, message.width(), true),
-            );
-            budget -= message.width();
-        }
+        let mut budget = left.width as usize;
+        let message = if urgent {
+            clip(&info, budget.min(40))
+        } else {
+            String::new()
+        };
+        budget -= message.width();
         let target = selector.framework();
+        let framework = target.map_or(0, |s| s.width().min(24) + 2);
+        let mut branch_rect = None;
+        if let Some(target) = target.filter(|_| budget >= framework) {
+            let label = format!(" {} ", clip(target, 24));
+            f.render_widget(
+                Paragraph::new(label.as_str()).style(theme.framework),
+                take(&mut left, label.width(), true),
+            );
+            budget -= label.width();
+        }
+        let git_space = budget.saturating_sub(self.document.map_or(0, |doc| doc.compact.width()));
+        if let Some(name) = self.branch.filter(|_| git_space >= 8) {
+            let branch = format!(" ⎇ {} ", ui::middle(name, (git_space - 4).min(24)));
+            let rect = take(&mut left, branch.width(), true);
+            f.render_widget(Paragraph::new(branch.as_str()).style(theme.branch), rect);
+            branch_rect = Some(rect);
+            budget -= branch.width();
+        }
         if let Some(doc) = self.document {
-            // Keep space for Git, the connection indicator and the project before adding file options.
-            let reserved = self.branch.map_or(0, |s| s.width().min(12) + 4)
-                + " ● Conectado ".width()
-                + target.map_or(0, |s| s.width().min(12) + 2);
             let mut details = String::new();
-            if doc.position.width() <= budget {
-                details.push_str(&doc.position);
-                for part in [&doc.indent, &doc.format] {
-                    if details.width() + part.width() + reserved > budget {
-                        break;
-                    }
-                    details.push_str(part);
+            let position = if doc.position.width() > budget {
+                &doc.compact
+            } else {
+                &doc.position
+            };
+            if position.width() <= budget {
+                details.push_str(position);
+                if details.width() + doc.indent.width() + doc.format.width() <= budget {
+                    details.push_str(&doc.indent);
+                    details.push_str(&doc.format);
+                } else if details.width() + doc.format.width() <= budget {
+                    details.push_str(&doc.format);
                 }
             }
             f.render_widget(
                 Paragraph::new(details.as_str()).style(status),
                 take(&mut left, details.width(), true),
             );
-            budget -= details.width();
         }
-        if let Some(name) = self.branch.filter(|_| budget >= 8) {
-            let branch = format!(" ⎇ {} ", clip(name, (budget - 4).min(24)));
-            bars.button(
-                f,
-                &mut left,
-                &branch,
-                theme.branch,
-                Hit::Home(KeyCode::Char('g')),
-            );
-            budget -= branch.width();
-        }
-        if self.document.is_some() && budget >= 4 {
-            let link = if budget >= 13 {
-                " ● Conectado "
-            } else {
-                " ● "
-            };
-            f.render_widget(
-                Paragraph::new(link).style(theme.connected),
-                take(&mut left, link.width(), false),
-            );
-            budget -= link.width();
-        }
-        if let Some(target) = target.filter(|_| budget >= 8) {
-            let label = format!(" {} ", clip(target, (budget - 2).min(24)));
-            bars.button(f, &mut left, &label, theme.framework, Hit::Key(2));
-        }
-        f.render_widget(
-            Paragraph::new(mode.as_str()).style(theme.section),
-            take(&mut left, mode.width(), false),
-        );
-        let compact = left.width < 11;
-        for (key, full, short) in [
-            (6, " F6 Tareas ", " F6 "),
-            (4, " F4 Panel ", " F4 "),
-            (1, " F1 Árbol ", " F1 "),
-            (3, " F3 Archivos ", " F3 "),
-            (7, " F7 Texto ", " F7 "),
-        ] {
-            bars.button(
-                f,
-                &mut left,
-                if compact { short } else { full },
-                theme.accent,
-                Hit::Key(key),
-            );
-        }
-        if !focus.modal() {
-            bars.button(f, &mut left, " Alt+H Ayuda ", theme.accent, Hit::Help);
-            bars.button(
-                f,
-                &mut left,
-                " Alt+T Tema ",
-                theme.accent,
-                Hit::Home(KeyCode::Char('t')),
-            );
-        }
-        if !urgent && info.width() <= left.width as usize {
+        if urgent {
+            f.render_widget(Paragraph::new(message).style(status), left);
+        } else if info.width() <= left.width as usize {
             f.render_widget(Paragraph::new(info).right_aligned(), left);
         }
+        branch_rect
     }
 }

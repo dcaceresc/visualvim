@@ -39,7 +39,7 @@ async function check(width,height,noColor) {
     ui.send('nada123');
     await ui.expect('Sin coincidencias',4000);
     ui.send(esc);
-    await ui.expect('> Editor',4000);
+    await ui.expect(' NORMAL ',4000);
     assert(!existsSync(file));
     ui.send(toggle);
     await ui.expect('Números de línea',4000);
@@ -63,7 +63,7 @@ async function check(width,height,noColor) {
     ui.send(right);
     await ui.wait('sesión desactivada',()=>lines().some(s=>s.includes('Restaurar sesión')&&s.includes('[ ] No')),4000);
     if(width>=100) click('Enter Aceptar'); else ui.send('\r');
-    await ui.expect('> Editor',4000);
+    await ui.expect(' NORMAL ',4000);
     assert.equal(read().session,false);
     assert.equal(read().number,false);
     assert.equal(read().recovery,false);
@@ -80,12 +80,12 @@ async function check(width,height,noColor) {
     ui.send(esc+'[15~');
     await ui.wait('valores predeterminados',()=>lines().some(s=>s.includes('Números de línea')&&s.includes('[x] Sí')),4000);
     ui.send(esc);
-    await ui.expect('> Editor',4000);
+    await ui.expect(' NORMAL ',4000);
     assert.equal(read().number,false);
     ui.send(toggle);
     await ui.expect('Buscar opciones',4000);
     ui.send(esc+'[15~\r');
-    await ui.expect('> Editor',4000);
+    await ui.expect(' NORMAL ',4000);
     await verify('defaults','[1, 1, 1, v:true]');
     assert.equal(readFileSync(join(state,'theme'),'utf8'),'studio-tui');
     assert.equal(readFileSync(src,'utf8'),'original_text\n');

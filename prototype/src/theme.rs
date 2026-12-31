@@ -71,9 +71,19 @@ pub fn editor_config() -> String {
             groups[name] = attrs.clone();
         }
         if active().monochrome {
-            for name in ["Visual", "Search", "CurSearch", "PmenuSel"] {
+            for name in ["Visual", "Search", "CurSearch"] {
                 groups[name]["reverse"] = true.into();
             }
+        }
+    }
+    if active().monochrome {
+        // With no border or background color the menu would merge with code.
+        for group in ["Pmenu", "PmenuKind", "PmenuExtra", "PmenuMatch"] {
+            groups[group]["reverse"] = true.into();
+        }
+        for group in ["PmenuSel", "PmenuKindSel", "PmenuExtraSel", "PmenuMatchSel"] {
+            groups[group]["reverse"] = true.into();
+            groups[group]["underline"] = true.into();
         }
     }
     json!({"background":background,"studio":studio,"tui":tui(),"groups":groups}).to_string()
@@ -150,7 +160,6 @@ pub struct Theme {
     pub bar: Style,
     pub status: Style,
     pub branch: Style,
-    pub connected: Style,
     pub framework: Style,
     pub building: Style,
     pub debugging: Style,
@@ -175,6 +184,24 @@ pub struct Theme {
 }
 
 impl Theme {
+    pub fn mode(&self, name: &str) -> Style {
+        if self.monochrome {
+            return self.section.add_modifier(Modifier::REVERSED);
+        }
+        let group = match name {
+            "INSERT" => "VisualVimInsert",
+            "VISUAL" | "SELECT" => "VisualVimVisual",
+            "REPLACE" => "VisualVimReplace",
+            "COMMAND" => "VisualVimCommand",
+            _ => "VisualVimBadge",
+        };
+        let color = |key: &str| TUI[group][key].as_str().unwrap().parse::<Color>().unwrap();
+        Style::new()
+            .fg(color("fg"))
+            .bg(color("bg"))
+            .add_modifier(Modifier::BOLD)
+    }
+
     fn studio(palette: &Value, monochrome: bool) -> Self {
         let style = |name: &str| {
             let color = |key: &str| {
@@ -209,9 +236,6 @@ impl Theme {
             retained,
             monochrome,
             branch: focus.patch(style("VisualVimBranch")),
-            connected: status
-                .patch(style("VisualVimRun"))
-                .patch(style("VisualVimConnected")),
             framework: bar.patch(style("VisualVimFramework")),
             building: focus,
             debugging: style("VisualVimDebug"),
@@ -256,7 +280,6 @@ impl Theme {
             bar,
             status,
             branch: current,
-            connected: status.fg(p.success),
             framework: bar,
             building: status,
             debugging: status,
@@ -381,6 +404,24 @@ mod tests {
     }
 
     #[test]
+    fn mode_badges_are_distinct_and_readable() {
+        let theme = Theme::studio(&TUI, false);
+        let mut backgrounds = Vec::new();
+        for name in ["NORMAL", "INSERT", "VISUAL", "REPLACE", "COMMAND"] {
+            let style = theme.mode(name);
+            check_contrast(style.fg.unwrap(), style.bg.unwrap(), 4.5);
+            assert!(!backgrounds.contains(&style.bg));
+            backgrounds.push(style.bg);
+        }
+        assert!(
+            Theme::studio(&TUI, true)
+                .mode("INSERT")
+                .add_modifier
+                .contains(Modifier::REVERSED)
+        );
+    }
+
+    #[test]
     fn default_tui_contrast_and_editor_colors() {
         assert_eq!(CURRENT.get(), Choice::Tui);
         let t = Theme::studio(&TUI, false);
@@ -395,7 +436,6 @@ mod tests {
             t.selected,
             t.status,
             t.branch,
-            t.connected,
             t.framework,
             t.focus_label,
             t.hover,

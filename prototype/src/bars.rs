@@ -21,14 +21,18 @@ use unicode_width::UnicodeWidthStr;
 pub enum Hit {
     Menu(usize),
     Item(usize, usize),
-    Save,
+    File(crate::files::Action),
+    Output,
     Shell,
+    Lazygit,
+    Github(crate::github::View),
     Layout(crate::layout::Action),
     Group(&'static str),
     Theme(usize),
     Options(crate::settings::Action),
     Symbols(crate::symbols::Action),
     Search(KeyCode),
+    Mode(crate::navigation::Mode),
     Result(u64, usize),
     Document(crate::navigation::Button),
     Home(KeyCode),
@@ -41,19 +45,17 @@ pub enum Hit {
 pub struct Bars(Vec<(Rect, Hit)>);
 
 impl Bars {
-    pub fn warning(&mut self, frame: &mut Frame, msg: &str, focus: Focus) {
+    pub fn warning(&mut self, frame: &mut Frame, msg: &str, focus: Focus, mode: &str) {
         let area = frame.area();
         if area.is_empty() {
             return;
         }
         let y = area.height - 1;
         self.0.retain(|(rect, _)| rect.y != y);
-        let width = area
-            .width
-            .saturating_sub((focus.label().width() + 4) as u16);
+        let start = status::badge(focus, mode).0.width() as u16;
         frame.render_widget(
             Paragraph::new(format!(" ! {msg}")).style(ui::theme().conflict),
-            Rect::new(0, y, width, 1),
+            Rect::new(start, y, area.width.saturating_sub(start), 1),
         );
     }
     pub fn controls(&self) -> impl Iterator<Item = (Rect, Hit)> + '_ {
@@ -72,19 +74,12 @@ impl Bars {
         area.width -= width;
     }
 
-    fn toolbar(
-        &mut self,
-        f: &mut Frame,
-        session: Session,
-        target: &str,
-        branch: Option<&str>,
-        query: Option<&str>,
-    ) {
+    fn toolbar(&mut self, f: &mut Frame, session: Session, target: &str, query: Option<&str>) {
         let w = f.area().width;
         let mut area = Rect::new(0, 0, w, 1);
         f.render_widget(Block::default().style(ui::theme().bar), area);
         if session.action.is_none() {
-            self.header(f, area, target, branch, query);
+            self.header(f, area, target, query);
             return;
         }
         let (state, style) = if session.stopping {
@@ -204,9 +199,11 @@ impl Bars {
                     }
                 }
             };
-            self.toolbar(f, session, &target, status.branch, status.query);
+            self.toolbar(f, session, &target, status.query);
         }
-        status.render(self, f, tasks, selector, focus, session);
+        if let Some(branch) = status.render(f, tasks, selector, focus, session) {
+            self.0.push((branch, Hit::Lazygit));
+        }
         session
     }
 }
@@ -236,7 +233,7 @@ mod tests {
     fn toolbar(width: u16, session: Session) -> (String, Bars) {
         let mut term = Terminal::new(TestBackend::new(width, 1)).unwrap();
         let mut bars = Bars::default();
-        term.draw(|f| bars.toolbar(f, session, "Example / test / Debug", None, None))
+        term.draw(|f| bars.toolbar(f, session, "Example / test / Debug", None))
             .unwrap();
         let text = term
             .backend()
@@ -252,16 +249,8 @@ mod tests {
         for width in 1..=180 {
             let mut term = Terminal::new(TestBackend::new(width, 1)).unwrap();
             let mut bars = Bars::default();
-            term.draw(|f| {
-                bars.toolbar(
-                    f,
-                    Session::default(),
-                    "Example / test / Release",
-                    Some("feature/interfaz*"),
-                    None,
-                )
-            })
-            .unwrap();
+            term.draw(|f| bars.toolbar(f, Session::default(), "Example / test / Release", None))
+                .unwrap();
             assert!(bars.0.windows(2).all(|a| a[0].0.right() <= a[1].0.x));
             assert!(bars.0.iter().all(|(r, _)| r.right() <= width));
             if width >= 100 {

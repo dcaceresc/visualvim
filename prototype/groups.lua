@@ -53,6 +53,7 @@ function M.update(entries)
     if not assigned[buf] then groups[current][buf] = true end
     entry[7] = groups[current][buf] or false
   end
+  return #wins
 end
 
 function M.command(action)

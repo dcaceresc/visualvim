@@ -102,7 +102,7 @@ async function check(width,height,noColor) {
     send('zzz');
     await expect('Sin coincidencias',4000);
     send(esc);
-    await expect('> Editor',4000);
+    await expect(' NORMAL ',4000);
     send(':13s/Done/Ready/\r');
     await at(13,'Método','Ready');
     send(':edit notes.txt\r');
@@ -112,11 +112,11 @@ async function check(width,height,noColor) {
     send(esc+',');
     await expect('Buscar opciones',4000);
     send('navegacion'+esc+'[C\r');
-    await wait('ocultar barra',()=>row(height-1).includes('> Editor') && !bar().includes('▾'),4000);
+    await wait('ocultar barra',()=>row(height-1).includes(' NORMAL ') && !bar().includes('▾'),4000);
     send(esc+'c');
     await expect('Tipos · Alt+C',4000);
     send(esc);
-    await expect('> Editor',4000);
+    await expect(' NORMAL ',4000);
     assert.equal(readFileSync(src,'utf8'),source);
     await ui.quit();
     console.log(width+'x'+height,'tipos, métodos, propiedades, ratón y actualización OK');
