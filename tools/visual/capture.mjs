@@ -5,7 +5,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as sleep} from 'node:timers/promises';
-import {openEditor} from '../test_terminal.mjs';
+import {openEditor} from '../../tests/test_terminal.mjs';
 
 const dest=resolve(process.argv[2] || 'target/ui-33');
 const tmp=mkdtempSync(join(tmpdir(),'vv33-'));

@@ -9,14 +9,14 @@ mod picker;
 pub use picker::Picker;
 
 static VS: LazyLock<Value> = LazyLock::new(|| {
-    serde_json_lenient::from_str(include_str!("../../colors/visualstudio.json"))
+    serde_json_lenient::from_str(include_str!("../colors/visualstudio.json"))
         .expect("invalid Visual Studio palette")
 });
 
 static TUI: LazyLock<Value> = LazyLock::new(|| {
     let mut palette = VS.clone();
     let overrides: Value =
-        serde_json_lenient::from_str(include_str!("../../colors/visualstudio-tui.json"))
+        serde_json_lenient::from_str(include_str!("../colors/visualstudio-tui.json"))
             .expect("invalid Visual Studio TUI palette");
     palette
         .as_object_mut()

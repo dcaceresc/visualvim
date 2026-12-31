@@ -16,7 +16,7 @@
 | SDK de .NET y herramientas del frontend | Compilar, ejecutar, probar y generar artefactos. Rust invoca las herramientas del proyecto con argumentos separados y el directorio de trabajo correspondiente. |
 | Cliente DAP en Rust y NetCoreDbg | Controlar la depuración de .NET. Neovim muestra la ubicación actual y los puntos de interrupción. |
 
-El IDE Rust es el único producto. El [plan de integración](docs/integracion-rust.md) detalla el traslado de `prototype/` a la raíz. El cliente DAP de Rust se validó con NetCoreDbg en la etapa 1C.
+El IDE Rust es el único producto. El [plan de integración](docs/integracion-rust.md) detalla la organización del código. El cliente DAP de Rust se validó con NetCoreDbg en la etapa 1C.
 
 ## Etapa 0 · Base disponible
 
@@ -25,7 +25,7 @@ El IDE Rust es el único producto. El [plan de integración](docs/integracion-ru
 - [x] Prueba de escritura y guardado en Herdr y prueba de autocompletado C# con Roslyn.
 - [x] Medición inicial en pseudoterminal frente a Neovim directo.
 
-La [guía del prototipo](prototype/README.md) explica cómo repetir las pruebas. La medición inicial cubre un archivo pequeño. Falta medir una solución con los servidores de lenguaje activos, compilación y salida continua.
+La [guía del IDE](docs/manual.md) explica cómo repetir las pruebas. La medición inicial cubre un archivo pequeño. Falta medir una solución con los servidores de lenguaje activos, compilación y salida continua.
 
 ## Etapa 1 · Backend .NET
 
@@ -79,7 +79,7 @@ La [guía del prototipo](prototype/README.md) explica cómo repetir las pruebas.
 El objetivo es ejecutar el mismo IDE Rust en Windows x64 sin WSL y
 en Linux x64. Validar cada paso en los dos sistemas.
 
-1. **Compilar el editor (implementado).** En `prototype/Cargo.toml`, limitar `nix` y las
+1. **Compilar el editor (implementado).** En `Cargo.toml`, limitar `nix` y las
    dependencias de señales Unix a su plataforma. Extraer de `main.rs`,
    `runner.rs` y `dap.rs` las operaciones de inicio, cancelación y cierre.
    Seleccionar la implementación con `cfg(unix)` y `cfg(windows)`. Conservar
@@ -109,7 +109,7 @@ en Linux x64. Validar cada paso en los dos sistemas.
 **Validación local.** En Windows x64 se verificaron la compilación
 Release, las búsquedas con ripgrep, la apertura y el cierre del editor y la
 persistencia de la selección entre dos sesiones con una solución temporal.
-La prueba `node prototype/check_dotnet.mjs` ejecutó una API .NET 10 con
+La prueba `node tests/check_dotnet.mjs` ejecutó una API .NET 10 con
 perfil de lanzamiento, comprobó F8 tras un error de compilación y verificó
 la cancelación y el guardado. Con NetCoreDbg de EasyDotnet se comprobó el
 breakpoint en una petición HTTP, la variable local, el avance y la respuesta
@@ -119,7 +119,7 @@ Para Linux x64 se verificó el código con Cargo y Clippy desde Windows.
 Queda pendiente ejecutar las pruebas en Linux.
 
 **Criterio de entrega.** Desde una instalación limpia en cada sistema,
-seguir `prototype/README.md` para abrir una solución, editar, guardar,
+seguir `docs/manual.md` para abrir una solución, editar, guardar,
 ejecutar y depurar la misma API temporal. Documentar los requisitos y
 los comandos de ambos sistemas junto con el resultado de las pruebas.
 
@@ -164,6 +164,6 @@ Todas las acciones tendrán una alternativa en el menú. Comprobar los atajos de
 
 ## Verificación entre etapas
 
-Desde `prototype/`, ejecutar `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`, `cargo build --release --locked`, `python3 check.py`, `python3 check_selector.py`, `python3 check_navigation.py`, `python3 check_runner.py`, `python3 check_debug.py` y `python3 check_debug.py --attach`. Añadir pruebas de cada etapa con ejemplos temporales que puedan ejecutarse sin la copia local de BuscaTuGunpla.
+Desde la raíz del repositorio, ejecutar `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`, `cargo build --release --locked`, `python3 tests/check.py`, `python3 tests/check_selector.py`, `python3 tests/check_navigation.py`, `python3 tests/check_runner.py`, `python3 tests/check_debug.py` y `python3 tests/check_debug.py --attach`. Añadir pruebas de cada etapa con ejemplos temporales que puedan ejecutarse sin la copia local de BuscaTuGunpla.
 
 Comparar inicio, latencia p95 de teclado a salida de terminal, memoria por proceso y CPU en reposo con la misma carga. Registrar también sesiones con Roslyn, Angular y logs activos. Investigar cualquier regresión perceptible al escribir o cambiar de panel antes de ampliar la interfaz.

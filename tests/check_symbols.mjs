@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {openEditor} from './test_terminal.mjs';
 
 // Check nested LSP ranges, delayed results and stale jumps in a real Neovim.
-execFileSync('nvim',['--clean','--headless','-i','NONE','-l','-'],{cwd:import.meta.dirname,input:`
+execFileSync('nvim',['--clean','--headless','-i','NONE','-l','-'],{cwd:join(import.meta.dirname, '..', 'assets', 'nvim'),input:`
 local api = vim.api
 local symbols = dofile("symbols.lua")
 vim.bo.filetype = "cs"

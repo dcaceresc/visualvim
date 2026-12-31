@@ -11,7 +11,7 @@ import termios
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def resize(fd, width, height):
@@ -33,7 +33,7 @@ def test(folder, embedded):
     path = folder / "ejemplo.txt"
     path.write_text("inicio\nsegunda\n")
     cmd = [ROOT / "target/release/visualvim"] if embedded else [
-        "nvim", "-i", "NONE", "-u", ROOT / "init.lua"
+        "nvim", "-i", "NONE", "-u", ROOT / "assets/nvim/init.lua"
     ]
     env = dict(os.environ, TERM="xterm-256color", NVIM_APPNAME="visualvim-poc",
                XDG_STATE_HOME=str(folder), XDG_DATA_HOME=str(folder),

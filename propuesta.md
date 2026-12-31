@@ -2,7 +2,7 @@
 
 **Revisión del 29 de diciembre de 2026 · Base UI-29**
 
-VisualVim permite abrir una solución, editar código, compilar, ejecutar y depurar desde la terminal. La referencia de diseño es [UI.jpeg](UI.jpeg). El [IDE de Rust](prototype/README.md) usa Neovim como motor de edición embebido. El [plan de integración](docs/integracion-rust.md) define su traslado a la raíz.
+VisualVim permite abrir una solución, editar código, compilar, ejecutar y depurar desde la terminal. La referencia de diseño es [UI.jpeg](UI.jpeg). El [IDE de Rust](docs/manual.md) usa Neovim como motor de edición embebido. El [plan de integración](docs/integracion-rust.md) define su traslado a la raíz.
 
 **Recomendación** — Conservar la arquitectura del prototipo y completar los flujos de navegación y Git. Hay **29 etapas de interfaz implementadas** y se proponen **5 etapas adicionales** para cerrar este ciclo. La primera es [UI-30](#ui-30). La última exige evidencia de funcionamiento en ambos sistemas.
 
@@ -11,18 +11,18 @@ VisualVim permite abrir una solución, editar código, compilar, ejecutar y depu
 | Decisiones, alcance y criterios de aceptación | Esta propuesta |
 | Historial de UI-1 a UI-29, tareas pendientes y registro de pruebas | [PLAN-UI.md](PLAN-UI.md) |
 | Angular, proyectos de pruebas, publicación y otros lenguajes | [PLAN.md](PLAN.md) |
-| Uso actual, requisitos y controles | [Manual del prototipo](prototype/README.md) |
+| Uso actual, requisitos y controles | [Manual del IDE](docs/manual.md) |
 | Diseño inicial, dependencias sugeridas y estimaciones originales | [Propuesta original sin cambios](docs/propuesta-original.md) |
 
 ## 1. Qué conservaría
 
 | Propuesta | Qué existe y por qué conservarlo |
 |---|---|
-| Rust y Ratatui para la interfaz | [main.rs](prototype/src/main.rs) coordina foco, eventos y dibujo. Permite que menús, paneles y diálogos compartan controles y tema. |
-| Neovim como editor real | [grid.rs](prototype/src/grid.rs) representa la cuadrícula recibida por RPC. [navigation.lua](prototype/navigation.lua) sincroniza documentos y cursor. Las divisiones comparten el mismo búfer. |
-| Explorador a la izquierda y editor central | [tree.rs](prototype/src/tree.rs) y [layout.rs](prototype/src/layout.rs) ya permiten seleccionar archivos, mover paneles y recuperar espacio en terminales estrechas. |
-| Salida y terminal independientes | La salida de compilación se conserva mientras el usuario trabaja en su [terminal](prototype/src/shell.rs). F4 enfoca la salida, Alt+J la terminal y F6 abre las tareas. |
-| Estado útil y navegación con teclado y ratón | [La barra de estado](prototype/src/bars/status.rs) muestra información del documento. [Alt+G](prototype/src/main.rs) abre Lazygit. |
+| Rust y Ratatui para la interfaz | [main.rs](src/main.rs) coordina foco, eventos y dibujo. Permite que menús, paneles y diálogos compartan controles y tema. |
+| Neovim como editor real | [grid.rs](src/grid.rs) representa la cuadrícula recibida por RPC. [navigation.lua](assets/nvim/navigation.lua) sincroniza documentos y cursor. Las divisiones comparten el mismo búfer. |
+| Explorador a la izquierda y editor central | [tree.rs](src/tree.rs) y [layout.rs](src/layout.rs) ya permiten seleccionar archivos, mover paneles y recuperar espacio en terminales estrechas. |
+| Salida y terminal independientes | La salida de compilación se conserva mientras el usuario trabaja en su [terminal](src/shell.rs). F4 enfoca la salida, Alt+J la terminal y F6 abre las tareas. |
+| Estado útil y navegación con teclado y ratón | [La barra de estado](src/bars/status.rs) muestra información del documento. [Alt+G](src/main.rs) abre Lazygit. |
 | Windows y Linux como destinos | El proyecto separa la gestión de procesos por sistema. [La integración continua](.github/workflows/prototype.yml) define trabajos para Windows y Ubuntu. Falta registrar la ejecución nativa completa en Linux. |
 
 ## 2. Qué cambiaría y qué descartaría
@@ -33,8 +33,8 @@ Estas decisiones revisan la [propuesta inicial](docs/propuesta-original.md) fren
 |---|---|---|
 | Un único `PtyWidget` con `portable-pty` y `vt100` para todo | **Descartar la migración** | El editor ya expone celdas, cursor y eventos mediante `nvim --embed` y `ext_linegrid`. La terminal usa otra instancia de Neovim con `jobstart`. Cambiar ambos caminos obliga a repetir las pruebas de entrada, colores, tamaño y cierre. |
 | Socket dedicado, named pipe o `--listen` | **Descartar por ahora** | El proceso Rust ya comunica con su Neovim por entrada y salida estándar mediante MessagePack-RPC. Reconsiderar un socket si aparece un cliente externo concreto. |
-| Cargar automáticamente LazyVim o el perfil personal | **Descartar como valor predeterminado** | El [init.lua del prototipo](prototype/init.lua) controla atajos, colores y eventos. Una configuración personal puede duplicar barras o interceptar teclas. |
-| Incorporar Tokio, `git2`, `tui-tree-widget` y el resto del manifiesto propuesto | **Descartar la incorporación en bloque** | [Cargo.toml](prototype/Cargo.toml) ya declara Ratatui 0.30 y Crossterm 0.29. El árbol es propio y Git usa `git status`. Añadir una dependencia cuando resuelva una limitación demostrada. |
+| Cargar automáticamente LazyVim o el perfil personal | **Descartar como valor predeterminado** | El [init.lua del editor embebido](assets/nvim/init.lua) controla atajos, colores y eventos. Una configuración personal puede duplicar barras o interceptar teclas. |
+| Incorporar Tokio, `git2`, `tui-tree-widget` y el resto del manifiesto propuesto | **Descartar la incorporación en bloque** | [Cargo.toml](Cargo.toml) ya declara Ratatui 0.30 y Crossterm 0.29. El árbol es propio y Git usa `git status`. Añadir una dependencia cuando resuelva una limitación demostrada. |
 | Mover el proyecto a la raíz y centralizar todo en `config.toml` | **Integrar por etapas** | Trasladar el paquete Rust a la raíz y conservar los formatos actuales de preferencias, temas y sesiones. |
 | Abrir Lazygit con Ctrl+G en un modal fijo del 85 % | **Adaptar en UI-32** | Alt+G abre Lazygit en una terminal independiente. |
 | Una búsqueda para archivos, símbolos y acciones | **Completar en UI-31** | Ctrl+P busca archivos, F7 busca contenido y Alt+C / Alt+N abren símbolos C#. Falta una entrada común para descubrirlos y ejecutar comandos. |

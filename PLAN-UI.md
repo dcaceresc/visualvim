@@ -27,27 +27,27 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 | UI-9 | Tema compartido con Neovim | [Captura](docs/ui-9.png) |
 | UI-10 | Selector de temas | [Captura](docs/ui-10.png) |
 | UI-11 | Validación visual en terminal | [Captura](docs/ui-11.png) |
-| UI-12 | Distribución de la referencia | [Distribución](prototype/src/layout.rs) |
+| UI-12 | Distribución de la referencia | [Distribución](src/layout.rs) |
 | UI-13 | Tema inicial Visual Studio TUI | [Paleta](colors/visualstudio-tui.json) |
-| UI-14 | Barra superior y acceso a búsqueda | [Barras](prototype/src/bars.rs) |
-| UI-15 | Explorador, dependencias y NuGet | [Explorador](prototype/src/tree.rs) |
-| UI-16 | Editor y sugerencias | [Prueba de C#](prototype/check_completion.mjs) |
-| UI-17 | Salida y terminal integrada | [Prueba de terminal](prototype/check_shell.mjs) |
-| UI-18 | Estado de Git, proyecto y documento | [Estado](prototype/src/bars/status.rs) |
-| UI-19 | Proporciones y adaptación al tamaño | [Prueba de interfaz](prototype/check_ui.mjs) |
-| UI-20 | Iconos y resaltado de C# | [Prueba de sintaxis](prototype/check_completion.mjs) |
-| UI-21 | Menús, búsqueda y vista previa | [Prueba de editor](prototype/check_editor.mjs) |
-| UI-22 | Ajuste de paneles por arrastre | [Prueba de distribución](prototype/check_layout.mjs) |
-| UI-23 | Acoplamiento, ocultación y maximización | [Acoplamiento](prototype/src/layout/dock.rs) |
-| UI-24 | Orden, fijación y cierre de pestañas | [Prueba de pestañas](prototype/check_tabs.mjs) |
-| UI-25 | Grupos de edición | [Prueba de grupos](prototype/check_groups.mjs) |
-| UI-26 | Restauración del espacio de trabajo | [Prueba de sesiones](prototype/check_session.mjs) |
-| UI-27 | Recuperación de borradores | [Prueba de recuperación](prototype/check_recovery.mjs) |
-| UI-28 | Centro de configuración | [Prueba de opciones](prototype/check_settings.mjs) |
-| UI-29 | Navegación por tipos y miembros de C# | [Prueba de símbolos](prototype/check_symbols.mjs) |
-| UI-30 | Mapa de código y desplazamiento en la vista activa | [Prueba del mapa](prototype/check_codemap.mjs) |
-| UI-31 | Búsqueda unificada de archivos, texto, símbolos y comandos | [Prueba del buscador](prototype/check_search.mjs) |
-| UI-32 | Git y Lazygit en una terminal independiente | [Prueba de Lazygit](prototype/check_lazygit.mjs) |
+| UI-14 | Barra superior y acceso a búsqueda | [Barras](src/bars.rs) |
+| UI-15 | Explorador, dependencias y NuGet | [Explorador](src/tree.rs) |
+| UI-16 | Editor y sugerencias | [Prueba de C#](tests/check_completion.mjs) |
+| UI-17 | Salida y terminal integrada | [Prueba de terminal](tests/check_shell.mjs) |
+| UI-18 | Estado de Git, proyecto y documento | [Estado](src/bars/status.rs) |
+| UI-19 | Proporciones y adaptación al tamaño | [Prueba de interfaz](tests/check_ui.mjs) |
+| UI-20 | Iconos y resaltado de C# | [Prueba de sintaxis](tests/check_completion.mjs) |
+| UI-21 | Menús, búsqueda y vista previa | [Prueba de editor](tests/check_editor.mjs) |
+| UI-22 | Ajuste de paneles por arrastre | [Prueba de distribución](tests/check_layout.mjs) |
+| UI-23 | Acoplamiento, ocultación y maximización | [Acoplamiento](src/layout/dock.rs) |
+| UI-24 | Orden, fijación y cierre de pestañas | [Prueba de pestañas](tests/check_tabs.mjs) |
+| UI-25 | Grupos de edición | [Prueba de grupos](tests/check_groups.mjs) |
+| UI-26 | Restauración del espacio de trabajo | [Prueba de sesiones](tests/check_session.mjs) |
+| UI-27 | Recuperación de borradores | [Prueba de recuperación](tests/check_recovery.mjs) |
+| UI-28 | Centro de configuración | [Prueba de opciones](tests/check_settings.mjs) |
+| UI-29 | Navegación por tipos y miembros de C# | [Prueba de símbolos](tests/check_symbols.mjs) |
+| UI-30 | Mapa de código y desplazamiento en la vista activa | [Prueba del mapa](tests/check_codemap.mjs) |
+| UI-31 | Búsqueda unificada de archivos, texto, símbolos y comandos | [Prueba del buscador](tests/check_search.mjs) |
+| UI-32 | Git y Lazygit en una terminal independiente | [Prueba de Lazygit](tests/check_lazygit.mjs) |
 | UI-33 | Ajuste visual en tres tamaños | [Comparación interactiva](docs/ui-33/index.html) |
 
 <a id="verificacion"></a>
@@ -57,7 +57,7 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 
 | Comprobación | Criterio | Evidencia que registrar |
 |---|---|---|
-| Compilación | Ejecutar desde `prototype/` los comandos del [manual](prototype/README.md#verificación) y la [matriz de CI](.github/workflows/prototype.yml) | Revisión de código, sistema, versión de herramientas, resultado y enlace al registro |
+| Compilación | Ejecutar desde la raíz del repositorio los comandos del [manual](docs/manual.md#verificación) y la [matriz de CI](.github/workflows/prototype.yml) | Revisión de código, sistema, versión de herramientas, resultado y enlace al registro |
 | Distribución | 52×12, 80×24, 100×30, 140×40 y 164×38. Reducir y ampliar con un búfer modificado | Capturas y prueba de clic en la misma línea después del cambio de tamaño |
 | Legibilidad | Cinco temas en color y con `NO_COLOR=1`. Foco y selección distinguibles mediante teclado y ratón | Tema, tamaño, contraste observado y controles recortados |
 | Edición y navegación | Abrir una solución, buscar, saltar a un símbolo, dividir, editar, guardar y reabrir | Resultado con Roslyn y sin él. Distinguir respuestas simuladas de un servidor real |
@@ -69,15 +69,15 @@ Cada fila identifica el resultado visible y una fuente para comprobarlo. La colu
 
 | Entrega | Windows nativo | Linux nativo | Evidencia |
 |---|---|---|---|
-| UI-30 | Pendiente | Aprobado | [Mapa y desplazamiento](prototype/check_codemap.mjs) en RGB y NO_COLOR |
-| UI-31 | Pendiente | Aprobado | [Búsqueda, comandos y foco](prototype/check_search.mjs) con análisis local y Roslyn real |
-| UI-32 | Pendiente | Aprobado | [Git, Lazygit y continuidad de la terminal](prototype/check_lazygit.mjs) |
-| UI-33 | Pendiente | Aprobado | [Seis capturas y reproducción](prototype/README.md#ui-33--ajuste-visual-y-capturas) |
+| UI-30 | Pendiente | Aprobado | [Mapa y desplazamiento](tests/check_codemap.mjs) en RGB y NO_COLOR |
+| UI-31 | Pendiente | Aprobado | [Búsqueda, comandos y foco](tests/check_search.mjs) con análisis local y Roslyn real |
+| UI-32 | Pendiente | Aprobado | [Git, Lazygit y continuidad de la terminal](tests/check_lazygit.mjs) |
+| UI-33 | Pendiente | Aprobado | [Seis capturas y reproducción](docs/manual.md#ui-33--ajuste-visual-y-capturas) |
 | UI-34 | Pendiente | Pendiente | Ejecuciones de CI, prueba con Roslyn y mediciones |
 
 **UI-30 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
-Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Desde `prototype/`,
-ejecutar `cargo build --release` y `node check_codemap.mjs`. Pasaron los
+Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Desde la raíz del repositorio,
+ejecutar `cargo build --release` y `node tests/check_codemap.mjs`. Pasaron los
 saltos y el arrastre en 1 000 líneas (145 × 45 y 88 × 25), la ocultación
 a 52 × 12, las altas y bajas de diagnósticos de prueba y breakpoints,
 los grupos, los archivos cortos y vacíos y la desactivación desde Opciones.
@@ -85,8 +85,8 @@ La ejecución nativa de Windows queda pendiente en CI.
 
 **UI-31 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
 Linux, PTY de Neovim 0.12.6 con `xterm-256color`. Tras compilar en Release,
-`node check_search.mjs` pasó a 52 × 12 sin color y 145 × 45 en RGB.
-`node check_search.mjs --roslyn` pasó a 145 × 45 con un proyecto temporal
+`node tests/check_search.mjs` pasó a 52 × 12 sin color y 145 × 45 en RGB.
+`node tests/check_search.mjs --roslyn` pasó a 145 × 45 con un proyecto temporal
 de .NET 10 y respuesta real del servidor. Se verificaron los cuatro modos,
 los métodos homónimos, Opciones, los comandos inactivos, la cancelación
 del clic y el retorno del foco al árbol, la salida y la terminal.
@@ -95,8 +95,8 @@ CI ejecuta la variante local. La prueba con Roslyn se ejecuta por separado.
 
 **UI-32 · 30 de diciembre de 2026.** Cambios locales sobre `7f515b0`,
 Linux, PTY de Neovim 0.12.6 con `xterm-256color`, Git 2.56.1 y Lazygit
-0.67.0. Desde `prototype/`, tras compilar en Release, pasó
-`node check_lazygit.mjs --real`. Se abrió Lazygit desde el menú y el
+0.67.0. Desde la raíz del repositorio, tras compilar en Release, pasó
+`node tests/check_lazygit.mjs --real`. Se abrió Lazygit desde el menú y el
 buscador en un repositorio temporal sin remoto. Se comprobó el cambio
 145 × 45 → 96 × 28 → 145 × 45, la ayuda, el cierre, la actualización de
 rama y árbol y el retorno al explorador y a la terminal. El intérprete
@@ -107,7 +107,7 @@ salida simulada de código 17. CI ejecuta la variante sin `--real`.
 **UI-33 · 30 de diciembre de 2026.** Linux, PTY de Neovim 0.12.6,
 `xterm-256color`, tema Visual Studio TUI. [Antes y después](docs/ui-33/index.html)
 corresponden a UI-32 y UI-33 locales sobre `7f515b0`. La prueba
-[visual/capture.mjs](prototype/visual/capture.mjs) recrea la vista ajustada.
+[visual/capture.mjs](tools/visual/capture.mjs) recrea la vista ajustada.
 Se usaron una solución Checkout temporal y sugerencias locales de C#.
 
 | Zona | Resultado frente a [UI.jpeg](UI.jpeg) |
@@ -124,7 +124,7 @@ La matriz nativa de cierre queda para UI-34.
 
 **Ajustes posteriores a UI-33.** Se renovaron las capturas finales. Alt+G
 abre Lazygit, al igual que un clic en la rama de la última fila. En Linux
-pasaron las pruebas con Lazygit real y las [consultas de GitHub](prototype/check_github.mjs)
+pasaron las pruebas con Lazygit real y las [consultas de GitHub](tests/check_github.mjs)
 con un ejecutable simulado. La integración con una cuenta real queda sin validar.
 
 Al incorporar un resultado, anotar la fecha, la revisión del código, la terminal, el escenario, el resultado y la ruta de la evidencia. Si una validación falla, registrar el fallo y mantener abierta la etapa afectada.

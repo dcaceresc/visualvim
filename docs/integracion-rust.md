@@ -1,6 +1,6 @@
 # VisualVim como aplicación Rust
 
-Propuesta de integración en `main` desde `feat/visualvim-rust`. El único punto de entrada será el IDE en Rust, `visualvim`. Desde la raíz se podrá ejecutar `cargo run --locked -- <ruta>`. Neovim funcionará como motor de edición embebido.
+Propuesta de integración en `main` desde `feat/visualvim-rust`. El único punto de entrada será el IDE en Rust, `visualvim`. Desde la raíz se puede ejecutar `cargo run --locked -- <ruta>`. Neovim funciona como motor de edición embebido.
 
 ## Punto de partida
 
@@ -48,7 +48,7 @@ visualvim/
 
 ## Cómo repartir el código existente
 
-| Origen en prototype/src | Responsabilidad de destino |
+| Origen en `src/` | Responsabilidad de destino |
 |---|---|
 | `main.rs` | Dejar la entrada y la restauración de la terminal en `main`. Mover `start` y RPC a `core/nvim`, `Message` y `keyboard` a `event`, el ciclo y la elección de foco a `app`. |
 | `input.rs`, `pointer.rs` | Traducir entrada en `event`. La interfaz calcula las zonas de clic. La aplicación decide qué acción ejecutar. |
@@ -67,7 +67,7 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 | INT-01 | Crear la rama de integración desde `7f515b0` | Completa |
 | INT-02 | Retirar el perfil independiente y sus lanzadores | Completa |
 | INT-03 | Consolidar UI-30 a UI-33 y los ajustes del IDE | Completa |
-| INT-04 | Trasladar el paquete Rust a la raíz | Pendiente |
+| INT-04 | Trasladar el paquete Rust a la raíz | Completa |
 | INT-05 | Organizar recursos y migrar la configuración sin perder datos | Pendiente |
 | INT-06 | Separar aplicación y eventos | Pendiente |
 | INT-07 | Modularizar la interfaz | Pendiente |
@@ -84,6 +84,12 @@ La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el es
 El commit `dea2975` reúne los cambios del IDE desde UI-29 y las [capturas de UI-33](ui-33/index.html). El directorio de compilación, la caché de Python y el registro de Neovim quedan excluidos de Git.
 
 En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas unitarias, la compilación de lanzamiento y el diagnóstico. Se ejecutaron las pruebas Node y Python del [flujo de CI](../.github/workflows/prototype.yml), incluida la conexión del depurador por PID. Se probó Lazygit real y se simularon GitHub CLI y el selector gráfico de guardado. La ejecución nativa en Windows queda para INT-13.
+
+### INT-04 · Paquete en la raíz
+
+Desde la raíz se puede abrir la carpeta actual con `cargo run --release`. Para abrir un archivo concreto, usa `cargo run --release -- README.md`. El [manual](manual.md) incluye los comandos de prueba y diagnóstico.
+
+Los archivos de Cargo y `src/` están en la raíz. El Lua interno se carga desde `assets/nvim/`, las pruebas se ejecutan desde `tests/` y las capturas se generan con `node tools/visual/capture.mjs`. Las paletas siguen en `colors/` hasta INT-05. El estado de usuario conserva su ubicación.
 
 ## Criterios de integración
 

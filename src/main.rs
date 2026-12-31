@@ -70,7 +70,7 @@ fn start(ws: &Workspace, prefs: &serde_json_lenient::Value) -> io::Result<Child>
         "-i",
         "NONE",
         "-u",
-        concat!(env!("CARGO_MANIFEST_DIR"), "/init.lua"),
+        concat!(env!("CARGO_MANIFEST_DIR"), "/assets/nvim/init.lua"),
     ])
     .env("NVIM_APPNAME", "visualvim-poc")
     .env("VISUALVIM_UI", "1")

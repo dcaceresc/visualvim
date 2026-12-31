@@ -13,7 +13,7 @@ La paleta activa de `src/theme.rs` se comparte con Neovim. Para usar los colores
 predeterminados de la terminal, define `NO_COLOR=1` al iniciar VisualVim.
 La selección conserva el vídeo inverso y las marcas de foco siguen visibles.
 
-[Vista previa del árbol con foco](../docs/ui-1.png)
+[Vista previa del árbol con foco](ui-1.png)
 
 ## UI-2 · Acciones según la sesión
 
@@ -34,7 +34,7 @@ distinto para NORMAL, INSERT, VISUAL, REPLACE y COMMAND. Al cambiar de panel
 indica dónde está el foco. A la derecha se agrupan la rama y la versión de .NET.
 Si hay espacio, también aparece la solución, el resultado o la causa de la pausa. F6 muestra las acciones disponibles aunque la terminal sea estrecha.
 
-[Vista previa del proyecto y de una pausa en un proceso externo](../docs/ui-2.png)
+[Vista previa del proyecto y de una pausa en un proceso externo](ui-2.png)
 
 ## UI-14 · Barra superior y búsqueda
 
@@ -104,7 +104,7 @@ Usa ↑, ↓ y Enter para elegir uno, o Esc para volver sin cambiar de archivo.
 En la lista, `•` indica el documento activo, `*` los cambios sin guardar y
 `!` un conflicto con el disco. Los avisos aparecen en la barra inferior.
 
-[Vista previa de las pestañas y de la lista de documentos](../docs/ui-3.png)
+[Vista previa de las pestañas y de la lista de documentos](ui-3.png)
 
 ## UI-4 · Problemas y salida
 
@@ -132,7 +132,7 @@ Los mensajes sin ubicación navegable se pueden leer en el panel. Consulta
 **Salida** para ver el registro original, incluidos los mensajes que el
 lector no reconozca. Durante una pausa, Tab recorre Variables, Pila y Salida.
 
-[Vista previa de Problemas y del filtro de avisos a 80 columnas](../docs/ui-4.png)
+[Vista previa de Problemas y del filtro de avisos a 80 columnas](ui-4.png)
 
 ## UI-5 · Inspección durante una pausa
 
@@ -154,7 +154,7 @@ posición de ejecución `▶` al consultar otra llamada. Cada lista mantiene su
 propio desplazamiento. Al elegir otro marco se vuelve al comienzo de sus
 variables. Los marcos sin archivo disponible aparecen atenuados.
 
-[Vista previa de la pila y de las variables después de F10](../docs/ui-5.png)
+[Vista previa de la pila y de las variables después de F10](ui-5.png)
 
 ## UI-6 · Inicio, ayuda y comandos
 
@@ -181,7 +181,7 @@ y omite los binarios. La vista previa no abre el documento en Neovim.
 
 Alt+G requiere Git y Lazygit en el PATH. Ambos son opcionales.
 
-[Ver Inicio, el menú de tareas y la vista previa de búsqueda](../docs/ui-6.png)
+[Ver Inicio, el menú de tareas y la vista previa de búsqueda](ui-6.png)
 
 ## UI-7 · Botones y enlaces de Inicio
 
@@ -195,8 +195,8 @@ un aviso de pérdida de foco o al cambiar la fase de ejecución.
 Los atajos siguen disponibles sin ratón. Con `NO_COLOR=1` se mantienen el
 subrayado y el vídeo inverso durante la pulsación.
 
-[Estados del botón Compilar](../docs/ui-7.png) ·
-[Estados con NO_COLOR](../docs/ui-7-mono.png)
+[Estados del botón Compilar](ui-7.png) ·
+[Estados con NO_COLOR](ui-7-mono.png)
 
 ## UI-8 · Foco, selección y pestañas
 
@@ -214,8 +214,8 @@ En F6 las categorías tienen fondo neutro. Si el filtro no devuelve tareas,
 «Sin coincidencias» aparece sin marca de selección. En áreas menores de
 26 columnas o 5 filas útiles, Inicio muestra una pista compacta para escribir.
 
-[Ver cambios de foco](../docs/ui-8.png) ·
-[Ver con NO_COLOR](../docs/ui-8-mono.png)
+[Ver cambios de foco](ui-8.png) ·
+[Ver con NO_COLOR](ui-8-mono.png)
 
 ## UI-9 · Tema compartido con Neovim
 
@@ -225,25 +225,25 @@ la coincidencia actual aparece subrayada y las demás en un color distinto. El s
 permite distinguirlas también con `NO_COLOR=1`. La línea de pausa conserva
 los colores de sintaxis de Neovim sobre un fondo cálido.
 
-[Ver selección, búsqueda y pausa](../docs/ui-9.png) ·
-[Ver con NO_COLOR](../docs/ui-9-mono.png)
+[Ver selección, búsqueda y pausa](ui-9.png) ·
+[Ver con NO_COLOR](ui-9-mono.png)
 
 ### Cómo modificar el tema
 
 1. El tema clásico **Visual Studio oscuro** se define en [visualstudio.json](../colors/visualstudio.json). Toma los
    colores de editor, sintaxis y controles de los recursos `EditorColors.pkgdef`
    y `Theme.Dark.pkgdef` de Visual Studio Community 2026 y los adapta a la terminal.
-   En [src/theme.rs](src/theme.rs), `Palette` define los colores de
+   En [src/theme.rs](../src/theme.rs), `Palette` define los colores de
    `DARK`, `LIGHT` y `HIGH_CONTRAST`. `Theme::new` construye los estilos
    por función para las barras, paneles, controles y estados de interacción.
 2. Cada control usa un estilo de `ui::theme()`. Para añadir un grupo del editor,
    asócialo a un estilo en `Theme::editor_highlights`. Al arrancar, Rust envía
    los grupos como JSON a Neovim mediante `VISUALVIM_COLORS`. El archivo
-   [init.lua](init.lua) aplica los atributos y elimina esa variable del entorno.
+   [init.lua](../assets/nvim/init.lua) aplica los atributos y elimina esa variable del entorno.
 3. Tras editar los valores RGB en Rust o el JSON compartido, recompila
-   y reinicia el prototipo. Ejecuta `cargo test --locked` para verificar
+   y reinicia el IDE. Ejecuta `cargo test --locked` para verificar
    contraste y estados. Con la compilación de lanzamiento actualizada,
-   `node check_editor.mjs` consulta los grupos cargados en Neovim.
+   `node tests/check_editor.mjs` consulta los grupos cargados en Neovim.
 
 El selector de temas guarda la preferencia del IDE.
 
@@ -275,11 +275,11 @@ combinaciones de texto verificadas de los temas oscuros y Claro y de 7 a 1 en Al
 contraste. Los colores de sintaxis propios de cada lenguaje quedan fuera
 de esa medición.
 
-[Ver Visual Studio oscuro y el selector](../docs/visualstudio.png)
+[Ver Visual Studio oscuro y el selector](visualstudio.png)
 
 ## UI-11 · Validación visual en terminal
 
-[Ver las cuatro capturas de Windows](../docs/ui-11.png)
+[Ver las cuatro capturas de Windows](ui-11.png)
 
 | Tamaño | Aspecto revisado |
 | --- | --- |
@@ -293,7 +293,7 @@ la vista. La consulta permanece completa y se respetan los caracteres
 anchos y las marcas combinadas. Si no hay coincidencias, el pie del diálogo
 ofrece volver con Esc y oculta las acciones que requieren una fila.
 
-La prueba [check_ui.mjs](check_ui.mjs) recorre los cuatro tamaños, los
+La prueba [check_ui.mjs](../tests/check_ui.mjs) recorre los cuatro tamaños, los
 cinco temas y dos modos de color en una pseudoterminal. Comprueba texto,
 posición del foco, respuestas a clics y teclas, y secuencias de color de
 la selección. Las capturas representan la salida de ConPTY y se revisan
@@ -311,9 +311,9 @@ Desde la raíz del repositorio, con Rust estable y Neovim 0.12 o posterior
 en el PATH, ejecuta en PowerShell:
 
 ```powershell
-cargo test --locked --manifest-path prototype/Cargo.toml
-cargo build --release --locked --manifest-path prototype/Cargo.toml
-.\prototype\target\release\visualvim.exe README.md
+cargo test --locked
+cargo build --release --locked
+.\target\release\visualvim.exe README.md
 ```
 
 Se comprobó el arranque y la salida con Rust GNU x64 y Neovim 0.13.
@@ -327,13 +327,13 @@ Para indicar la ruta a `netcoredbg.exe` usa `VISUALVIM_NETCOREDBG`.
 Desde la raíz del repositorio, con Rust estable reciente y Neovim 0.12 o posterior en el PATH:
 
 ```bash
-cargo build --release --locked --manifest-path prototype/Cargo.toml
-./prototype/target/release/visualvim README.md
+cargo build --release --locked
+./target/release/visualvim README.md
 ```
 
 El argumento puede ser una carpeta, una solución, un proyecto o un archivo existente. Sin argumento se
 usa el directorio actual. Para probar desde Herdr, ejecuta el binario en un
-panel como cualquier aplicación de terminal. El binario lee `prototype/init.lua` y `prototype/navigation.lua`
+panel como cualquier aplicación de terminal. El binario lee `assets/nvim/init.lua` y `assets/nvim/navigation.lua`
 desde la ruta de compilación. Vuelve a compilar si mueves el repositorio.
 
 - Usa `i` para escribir, `Esc` para volver al modo normal y `v` para seleccionar.
@@ -373,8 +373,8 @@ completado de palabras de Neovim cuando no hay servidor.
 
 ## Comprobar las herramientas
 
-Desde la raíz del repositorio, ejecuta `.\prototype\target\release\visualvim.exe --doctor`
-en Windows o `./prototype/target/release/visualvim --doctor` en Linux. Muestra
+Desde la raíz del repositorio, ejecuta `.\target\release\visualvim.exe --doctor`
+en Windows o `./target/release/visualvim --doctor` en Linux. Muestra
 las rutas detectadas y el directorio de preferencias sin abrir el editor,
 ejecutar las herramientas ni instalar paquetes. Solo Neovim es obligatorio
 para abrir el editor. Este diagnóstico no valida las versiones.
@@ -404,7 +404,7 @@ toda la altura disponible. La franja inferior se abre con F4 o Alt+J y
 reserva inicialmente un cuarto de la altura. F6 seguido de `o` permite
 ocultarla o mostrar la salida.
 
-**UI-13 · Visual Studio TUI** es el tema inicial del prototipo. Usa un fondo
+**UI-13 · Visual Studio TUI** es el tema inicial del IDE. Usa un fondo
 azul casi negro, resalta la línea del cursor y aplica un degradado al archivo
 activo del árbol. Al enfocar el árbol, el degradado sigue la selección y el
 punto identifica el archivo abierto. Desde 100 columnas y 24 filas se muestran
@@ -468,7 +468,7 @@ de guardar. La herramienta no fusiona las versiones automáticamente.
 Desde la raíz de VisualVim, si tienes BuscaTuGunpla en la carpeta vecina:
 
 ```bash
-./prototype/target/release/visualvim ../BuscaTuGunpla
+./target/release/visualvim ../BuscaTuGunpla
 ```
 
 Pulsa **F2** o haz clic en el proyecto de la barra superior. Usa las flechas o `j` y `k` para
@@ -547,7 +547,7 @@ completo. Mostrar una vista oculta la otra. Compilar, ejecutar o depurar
 abre Salida automáticamente. Los errores pueden activar Problemas y una
 pausa del depurador muestra el inspector.
 
-[Inicio](../docs/ui-33/despues/inicio.png) · [Salida](../docs/ui-33/despues/164x38.png) · [Terminal](../docs/ui-33/despues/terminal.png)
+[Inicio](ui-33/despues/inicio.png) · [Salida](ui-33/despues/164x38.png) · [Terminal](ui-33/despues/terminal.png)
 
 Salida muestra los comandos de .NET y su registro. En la
 vista Salida, con espacio suficiente, el pie muestra los errores y avisos
@@ -610,7 +610,7 @@ reserva aproximadamente un cuarto de la altura y ocupa todo el ancho. En una pau
 La barra inferior concentra el modo y la posición del cursor. La línea de
 comandos de Neovim sigue disponible para mensajes y órdenes.
 
-`node check_ui.mjs` comprueba los cambios de tamaño en la misma sesión con
+`node tests/check_ui.mjs` comprueba los cambios de tamaño en la misma sesión con
 un documento modificado, el retorno del explorador y el clic en el buscador.
 Usa ConPTY en Windows y una pseudoterminal en Linux. Repite la secuencia
 con RGB y con `NO_COLOR=1`. La fuente, el tamaño en píxeles y la barra de
@@ -969,22 +969,22 @@ lista y otro Esc cierra el visor. **r** actualiza la consulta.
 
 ## UI-33 · Ajuste visual y capturas
 
-[Comparar las tres vistas con la referencia](../docs/ui-33/index.html).
+[Comparar las tres vistas con la referencia](ui-33/index.html).
 Abre el HTML localmente en un navegador para cambiar de tamaño y versión.
 
 | Terminal | Antes | Después | Qué comprobar |
 |---|---|---|---|
-| 164 × 38 | [Inicial](../docs/ui-33/antes/164x38.png) | [Ajustada](../docs/ui-33/despues/164x38.png) | El asterisco aparece durante el completado. El mapa usa un tono más discreto. |
-| 80 × 24 | [Inicial](../docs/ui-33/antes/80x24.png) | [Ajustada](../docs/ui-33/despues/80x24.png) | El buscador deja espacio para el perfil. La barra conserva la codificación y el fin de línea. |
-| 52 × 12 sin color | [Inicial](../docs/ui-33/antes/52x12.png) | [Ajustada](../docs/ui-33/despues/52x12.png) | Las sugerencias ocupan las filas del borde. La posición del cursor se expresa como línea y columna, por ejemplo `13:26`. |
+| 164 × 38 | [Inicial](ui-33/antes/164x38.png) | [Ajustada](ui-33/despues/164x38.png) | El asterisco aparece durante el completado. El mapa usa un tono más discreto. |
+| 80 × 24 | [Inicial](ui-33/antes/80x24.png) | [Ajustada](ui-33/despues/80x24.png) | El buscador deja espacio para el perfil. La barra conserva la codificación y el fin de línea. |
+| 52 × 12 sin color | [Inicial](ui-33/antes/52x12.png) | [Ajustada](ui-33/despues/52x12.png) | Las sugerencias ocupan las filas del borde. La posición del cursor se expresa como línea y columna, por ejemplo `13:26`. |
 
 El foco y el modo tienen espacio reservado. Al reducir el ancho se abrevia
 la posición. El formato del archivo tiene prioridad
 sobre la sangría. En la cabecera se acorta el buscador y se omite «Sin perfil»
 si hace falta espacio. Para ver los datos completos del destino, pulsa F2.
 
-**Reproducir en Linux.** Desde `prototype/`, compila con
-`cargo build --release --locked` y ejecuta `node visual/capture.mjs`.
+**Reproducir en Linux.** Desde la raíz del repositorio, compila con
+`cargo build --release --locked` y ejecuta `node tools/visual/capture.mjs`.
 Las nuevas capturas quedan en `target/ui-33/`. Puedes indicar otra carpeta
 como argumento. Se requieren Node.js 22 o posterior, Neovim, Git, el SDK
 de .NET 10, un compilador de C, libvterm con cabeceras y `rsvg-convert`.
@@ -1018,7 +1018,7 @@ pila de llamadas. Usa F4 y las flechas para desplazarte.
 | | F6 y a | Adjuntar a un PID .NET autorizado del equipo local |
 | | F6 y v | Alternar entre variables y salida durante una pausa |
 
-Se necesita [NetCoreDbg](https://github.com/Samsung/netcoredbg). El prototipo
+Se necesita [NetCoreDbg](https://github.com/Samsung/netcoredbg). El IDE
 busca primero la ruta indicada por `VISUALVIM_NETCOREDBG`, después
 `netcoredbg` en el PATH y finalmente el binario que puede estar instalado
 con la herramienta global EasyDotnet en Windows o Linux. Se elige la versión
@@ -1053,36 +1053,36 @@ ripgrep y NetCoreDbg en el directorio temporal del agente y verifica cada
 archivo con SHA-256 antes de extraerlo. Los ejecutables quedan disponibles
 durante ese trabajo. No hace falta instalar EasyDotnet ni Roslyn para las pruebas.
 
-Para reproducir los controles con las herramientas locales, desde `prototype/`:
+Para reproducir los controles con las herramientas locales, desde la raíz del repositorio:
 
 ```bash
 cargo fmt --check
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --release --locked
-node check_editor.mjs
+node tests/check_editor.mjs
 # Linux, con el SDK de .NET
-node check_files.mjs
-node check_tabs.mjs
-node check_groups.mjs
-node check_session.mjs
-node check_recovery.mjs
-node check_settings.mjs
-node check_symbols.mjs
-node check_codemap.mjs
-node check_search.mjs
+node tests/check_files.mjs
+node tests/check_tabs.mjs
+node tests/check_groups.mjs
+node tests/check_session.mjs
+node tests/check_recovery.mjs
+node tests/check_settings.mjs
+node tests/check_symbols.mjs
+node tests/check_codemap.mjs
+node tests/check_search.mjs
 # Con roslyn-language-server y el SDK de .NET 10 instalados
-node check_search.mjs --roslyn
-node check_completion.mjs
-node check_shell.mjs
-node check_lazygit.mjs
+node tests/check_search.mjs --roslyn
+node tests/check_completion.mjs
+node tests/check_shell.mjs
+node tests/check_lazygit.mjs
 # Con Lazygit instalado, en un repositorio temporal sin remoto
-node check_lazygit.mjs --real
+node tests/check_lazygit.mjs --real
 # En Linux, con GitHub CLI simulado
-node check_github.mjs
-node check_ui.mjs
-node check_layout.mjs
-node check_dotnet.mjs
+node tests/check_github.mjs
+node tests/check_ui.mjs
+node tests/check_layout.mjs
+node tests/check_dotnet.mjs
 ```
 
 Las pruebas utilizan Node.js 22 o posterior sin paquetes adicionales y
@@ -1114,15 +1114,15 @@ cambie la respuesta HTTP sin cambiar el PID y que el editor libere el puerto
 al salir. En Windows, un carácter de consola que llegue con una codificación
 distinta de UTF-8 puede aparecer como `�` en el panel de salida.
 
-Pruebas adicionales en Linux desde `prototype/`:
+Pruebas adicionales en Linux desde la raíz del repositorio:
 
 ```bash
-python3 check.py
-python3 check_selector.py
-python3 check_navigation.py
-python3 check_runner.py
-python3 check_debug.py
-python3 check_debug.py --attach
+python3 tests/check.py
+python3 tests/check_selector.py
+python3 tests/check_navigation.py
+python3 tests/check_runner.py
+python3 tests/check_debug.py
+python3 tests/check_debug.py --attach
 ```
 
 La prueba de edición usa Python 3, una pseudoterminal y `/proc` en Linux. Prueba cambios de

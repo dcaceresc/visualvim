@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const exe = join(
   import.meta.dirname,
+  '..',
   'target',
   'release',
   process.platform === 'win32' ? 'visualvim.exe' : 'visualvim',

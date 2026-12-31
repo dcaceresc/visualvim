@@ -2,7 +2,7 @@
 
 IDE de terminal para Linux y Windows escrito en Rust con Ratatui. Usa Neovim embebido para editar código y un cliente DAP en Rust para depurar proyectos .NET.
 
-[Manual del IDE](prototype/README.md) · [Integración en la raíz](docs/integracion-rust.md) · [Plan de interfaz](PLAN-UI.md) · [Plan funcional](PLAN.md)
+[Manual del IDE](docs/manual.md) · [Integración en la raíz](docs/integracion-rust.md) · [Plan de interfaz](PLAN-UI.md) · [Plan funcional](PLAN.md)
 
 ![VisualVim con una solución .NET abierta](docs/ui-33/despues/inicio.png)
 
@@ -11,12 +11,12 @@ IDE de terminal para Linux y Windows escrito en Rust con Ratatui. Usa Neovim emb
 Instala Rust estable y Neovim 0.12 o posterior. Asegúrate de que `cargo` y `nvim` estén en el PATH. Desde la raíz del repositorio, abre la carpeta actual con este comando en Linux o Windows.
 
 ```sh
-cargo run --release --locked --manifest-path prototype/Cargo.toml -- .
+cargo run --release --locked -- .
 ```
 
 Sustituye el punto por la ruta a una carpeta, solución, proyecto o archivo. Para comprobar las herramientas disponibles, sustituye el punto por `--doctor`.
 
-El ejecutable queda en `prototype/target/release/visualvim` en Linux y en `prototype\target\release\visualvim.exe` en Windows. Por ahora carga los recursos Lua desde el repositorio. Si mueves la carpeta, vuelve a compilar.
+El ejecutable queda en `target/release/visualvim` en Linux y en `target\release\visualvim.exe` en Windows. Por ahora carga los recursos Lua desde el repositorio. Si mueves la carpeta, vuelve a compilar.
 
 ## Uso
 

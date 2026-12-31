@@ -47,6 +47,10 @@ app.MapGet("/", () => app.Configuration["message"] + "-" + Environment.GetEnviro
 File.WriteAllText("pid.txt", Environment.ProcessId.ToString());
 app.Run();
 ''')
+    # Keep the gutter click on line 3 whether Roslyn reports symbols or not.
+    state = folder / "state/visualvim-poc"
+    state.mkdir(parents=True)
+    (state / "settings.json").write_text(json.dumps({"navigation": False}))
     with editor(folder, src) as fd, ThreadPoolExecutor(1) as pool:
         ui = Terminal(fd)
         ui.expect(b"Debug")
@@ -63,7 +67,7 @@ app.Run();
                 # Toggle F9 off, then place it again using the gutter and start debugging.
                 ui.send(F9)
                 time.sleep(.3)
-                ui.send(b"\x1b[<0;26;7M\x1b[<0;26;7m")
+                ui.send(b"\x1b[<0;26;6M\x1b[<0;26;6m")
                 ui.expect("○".encode())
                 ui.send(F5)
             else:

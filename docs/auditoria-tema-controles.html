@@ -33,7 +33,7 @@
 <p><code>ui.rs</code> ya comprueba varias parejas. Conviene cubrir también las selecciones, los botones con foco, los colores de cada fase y la línea pausada con grupos de sintaxis reales de Neovim. El fondo de pausa <code>#3C3225</code> está fijado por separado en <code>init.lua</code>.</p>
 </section>
 <section id="controles"><div class="tag">03 / Revisión por componente</div><h2>Qué conservar y qué cambiar</h2>
-<p>Las observaciones proceden del código en <code>prototype/src</code> y de las capturas de UI–1 a UI–6. Las propuestas son adaptaciones a celdas de terminal. No requieren replicar sombras, esquinas redondeadas ni controles nativos de Windows.</p>
+<p>Las observaciones proceden del código en <code>src</code> y de las capturas de UI–1 a UI–6. Las propuestas son adaptaciones a celdas de terminal. No requieren replicar sombras, esquinas redondeadas ni controles nativos de Windows.</p>
 <div class="scroll"><table><thead><tr><th>Control</th><th>Comportamiento observado</th><th>Mejora y prueba de aceptación</th></tr></thead><tbody>
 <tr><td>Barra y botones<br><code>bars.rs</code></td><td>F5 Depurar y ▶ Ejecutar usan RUN. El estado Listo comparte fila con acciones. Se activa en MouseDown.</td><td>Distinguir [F5 Depurar] como acción principal y dejar Ejecutar en segundo plano. Presionar, arrastrar fuera y soltar debe producir cero acciones.</td></tr>
 <tr><td>Selector F2<br><code>selector.rs</code></td><td>La lista resalta la fila con SELECTED y marca la elección persistente con ●.</td><td>Conservar ● al recorrer opciones y añadir una flecha al candidato. Esc debe conservar el perfil previo en la selección cancelable.</td></tr>

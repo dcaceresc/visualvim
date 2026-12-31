@@ -9,21 +9,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: prototype-${{ github.workflow }}-${{ github.ref }}
+  group: visualvim-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
-    name: Prototipo (${{ matrix.os }})
+    name: VisualVim (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-2025]
-    defaults:
-      run:
-        working-directory: prototype
     env:
       CARGO_TERM_COLOR: always
       DOTNET_NOLOGO: '1'
@@ -43,7 +40,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
       - name: Preparar Neovim, ripgrep y NetCoreDbg
         shell: pwsh
-        run: ../.github/scripts/ci-tools.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'visualvim-tools')
+        run: ./.github/scripts/ci-tools.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'visualvim-tools')
       - name: Formato
         run: cargo +stable fmt --check
       - name: Clippy
@@ -58,47 +55,47 @@ jobs:
           Get-Command nvim, rg, dotnet, netcoredbg -ErrorAction Stop
           ./target/release/visualvim --doctor
       - name: Editor y preferencias
-        run: node check_editor.mjs
+        run: node tests/check_editor.mjs
       - name: Menú Archivo y cambios de proyecto con teclado CSI u
         if: runner.os == 'Linux'
-        run: node check_files.mjs
+        run: node tests/check_files.mjs
       - name: Reordenamiento, fijación y cierre de documentos
-        run: node check_tabs.mjs
+        run: node tests/check_tabs.mjs
       - name: Grupos de edición y ventanas de Neovim
-        run: node check_groups.mjs
+        run: node tests/check_groups.mjs
       - name: Restaurar el espacio de trabajo
-        run: node check_session.mjs
+        run: node tests/check_session.mjs
       - name: Recuperación después de una interrupción
-        run: node check_recovery.mjs
+        run: node tests/check_recovery.mjs
       - name: Opciones del editor y persistencia de preferencias
-        run: node check_settings.mjs
+        run: node tests/check_settings.mjs
       - name: Navegación de símbolos C#
-        run: node check_symbols.mjs
+        run: node tests/check_symbols.mjs
       - name: Mapa de código, marcadores y desplazamiento
-        run: node check_codemap.mjs
+        run: node tests/check_codemap.mjs
       - name: Búsqueda unificada y comandos
-        run: node check_search.mjs
+        run: node tests/check_search.mjs
       - name: Pestañas, sintaxis y autocompletado local de C#
-        run: node check_completion.mjs
+        run: node tests/check_completion.mjs
       - name: Terminal integrada y procesos de la sesión
-        run: node check_shell.mjs
+        run: node tests/check_shell.mjs
       - name: Git y disponibilidad de Lazygit
-        run: node check_lazygit.mjs
+        run: node tests/check_lazygit.mjs
       - name: Consultas de GitHub con gh simulado
         if: runner.os == 'Linux'
-        run: node check_github.mjs
+        run: node tests/check_github.mjs
       - name: Temas, foco y tamaños de terminal
-        run: node check_ui.mjs
+        run: node tests/check_ui.mjs
       - name: Arrastre y persistencia de paneles
-        run: node check_layout.mjs
+        run: node tests/check_layout.mjs
       - name: Ejecución, depuración y Hot Reload
-        run: node check_dotnet.mjs
+        run: node tests/check_dotnet.mjs
       - name: Terminal y navegación en Linux
         if: runner.os == 'Linux'
         run: |
-          python3 check.py
-          python3 check_selector.py
-          python3 check_navigation.py
-          python3 check_runner.py
-          python3 check_debug.py
-          python3 check_debug.py --attach
+          python3 tests/check.py
+          python3 tests/check_selector.py
+          python3 tests/check_navigation.py
+          python3 tests/check_runner.py
+          python3 tests/check_debug.py
+          python3 tests/check_debug.py --attach
