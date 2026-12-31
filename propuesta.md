@@ -2,7 +2,7 @@
 
 **Revisión del 29 de diciembre de 2026 · Base UI-29**
 
-VisualVim permite abrir una solución, editar código, compilar, ejecutar y depurar desde la terminal. La referencia de diseño es [UI.jpeg](UI.jpeg). El producto que se evalúa aquí es el [prototipo de Rust](prototype/README.md). El [perfil de Neovim](init.lua) se mantiene como una forma independiente de trabajar.
+VisualVim permite abrir una solución, editar código, compilar, ejecutar y depurar desde la terminal. La referencia de diseño es [UI.jpeg](UI.jpeg). El [IDE de Rust](prototype/README.md) usa Neovim como motor de edición embebido. El [plan de integración](docs/integracion-rust.md) define su traslado a la raíz.
 
 **Recomendación** — Conservar la arquitectura del prototipo y completar los flujos de navegación y Git. Hay **29 etapas de interfaz implementadas** y se proponen **5 etapas adicionales** para cerrar este ciclo. La primera es [UI-30](#ui-30). La última exige evidencia de funcionamiento en ambos sistemas.
 
@@ -22,7 +22,7 @@ VisualVim permite abrir una solución, editar código, compilar, ejecutar y depu
 | Neovim como editor real | [grid.rs](prototype/src/grid.rs) representa la cuadrícula recibida por RPC. [navigation.lua](prototype/navigation.lua) sincroniza documentos y cursor. Las divisiones comparten el mismo búfer. |
 | Explorador a la izquierda y editor central | [tree.rs](prototype/src/tree.rs) y [layout.rs](prototype/src/layout.rs) ya permiten seleccionar archivos, mover paneles y recuperar espacio en terminales estrechas. |
 | Salida y terminal independientes | La salida de compilación se conserva mientras el usuario trabaja en su [terminal](prototype/src/shell.rs). F4 enfoca la salida, Alt+J la terminal y F6 abre las tareas. |
-| Estado útil y navegación con teclado y ratón | [La barra de estado](prototype/src/bars/status.rs) muestra información del documento. [Alt+G](prototype/src/guide.rs) consulta la rama y los cambios locales. |
+| Estado útil y navegación con teclado y ratón | [La barra de estado](prototype/src/bars/status.rs) muestra información del documento. [Alt+G](prototype/src/main.rs) abre Lazygit. |
 | Windows y Linux como destinos | El proyecto separa la gestión de procesos por sistema. [La integración continua](.github/workflows/prototype.yml) define trabajos para Windows y Ubuntu. Falta registrar la ejecución nativa completa en Linux. |
 
 ## 2. Qué cambiaría y qué descartaría
@@ -33,10 +33,10 @@ Estas decisiones revisan la [propuesta inicial](docs/propuesta-original.md) fren
 |---|---|---|
 | Un único `PtyWidget` con `portable-pty` y `vt100` para todo | **Descartar la migración** | El editor ya expone celdas, cursor y eventos mediante `nvim --embed` y `ext_linegrid`. La terminal usa otra instancia de Neovim con `jobstart`. Cambiar ambos caminos obliga a repetir las pruebas de entrada, colores, tamaño y cierre. |
 | Socket dedicado, named pipe o `--listen` | **Descartar por ahora** | El proceso Rust ya comunica con su Neovim por entrada y salida estándar mediante MessagePack-RPC. Reconsiderar un socket si aparece un cliente externo concreto. |
-| Cargar automáticamente LazyVim o el perfil personal | **Descartar como valor predeterminado** | El [init.lua del prototipo](prototype/init.lua) controla atajos, colores y eventos. Una configuración personal puede duplicar barras o interceptar teclas. Mantener separado el perfil de la raíz. |
+| Cargar automáticamente LazyVim o el perfil personal | **Descartar como valor predeterminado** | El [init.lua del prototipo](prototype/init.lua) controla atajos, colores y eventos. Una configuración personal puede duplicar barras o interceptar teclas. |
 | Incorporar Tokio, `git2`, `tui-tree-widget` y el resto del manifiesto propuesto | **Descartar la incorporación en bloque** | [Cargo.toml](prototype/Cargo.toml) ya declara Ratatui 0.30 y Crossterm 0.29. El árbol es propio y Git usa `git status`. Añadir una dependencia cuando resuelva una limitación demostrada. |
-| Mover el proyecto a la raíz y centralizar todo en `config.toml` | **Aplazar** | Mantener `prototype/` durante la transición. El centro de opciones, el tema y las sesiones ya guardan preferencias. Una migración futura deberá conservar esos datos. |
-| Abrir Lazygit con Ctrl+G en un modal fijo del 85 % | **Adaptar en UI-32** | El perfil de la raíz admite Lazygit mediante Snacks. En Rust, Alt+G solo consulta cambios. Añadir una acción opcional en Git, conservar los atajos del editor y ajustar el tamaño al área disponible. |
+| Mover el proyecto a la raíz y centralizar todo en `config.toml` | **Integrar por etapas** | Trasladar el paquete Rust a la raíz y conservar los formatos actuales de preferencias, temas y sesiones. |
+| Abrir Lazygit con Ctrl+G en un modal fijo del 85 % | **Adaptar en UI-32** | Alt+G abre Lazygit en una terminal independiente. |
 | Una búsqueda para archivos, símbolos y acciones | **Completar en UI-31** | Ctrl+P busca archivos, F7 busca contenido y Alt+C / Alt+N abren símbolos C#. Falta una entrada común para descubrirlos y ejecutar comandos. |
 | Réplica literal de todos los rótulos de la referencia | **Descartar** | Usar el nombre VisualVim, etiquetas en español y datos de la sesión. Omitir Live Share y versiones de Visual Studio que el programa no proporciona. |
 | Cinco fases en doce días | **Sustituir** | Las fases mezclaban trabajo terminado y funciones pendientes. Medir el cierre por pruebas y resultados observables. |
@@ -61,8 +61,8 @@ Terminal de Windows o Linux
     ├── Terminal → Neovim independiente → intérprete del sistema
     ├── Tareas → SDK de .NET → salida y problemas
     ├── Depuración → cliente DAP → NetCoreDbg
-    └── Git → consulta de estado y cambios
-        └── UI-32 propuesta → Lazygit opcional
+    └── Git → Lazygit para el control de versiones
+        └── GitHub CLI → issues y pull requests
 ```
 
 | Aspecto | Windows | Linux |
@@ -99,9 +99,9 @@ El alcance propuesto termina en UI-34. Los criterios que siguen definen el traba
 <a id="ui-32"></a>
 ### UI-32 · Git y Lazygit opcional
 
-**Objetivo.** Consultar cambios o abrir Lazygit sin salir del espacio de trabajo.
+**Objetivo.** Gestionar cambios con Lazygit y consultar GitHub sin salir del espacio de trabajo.
 
-- Conservar Alt+G para consulta. Añadir **Git → Abrir Lazygit** cuando el ejecutable y el repositorio estén disponibles. Explicar la indisponibilidad en los demás casos.
+- Usar Alt+G y **Git → Abrir Lazygit** cuando el ejecutable y el repositorio estén disponibles. Explicar la indisponibilidad en los demás casos.
 - Probar primero la infraestructura de terminal existente en una sesión aislada. Mantener la terminal del usuario, su directorio y sus procesos. Enviar las teclas a Lazygit mientras tenga el foco y recuperar el panel anterior cuando el proceso termine.
 - **Se acepta cuando** abrir, redimensionar y cerrar Lazygit actualiza la rama y el árbol sin cerrar el intérprete del usuario. Verificar también un directorio sin Git y una instalación sin Lazygit. Usar un repositorio temporal sin remoto.
 
@@ -112,11 +112,11 @@ El alcance propuesto termina en UI-34. Los criterios que siguen definen el traba
 
 | Zona | Qué comparar y corregir |
 |---|---|
-| Cabecera | Identidad, legibilidad del menú, campo de búsqueda y estado Git sin recortes ni solapamientos. |
+| Cabecera | Identidad, legibilidad del menú, campo de búsqueda y destino sin recortes ni solapamientos. |
 | Explorador | Aproximadamente 23 % del ancho en la distribución inicial amplia, sangría, selección, archivo activo y acceso a Dependencias y NuGet. |
 | Editor | Pestaña activa, indicador de cambios, número y resaltado de línea, colores de C#, sugerencias y visibilidad del cursor. |
-| Panel inferior | Aproximadamente un cuarto de la altura inicial. Salida y terminal lado a lado cuando quepan. Conservar las proporciones elegidas por el usuario. |
-| Estado | Rama, conexión, destino .NET, modo, línea, columna, codificación y foco con prioridad explícita al reducir el ancho. |
+| Panel inferior | Oculto al iniciar. Salida se abre al ejecutar y Terminal solo por petición del usuario. Ambas vistas ocupan todo el ancho por turnos y conservan la altura elegida. |
+| Estado | Rama con enlace a Lazygit, destino .NET, modo, línea, columna, codificación y foco con prioridad explícita al reducir el ancho. |
 
 - **Se acepta cuando** existe una comparación antes/después con el tema Visual Studio TUI a 164×38 y 80×24, más una comprobación a 52×12 sin color. Documentar diferencias intencionales, incluidos los controles nuevos. No debe haber texto superpuesto ni regiones de clic desplazadas.
 

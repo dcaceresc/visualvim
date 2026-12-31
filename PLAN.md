@@ -16,7 +16,7 @@
 | SDK de .NET y herramientas del frontend | Compilar, ejecutar, probar y generar artefactos. Rust invoca las herramientas del proyecto con argumentos separados y el directorio de trabajo correspondiente. |
 | Cliente DAP en Rust y NetCoreDbg | Controlar la depuración de .NET. Neovim muestra la ubicación actual y los puntos de interrupción. |
 
-El prototipo seguirá en `prototype/`. El perfil de `bin/visualvim` seguirá disponible durante la transición. EasyDotnet y nvim-dap permanecen en ese perfil. La ruta propuesta para Rust funciona sin esos plugins. El cliente DAP de Rust se validó con NetCoreDbg en la etapa 1C.
+El IDE Rust es el único producto. El [plan de integración](docs/integracion-rust.md) detalla el traslado de `prototype/` a la raíz. El cliente DAP de Rust se validó con NetCoreDbg en la etapa 1C.
 
 ## Etapa 0 · Base disponible
 
@@ -76,9 +76,8 @@ La [guía del prototipo](prototype/README.md) explica cómo repetir las pruebas.
 
 ## Compatibilidad nativa con Windows y Linux
 
-El objetivo es ejecutar el mismo prototipo Rust en Windows x64 sin WSL y
-en Linux x64. Mantener los lanzadores actuales del perfil Neovim durante
-la transición. Validar cada paso en los dos sistemas.
+El objetivo es ejecutar el mismo IDE Rust en Windows x64 sin WSL y
+en Linux x64. Validar cada paso en los dos sistemas.
 
 1. **Compilar el editor (implementado).** En `prototype/Cargo.toml`, limitar `nix` y las
    dependencias de señales Unix a su plataforma. Extraer de `main.rs`,

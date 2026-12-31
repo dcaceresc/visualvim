@@ -1,0 +1,101 @@
+# VisualVim como aplicación Rust
+
+Propuesta de integración en `main` desde `feat/visualvim-rust`. El único punto de entrada será el IDE en Rust, `visualvim`. Desde la raíz se podrá ejecutar `cargo run --locked -- <ruta>`. Neovim funcionará como motor de edición embebido.
+
+## Punto de partida
+
+La [estructura original](propuesta-original.md#3-estructura-del-proyecto) separa el estado, los eventos, la presentación y los servicios. La [revisión de arquitectura](../propuesta.md#3-arquitectura-que-se-mantiene) documenta las decisiones probadas con Neovim. Esta propuesta retoma la separación original y da por terminada la etapa en que se aplazó el traslado a la raíz.
+
+El paquete de Cargo ya se llama `visualvim`. Se mantendrá un solo paquete y un solo binario Rust. El editor seguirá usando Neovim embebido por MessagePack-RPC. La terminal y Lazygit conservarán procesos independientes. El cambio de estructura mantiene Ratatui, los hilos y los canales actuales.
+
+## Árbol de destino
+
+```text
+visualvim/
+├── Cargo.toml
+├── Cargo.lock
+├── README.md
+├── src/
+│   ├── main.rs
+│   ├── app/                 Estado, ciclo de vida, foco y coordinación
+│   ├── event/               Mensajes, teclado y ratón
+│   ├── config/              Opciones, rutas, sesiones y recuperación
+│   ├── ui/
+│   │   ├── bars/            Menú, herramientas y estado
+│   │   ├── layout/          Espacio, acoplamiento y tamaño
+│   │   ├── explorer/        Árbol, dependencias y NuGet
+│   │   ├── editor/          Cuadrícula, pestañas, grupos y mapa
+│   │   ├── bottom/          Salida, terminal e inspector
+│   │   ├── dialogs/         Archivo, búsqueda, proyectos, ayuda y opciones
+│   │   └── theme/           Estilos y selector de temas
+│   └── core/
+│       ├── nvim/            Proceso, RPC y eventos de redibujado
+│       ├── terminal/        Gestión de sesiones de terminal y Lazygit
+│       ├── platform/        Procesos Unix y Windows, herramientas y diálogos nativos
+│       ├── workspace/       Carpetas, archivos y búsquedas
+│       ├── dotnet/          Soluciones, proyectos, perfiles, MSBuild y ejecución
+│       ├── dap/             Depuración y puntos de interrupción
+│       ├── git.rs           Lectura de rama y cambios locales
+│       └── github.rs        Consultas de issues y pull requests mediante gh
+├── assets/
+│   ├── nvim/                Lua y after/syntax del editor embebido
+│   └── colors/              Paletas de la interfaz y el editor
+├── tests/                   Pruebas de integración y utilidades de terminal
+├── tools/visual/            Generador de capturas
+├── docs/                    Manual, planes, decisiones y capturas
+└── .github/workflows/ci.yml
+```
+
+## Cómo repartir el código existente
+
+| Origen en prototype/src | Responsabilidad de destino |
+|---|---|
+| `main.rs` | Dejar la entrada y la restauración de la terminal en `main`. Mover `start` y RPC a `core/nvim`, `Message` y `keyboard` a `event`, el ciclo y la elección de foco a `app`. |
+| `input.rs`, `pointer.rs` | Traducir entrada en `event`. La interfaz calcula las zonas de clic. La aplicación decide qué acción ejecutar. |
+| `workspace.rs` | Separar las rutas de trabajo, la evaluación de proyectos .NET y la persistencia. El estado por proyecto pertenece a `config`. |
+| `navigation.rs`, `files.rs`, `selector.rs`, `symbols.rs` | Coordinar apertura, guardado y navegación en `app`. Mantener los diálogos en `ui` y las operaciones de archivos y proyectos en `core`. |
+| `tasks.rs`, `runner.rs`, `dap.rs` | Separar la vista de salida e inspección del control de tareas, los procesos de .NET y el cliente DAP. |
+| `shell.rs`, `shell/lazygit.rs`, `guide.rs`, `github.rs` | Compartir el manejo de terminales. Extraer la lectura de Git de la ayuda. Mantener Lazygit como único gestor de versiones y GitHub como consulta. |
+| `settings.rs`, `recovery.rs` | Separar opciones y recuperación de sus pantallas. Conservar formatos y copias del usuario. |
+
+La aplicación recibe eventos y coordina los servicios. La interfaz dibuja el estado y devuelve acciones. Los servicios devuelven datos y errores sin depender de Ratatui. Por ejemplo, al ejecutar un proyecto, `app` selecciona Salida, `core/dotnet` comunica el progreso y `ui/bottom` lo muestra. La terminal permanece disponible hasta que el usuario la solicite.
+
+## Seguimiento de la integración
+
+| Etapa | Entrega | Estado |
+|---|---|---|
+| INT-01 | Crear la rama de integración desde `7f515b0` | Completa |
+| INT-02 | Retirar el perfil independiente y sus lanzadores | Completa |
+| INT-03 | Consolidar UI-30 a UI-33 y los ajustes del IDE | Completa |
+| INT-04 | Trasladar el paquete Rust a la raíz | Pendiente |
+| INT-05 | Organizar recursos y migrar la configuración sin perder datos | Pendiente |
+| INT-06 | Separar aplicación y eventos | Pendiente |
+| INT-07 | Modularizar la interfaz | Pendiente |
+| INT-08 | Modularizar los servicios internos | Pendiente |
+| INT-09 | Organizar pruebas y utilidades | Pendiente |
+| INT-10 | Actualizar la integración continua | Pendiente |
+| INT-11 | Preparar distribución e instalación | Pendiente |
+| INT-12 | Publicar el manual y las guías del proyecto | Pendiente |
+| INT-13 | Completar UI-34 en Linux y Windows nativos | Pendiente |
+| INT-14 | Preparar el PR hacia `main` | Pendiente |
+
+### Evidencia de INT-03
+
+El commit `dea2975` reúne los cambios del IDE desde UI-29 y las [capturas de UI-33](ui-33/index.html). El directorio de compilación, la caché de Python y el registro de Neovim quedan excluidos de Git.
+
+En Linux pasaron el formato, Clippy con advertencias como errores, 90 pruebas unitarias, la compilación de lanzamiento y el diagnóstico. Se ejecutaron las pruebas Node y Python del [flujo de CI](../.github/workflows/prototype.yml), incluida la conexión del depurador por PID. Se probó Lazygit real y se simularon GitHub CLI y el selector gráfico de guardado. La ejecución nativa en Windows queda para INT-13.
+
+## Criterios de integración
+
+1. **Consolidar la base funcional.** Registrar UI-30 a UI-33, los ajustes posteriores, las pruebas y las capturas en un cambio separado. Comparar con `main` y revisar los archivos nuevos antes de incluirlos. La rama parte de `7f515b0`, que llega hasta UI-29.
+2. **Trasladar el paquete.** Mover Cargo, `src`, recursos y pruebas conservando el contenido donde sea posible. Actualizar la resolución de rutas, los archivos ignorados, los enlaces del manual y la CI en el mismo cambio. Mantener las pruebas unitarias junto al código Rust.
+3. **Definir el arranque.** Distribuir el Lua embebido junto al ejecutable y resolverlo desde su ubicación. Hoy `CARGO_MANIFEST_DIR` deja una ruta absoluta al equipo que compiló. Probar el paquete fuera del repositorio y desde una carpeta con espacios.
+4. **Extraer módulos por responsabilidad.** Empezar por el proceso Neovim y los eventos de `main.rs`. Continuar con persistencia y .NET en `workspace.rs`, navegación y tareas. Mantener compilación y pruebas verdes tras cada extracción. Separar estos cambios de los movimientos de archivos para facilitar la revisión.
+5. **Validar y presentar.** Completar [UI-34](../PLAN-UI.md) en Linux y Windows nativos. Adjuntar al PR los resultados de formato, Clippy, pruebas Rust, integración y capturas. Describir la instalación y cómo volver a la versión previa.
+
+## Compatibilidad que debe quedar probada
+
+- Conservar inicialmente `visualvim-poc` para el estado y el entorno de Neovim embebido. Una migración posterior deberá comprobar preferencias, sesiones y recuperación con datos de ejemplo, sin sobrescribir datos del usuario.
+- Abrir una carpeta y una solución .NET, guardar, cerrar y recuperar documentos. Verificar compilación, ejecución, depuración, Hot Reload y cierre de procesos.
+- Mantener Salida y Terminal ocultas al inicio y mutuamente excluyentes. Verificar el modo, la rama a la derecha, el clic en Lazygit y las consultas de GitHub.
+- Comprobar el arranque de `visualvim` en ambos sistemas. En un entorno sin plugins personales, el ejecutable Rust debe poder abrir y editar archivos.
